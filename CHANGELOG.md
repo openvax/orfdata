@@ -1,3 +1,10 @@
+# 0.63.2
+
+- Tighten documentation walls in `docs/proteome.md`, `docs/catalogs.md`,
+  `docs/viral.md`, and `docs/downloads.md` into concise bullets and tables
+  while preserving all headings, anchors, API symbols, provenance tables, and
+  runnable examples.
+
 # 0.63.1
 
 - Restore self-contained stdlib FASTA parsing in `orfdata/fasta.py` and lower
