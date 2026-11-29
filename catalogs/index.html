@@ -1755,24 +1755,7 @@
 
 
 <h1 id="optional-orf-catalogues">Optional ORF catalogues<a class="headerlink" href="#optional-orf-catalogues" title="Permanent link">&para;</a></h1>
-<p>The bundled human catalogue is available through <code>load_catalog()</code> without
-downloads. <code>CatalogRegistry</code> manages additional versioned ORF catalogues, with
-the same explicit discovery, download, build and offline-open workflow as
-<code>DatasetRegistry</code>. Once a species' catalogue in the packaged registry is
-downloaded or built, <code>load_catalog(species=...)</code> opens it, so <code>extra_orfs(genome)</code> and
-<code>Proteome.with_nc_orfs("all")</code> use registered sources. Pass
-<code>load_catalog(species=..., registry=...)</code> as <code>nc_orf_sources=</code> to a proteome
-constructor for your own registry.
-Every catalogue for the species is used, merged: those on the requested
-assembly as they are, and those on another assembly the pinned chains reach,
-lifted (<a href="#every-assembly-of-a-species">details</a>). Each catalogue contributes its
-release on the requested assembly if it has one, else its default release. It
-returns the existing <code>ORFCatalog</code>; query results still bind to the
-original PyEnsembl transcript through <code>ReferenceORF</code>. To use several catalogues
-for one species together, see
-<a href="../proteome/#merging-catalogues">merging catalogues</a>.</p>
-<p>The packaged registry supplies catalogues as pinned downloads or builds from
-their sources' own files:</p>
+<p>The bundled human catalogue opens offline via <code>load_catalog()</code>. <code>CatalogRegistry</code> manages additional versioned catalogues with the same discovery, download, build, and offline-open workflow as <code>DatasetRegistry</code>. Once installed, <code>load_catalog(species=...)</code>, <code>extra_orfs(genome)</code>, and <code>Proteome.with_nc_orfs("all")</code> automatically merge every catalogue for that species (native on the requested assembly, or lifted via pinned chains; see <a href="#every-assembly-of-a-species">details</a> and <a href="../proteome/#merging-catalogues">merging catalogues</a>). Pass <code>load_catalog(species=..., registry=...)</code> as <code>nc_orf_sources=</code> for a custom registry; query results still bind to PyEnsembl transcripts via <code>ReferenceORF</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1814,14 +1797,10 @@ their sources' own files:</p>
 </tr>
 </tbody>
 </table>
-<p><code>orfdata setup --species mouse</code> (or zebrafish, worm, yeast) installs a
-species' catalogues, with the chain files. <code>orfdata catalogs status</code>
-(in Python, <code>catalog_status()</code>) lists every catalogue <code>load_catalog</code> can open,
-the bundled one included, with its species, assembly, record count, whether it
-is installed and whether it is used:</p>
+<p>Run <code>orfdata setup --species mouse</code> (or <code>zebrafish</code>, <code>worm</code>, <code>yeast</code>) to install a species' catalogues and chains, and <code>orfdata catalogs status</code> (Python: <code>catalog_status()</code>) to inspect installed and active catalogues:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>catalogs<span class="w"> </span>status
 </code></pre></div>
-<p>The examples below use a caller-supplied registry.</p>
+<p>Caller-supplied registry workflow:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatalogRegistry</span>
 
@@ -1838,130 +1817,37 @@ is installed and whether it is used:</p>
 <span class="n">records</span> <span class="o">=</span> <span class="n">catalog</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">evidence</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">,</span> <span class="n">require_resolved</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">orfs</span> <span class="o">=</span> <span class="n">catalog</span><span class="o">.</span><span class="n">for_transcript</span><span class="p">(</span><span class="n">transcript</span><span class="p">)</span>  <span class="c1"># An already loaded PyEnsembl transcript.</span>
 </code></pre></div>
-<p>Use <code>info(name)</code> for immutable provenance and <code>download_metadata(name)</code> for
-artifact URLs, checksums and access terms. <code>inspect(name)</code> checks the local
-installation. Species, strain, assembly and annotation contexts remain attached
-to accepted records; a matching accession alone cannot transfer evidence.</p>
+<ul>
+<li><code>info(name)</code> returns provenance, <code>download_metadata(name)</code> returns URLs/checksums/terms, and <code>inspect(name)</code> checks local files. Species, strain, assembly, and annotation contexts stay attached; accessions alone never transfer evidence.</li>
+<li>CLI equivalents share the standard gene, transcript, genomic-position, evidence, and JSON/TSV/FASTA options (cannot be combined with <code>--catalog</code>; use <code>orfdata --catalog FILE</code> for standalone files):</li>
+</ul>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>catalogs<span class="w"> </span>--registry<span class="w"> </span>catalog-registry.json<span class="w"> </span>list<span class="w"> </span>--species<span class="w"> </span>yeast
 orfdata<span class="w"> </span>catalogs<span class="w"> </span>--registry<span class="w"> </span>catalog-registry.json<span class="w"> </span>download<span class="w"> </span>NAME
 orfdata<span class="w"> </span>catalogs<span class="w"> </span>--registry<span class="w"> </span>catalog-registry.json<span class="w"> </span>query<span class="w"> </span>NAME<span class="w"> </span>--evidence<span class="w"> </span>ms<span class="w"> </span>--require-resolved
 </code></pre></div>
-<p>Queries share the ordinary ORF CLI's gene, transcript, genomic-position and
-evidence filters, and JSON/TSV/FASTA exports. They cannot override the selected
-release with a local <code>--catalog</code> argument. Use <code>orfdata --catalog FILE</code> for the
-existing standalone local-file workflow.</p>
 <h2 id="mouse">Mouse<a class="headerlink" href="#mouse" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"orfdata"</span>
 orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class="w"> </span>mouse<span class="w"> </span>--accept-terms<span class="w">   </span><span class="c1"># Three catalogues and the chains</span>
 </code></pre></div>
-<p><code>orfdata setup</code> downloads the published Chang et al. and RibORF catalogues, builds OpenProt from their pinned sources, and downloads the chain files (<code>--accept-terms</code> for UCSC's non-commercial
-GRCm38/GRCm39 chains). It prints what it did with each: built, downloaded,
-already installed, repaired or skipped. If one fails, the rest are still
-installed and it exits with status 1, naming each failure; in Python,
-<code>install_species</code> raises <code>InstallError</code>, whose <code>result</code> holds the same
-report. <code>load_catalog(species="mouse")</code> merges OpenProt, Chang et al. and
-Yang et al. in that order. Current inputs contain 2,976 MS-supported OpenProt
-ORFs, 16,484 Chang et al. ORFs and 51,831 validated Yang et al. target placements.
-Overlapping source models merge by coding path and protein while keeping their
-original evidence. Merged counts and target-genome placement counts depend on
-these versions; inspect the resulting catalogue and proteome layer receipts.
-On GRCm38 and NCBIM37 the catalogues are
-<a href="#every-assembly-of-a-species">lifted automatically</a>.</p>
+<p><code>orfdata setup</code> downloads Chang et al. and RibORF, builds OpenProt from pinned sources, and downloads chains (<code>--accept-terms</code> for UCSC's non-commercial GRCm38/GRCm39 chains), reporting each status (<code>built</code>, <code>downloaded</code>, <code>already installed</code>, <code>repaired</code>, <code>skipped</code>). Partial failures still install the rest and exit 1 (Python <code>install_species</code> raises <code>InstallError</code> with <code>.result</code>).</p>
+<p><code>load_catalog(species="mouse")</code> merges OpenProt (2,976 MS-supported ORFs), Chang et al. (16,484 ORFs), and Yang et al. (51,831 validated target placements) in that order, merging identical coding paths/proteins while preserving evidence. GRCm38 and NCBIM37 are <a href="#every-assembly-of-a-species">lifted automatically</a>.</p>
 <h3 id="mouse-ribo-seq-orfs-chang-et-al">Mouse Ribo-seq ORFs (Chang et al.)<a class="headerlink" href="#mouse-ribo-seq-orfs-chang-et-al" title="Permanent link">&para;</a></h3>
-<p><code>ncorf-mammals-mouse</code> holds the mouse ncORFs of Chang et al.
-(eLife 2025, <a href="https://doi.org/10.7554/eLife.109128">doi:10.7554/eLife.109128</a>):
-16,484 of the source's 16,485,
-called with PRICE, RiboCode and Ribo-TISH on Ensembl 107: an ORF is kept when at
-least two callers find it in a library, in at least two libraries, starting at
-ATG, CTG, GTG or TTG. Its types are uORF (8,294), lncORF (3,576), uoORF
-(1,950), iORF (1,749), dORF (741) and doORF (174).</p>
+<p><code>ncorf-mammals-mouse</code> holds mouse ncORFs from Chang et al. (eLife 2025, <a href="https://doi.org/10.7554/eLife.109128">doi:10.7554/eLife.109128</a>): 16,484/16,485 ORFs called by ≥2 of PRICE/RiboCode/Ribo-TISH in ≥2 libraries on Ensembl 107 (starts: ATG, CTG, GTG, TTG). Types: uORF (8,294), lncORF (3,576), uoORF (1,950), iORF (1,749), dORF (741), doORF (174).</p>
 <ul>
-<li><strong>Download.</strong> <code>orfdata data fetch ncorf-mammals-mouse</code> installs the
-  checksum-pinned 2.22 MB catalogue. <code>orfdata data path ncorf-mammals-mouse</code>
-  returns its local path for offline use. Python callers use
-  <code>fetch_data("ncorf-mammals-mouse")</code> and <code>CatalogRegistry().open("ncorf-mammals-mouse")</code>.
-  The <a href="https://github.com/openvax/orfdata/releases/tag/data-ncorf-mammals-mouse-1">data release</a>
-  includes the manifest, source access terms and acceptance receipt.
-  <code>orfdata catalogs build ncorf-mammals-mouse</code> still explicitly rebuilds from
-  the original inputs; <code>catalogs query ncorf-mammals-mouse --built</code> selects that result.</li>
-<li><strong>Sources.</strong> The authors' BED and protein FASTA (MIT, pinned commit), the
-  paper's Table S3 (CC BY 4.0) and Ensembl 107's GTF; about 40 MB.</li>
-<li><strong>Coding paths.</strong> The BED garbles multi-exon block sizes, so each ORF's
-  path comes from its representative transcript and transcript coordinates
-  in Ensembl 107, checked against its genomic start, stop, BED span and
-  protein length. 16,484 resolve; one without a stop codon is listed as
-  unresolved. All 16,484 bind to their Ensembl 107 transcript with their exact
-  coding path and protein; 16,470 place on Ensembl 115.</li>
-<li><strong>Starts.</strong> The source writes GTG-initiated proteins with valine. A
-  near-cognate start is read by the initiator methionine, so these proteins
-  begin with M, and their records declare the GTG start (CTG and TTG are
-  already starts of the standard code).</li>
-<li><strong>Evidence.</strong> Each ORF's library and caller counts become aggregate
-  Ribo-seq summaries, so <code>RiboSeq()</code> selects every ORF and <code>MS()</code> none.
-  The libraries aren't named per ORF, so <code>RiboSeq(min_studies=2)</code> selects
-  none.</li>
+<li><strong>Download &amp; rebuild:</strong> <code>orfdata data fetch ncorf-mammals-mouse</code> (2.22 MB; <a href="https://github.com/openvax/orfdata/releases/tag/data-ncorf-mammals-mouse-1">data release</a>), <code>orfdata data path ncorf-mammals-mouse</code>, or Python <code>fetch_data("ncorf-mammals-mouse")</code> / <code>CatalogRegistry().open("ncorf-mammals-mouse")</code>. Rebuild from ~40 MB of pinned sources (MIT BED/FASTA, CC BY 4.0 Table S3, Ensembl 107 GTF) with <code>orfdata catalogs build ncorf-mammals-mouse</code> and query with <code>catalogs query ncorf-mammals-mouse --built</code>.</li>
+<li><strong>Coding paths &amp; starts:</strong> reconstructed from Ensembl 107 transcript coordinates (since the BED garbles multi-exon block sizes) and verified against genomic start/stop, BED span, and protein length (1 without a stop is unresolved; all 16,484 bind on Ensembl 107, 16,470 on Ensembl 115). GTG-initiated proteins are corrected from V to initiator M with declared GTG start (CTG/TTG are already standard starts).</li>
+<li><strong>Evidence:</strong> aggregate library/caller summaries, so <code>RiboSeq()</code> matches all, while <code>MS()</code> and <code>RiboSeq(min_studies=2)</code> match none.</li>
 </ul>
 <h3 id="mouse-riborf-orfs-yang-et-al">Mouse RibORF ORFs (Yang et al.)<a class="headerlink" href="#mouse-riborf-orfs-yang-et-al" title="Permanent link">&para;</a></h3>
-<p><code>riborf-mouse</code> generation 3 reconstructs the ORFs reported by Yang et al.
-(Nat Commun 2024,
-<a href="https://doi.org/10.1038/s41467-024-46240-9">doi:10.1038/s41467-024-46240-9</a>)
-against their original GENCODE M25/GRCm38 reference before any placement on
-Ensembl 107/GRCm39. The original table supplies RNA intervals and BED blocks,
-not protein sequences. All 54,128 non-skipped rows reconstruct against the
-pinned native RNA, with the full transcript version, length, start/stop and
-every BED block checked.</p>
+<p><code>riborf-mouse</code> generation 3 reconstructs Yang et al. (Nat Commun 2024, <a href="https://doi.org/10.1038/s41467-024-46240-9">doi:10.1038/s41467-024-46240-9</a>) against native GENCODE M25/GRCm38 before placing onto Ensembl 107/GRCm39. All 54,128 non-skipped rows reconstruct from RNA intervals and BED blocks against pinned native RNA with full version, length, start/stop, and block validation. Source categories <code>ouORF</code>/<code>odORF</code>/<code>noncoding</code> normalize to <code>uoORF</code>/<code>doORF</code>/<code>lncORF</code>; canonical CDSs, likely sequencing errors, and stop-codon readthrough rows are excluded.</p>
 <ul>
-<li><strong>Download.</strong> <code>orfdata data fetch riborf-mouse</code> installs the verified 24.9 MB
-  catalogue. Rebuilding remains available from its pinned source files.</li>
-<li><strong>Target placement.</strong> Exact full RNA, coding nucleotide sequence and translated
-  protein must agree. All target cDNA and ncRNA sequences are searched, including
-  duplicate loci and renamed transcripts. A surviving stable ID, unchanged RNA
-  length or matching start/stop alone cannot transfer evidence.</li>
-<li><strong>Coverage.</strong> 51,831 rows have a unique validated target placement, representing
-  41,882 distinct proteins. Another 118 have multiple exact target placements;
-  2,179 lack an unchanged complete target RNA. These 2,297 retain their native
-  models, sequences, evidence and explicit mapping reasons in
-  <code>catalog.metadata["unresolved"]</code>. <code>extra_orfs(...).unlifted</code> also reports them
-  under the requested evidence rule. A changed RNA with an unchanged small CDS
-  remains unresolved under this conservative placement method.</li>
-<li><strong>Provenance.</strong> Placed records retain their native <code>ORFRecord</code> in
-  <code>record.lifted_from</code> and a typed <code>record.reference_mapping</code>. The latter records
-  source/target references, original row ID, RNA interval, native CDS, source
-  pins, coordinate checks and exact sequence comparisons. Evidence summaries
-  continue to name the native reference and protein. No chain file is invented;
-  <code>record.liftover</code> is <code>None</code>. JSON and TSV exports retain both objects.
-  Managed manifests keep target annotation contexts in <code>references</code> and native
-  evidence contexts in <code>source_references</code>.</li>
-<li><strong>Sources.</strong> Supplementary Data 3 (CC BY 4.0), native GENCODE M25 GTF/RNA and
-  Ensembl 107 GTF/cDNA/ncRNA: about 198 MB in total. The 32 MB target GTF is also
-  used by Chang et al., so species setup acquires it once.</li>
-<li><strong>Evidence and length.</strong> The 224 samples in 26 GEO series provide aggregate
-  RibORF presence, not per-ORF named studies. <code>RiboSeq()</code> selects the target
-  records; <code>MS()</code> and <code>RiboSeq(min_studies=2)</code> select none. The catalogue retains
-  11,858 target ORFs shorter than five residues. Consumers choose length limits
-  when querying or building proteomes.</li>
-<li><strong>IDs and earlier generations.</strong> IDs are <code>riborf_</code> followed by the original
-  source row ID, including its native transcript version and RNA interval.
-  They do not relabel a current coordinate as an original observation.
-  Generations 1/2 reconstructed proteins directly from the target annotation;
-  new builds of those unvalidated generations fail before downloads and direct
-  callers to generation 3. Archived files remain historical data, with their
-  saved provenance; they are not retroactively sequence-validated.</li>
+<li><strong>Download &amp; sources:</strong> <code>orfdata data fetch riborf-mouse</code> (24.9 MB) or rebuild from ~198 MB of pinned sources (Supplementary Data 3 CC BY 4.0, GENCODE M25 GTF/RNA, Ensembl 107 GTF/cDNA/ncRNA; the 32 MB Ensembl 107 GTF is shared with Chang et al.).</li>
+<li><strong>Target placement &amp; coverage:</strong> requires exact full RNA, coding nucleotide, and protein matches across all target cDNA/ncRNA (including duplicate loci and renamed transcripts; surviving IDs or matching lengths alone never transfer evidence). 51,831 rows place uniquely (41,882 distinct proteins); 118 match multiple exact targets and 2,179 lack an unchanged full target RNA — all 2,297 stay in <code>catalog.metadata["unresolved"]</code> and <code>extra_orfs(...).unlifted</code> with native models and explicit reasons.</li>
+<li><strong>Provenance:</strong> placed records retain their native <code>ORFRecord</code> in <code>record.lifted_from</code> and a typed <code>record.reference_mapping</code> (references, original row ID, RNA interval, native CDS, pins, coordinate/sequence checks; <code>record.liftover</code> is <code>None</code>). JSON/TSV exports preserve both; manifests separate target <code>references</code> from native <code>source_references</code>.</li>
+<li><strong>Evidence, length &amp; generations:</strong> aggregate RibORF presence across 224 samples / 26 GEO series (<code>RiboSeq()</code> matches all; <code>MS()</code> and <code>RiboSeq(min_studies=2)</code> match none). Retains 11,858 ORFs &lt;5 aa for consumer-side filtering. IDs use <code>riborf_&lt;original_row_id&gt;</code>. Unvalidated generations 1/2 are blocked from new builds (archived files remain historical).</li>
 </ul>
-<p>The source's ouORF, odORF and noncoding categories use the common uoORF, doORF
-and lncORF names. Canonical CDSs, likely sequencing errors and stop-codon
-readthrough rows remain excluded.</p>
 <h2 id="mouse-orfs-from-openprot">Mouse ORFs from OpenProt<a class="headerlink" href="#mouse-orfs-from-openprot" title="Permanent link">&para;</a></h2>
-<p><code>openprot-mouse</code> holds the alternative proteins (AltProts) and novel isoforms
-that <a href="https://openprot.org">OpenProt 2.2</a> reports for mouse with at least two
-unique MS peptides, on Ensembl 106 GRCm39 transcripts. orfdata does not
-redistribute OpenProt's files, and OpenProt states no licence for them. You
-build the catalogue from OpenProt's own downloads (3.4 MB, about 5 seconds),
-each checked against its pinned size and SHA-256, with <code>orfdata setup --species
-mouse</code> along with the Ribo-seq catalogue above, or alone with <code>orfdata catalogs
-build openprot-mouse</code>. <code>load_catalog(species="mouse")</code>, <code>extra_orfs(genome)</code>
-and <code>Proteome.build(genome, nc_orf_sources="ms")</code> use all three mouse catalogues, for any GRCm39
-Ensembl release, so all must be installed. To add only MS-supported ORFs:</p>
+<p><code>openprot-mouse</code> holds <a href="https://openprot.org">OpenProt 2.2</a> mouse AltProts and novel isoforms with ≥2 unique MS peptides on Ensembl 106 GRCm39. Because OpenProt declares no licence, orfdata does not redistribute its files; build locally from OpenProt's pinned downloads (3.4 MB, ~5 s) via <code>orfdata setup --species mouse</code> or <code>orfdata catalogs build openprot-mouse</code>. <code>load_catalog(species="mouse")</code>, <code>extra_orfs(genome)</code>, and <code>Proteome.build(genome, nc_orf_sources="ms")</code> use all three mouse catalogues on any GRCm39 release:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pyensembl</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnsemblRelease</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proteome</span>
 
@@ -1971,57 +1857,14 @@ Ensembl release, so all must be installed. To add only MS-supported ORFs:</p>
 <div class="highlight"><pre><span></span><code>{'annotated': 66668, 'extra_orf': 2854} 122
 </code></pre></div>
 <ul>
-<li><strong>Records.</strong> OpenProt's file has 8,645 rows for 2,913 proteins; each row
-  places one protein on one transcript. The 4,074 rows on Ensembl transcripts
-  become 2,976 records, one per protein and spliced coding path, named by the
-  OpenProt accession (<code>IP_</code> for AltProts, <code>II_</code> for isoforms). The 32 proteins
-  found at several paths, mostly identical copies at different loci such as
-  on chrY, have one record per path (96 in all), named
-  <code>accession@transcript</code>; they share one evidence summary. A path on several
-  transcripts is one record, placed on each of them. <code>orf_type</code> is OpenProt's
-  protein type.</li>
-<li><strong>Not imported.</strong> The 4,571 rows on RefSeq transcripts are listed in
-  <code>metadata["unresolved"]</code>, because no RefSeq annotation is pinned. Every
-  protein still has a record: the one accession with only RefSeq rows,
-  IP_957586, has the same sequence and path as II_957586, which is imported.</li>
-<li><strong>Genes.</strong> OpenProt gives Ensembl gene IDs, not names, so query the
-  catalogue by gene ID (<code>--gene ENSMUSG00000020149</code>); proteome entries and
-  placements take gene names from the PyEnsembl annotation. A split
-  accession's bare ID, such as <code>IP_824771</code>, names all of its records.</li>
-<li><strong>Coordinates.</strong> Coding blocks come from OpenProt's BED file. Its README
-  calls the TSV's genomic coordinates 1-based, but they are one lower than the
-  BED's and Ensembl's at both ends
-  (<a href="https://github.com/openvax/orfdata/issues/55">#55</a>). The build checks every
-  row against that offset, its transcript span and its protein length, and
-  fails rather than guessing if any disagrees.</li>
-<li><strong>Checked on Ensembl.</strong> On Ensembl 106, OpenProt's own release, 2,864 records
-  bind to their source transcript with their exact coding path and protein.
-  The other 112 lie on transcripts that are in Ensembl's GTF but missing from
-  its cDNA and ncRNA files, so there is no sequence to check. On Ensembl 115,
-  2,854 place; of the rest, 109 lack a sequence, 10 transcripts are gone and
-  3 splice paths changed. Each is listed with its reason.</li>
-<li><strong>Evidence.</strong> OpenProt's MS score (a sum of unique peptides per study) and
-  translation-event score (a count of studies) become aggregate summaries for
-  the protein, not peptides or named studies. So <code>MS()</code> selects every record
-  and <code>RiboSeq()</code> the 137 placed on Ensembl 115 with translation evidence,
-  but <code>MS(min_peptides=2)</code> and <code>RiboSeq(min_studies=2)</code> select none. A sum of
-  per-study peptide counts is not a count of distinct peptides, and a count
-  of studies names no studies, so neither can show two independent
-  observations.</li>
-<li><strong>Other assemblies.</strong> GRCm38 and NCBIM37 genomes use the catalogue lifted
-  automatically once the chains are downloaded (UCSC's GRCm39-to-GRCm38 chain
-  needs <code>--accept-terms</code>); see <a href="#every-assembly-of-a-species">every assembly of a species</a>.</li>
-<li><strong>Dog.</strong> OpenProt has no dog data, and orfdata has no dog catalogue. Mouse
-  evidence is never transferred to dog through orthology.</li>
+<li><strong>Records &amp; unresolved:</strong> 4,074 Ensembl rows (out of 8,645 rows / 2,913 proteins) yield 2,976 records (<code>IP_</code> AltProts, <code>II_</code> isoforms; <code>orf_type</code> = OpenProt protein type). 32 multi-locus proteins split into 96 <code>accession@transcript</code> records sharing one evidence summary (queryable by bare ID, e.g. <code>IP_824771</code>). The 4,571 RefSeq rows go to <code>metadata["unresolved"]</code> (the sole RefSeq-only accession <code>IP_957586</code> matches imported <code>II_957586</code>).</li>
+<li><strong>Genes &amp; coordinates:</strong> OpenProt supplies Ensembl gene IDs only (<code>--gene ENSMUSG00000020149</code>); proteomes take gene names from PyEnsembl. Coding blocks come from the BED file; every TSV coordinate is checked against its documented −1 offset relative to BED/Ensembl (<a href="https://github.com/openvax/orfdata/issues/55">#55</a>), transcript span, and protein length.</li>
+<li><strong>Binding &amp; evidence:</strong> 2,864/2,976 bind on Ensembl 106 (112 lack cDNA/ncRNA sequence); 2,854 bind on Ensembl 115 (109 lack sequence, 10 retired transcripts, 3 changed paths). OpenProt MS and translation scores are aggregates, so <code>MS()</code> selects all and <code>RiboSeq()</code> selects 137 placed on Ensembl 115, while <code>MS(min_peptides=2)</code> and <code>RiboSeq(min_studies=2)</code> select none.</li>
+<li><strong>Other assemblies &amp; dog:</strong> lifts automatically to GRCm38/NCBIM37 once chains are downloaded (<code>--accept-terms</code> for UCSC's GRCm39→GRCm38 chain; <a href="#every-assembly-of-a-species">details</a>). OpenProt has no dog data and mouse evidence is never transferred to dog.</li>
 </ul>
-<p>Cite Leblanc S, et al. <em>OpenProt 2.0 builds a path to the functional
-characterization of alternative proteins.</em> Nucleic Acids Res. 2024;52(D1):D522–D528,
-<a href="https://doi.org/10.1093/nar/gkad1050">doi:10.1093/nar/gkad1050</a>.</p>
+<p>Cite Leblanc S, et al. <em>OpenProt 2.0 builds a path to the functional characterization of alternative proteins.</em> Nucleic Acids Res. 2024;52(D1):D522–D528, <a href="https://doi.org/10.1093/nar/gkad1050">doi:10.1093/nar/gkad1050</a>.</p>
 <h2 id="human-ribo-seq-orfs-optional">Human Ribo-seq ORFs (optional)<a class="headerlink" href="#human-ribo-seq-orfs-optional" title="Permanent link">&para;</a></h2>
-<p><code>load_catalog(species="human")</code> defaults to the bundled GENCODE catalogue: 7,264 ORFs, offline, with
-no setup. Two larger Ribo-seq catalogues are optional, used only when asked
-for, because they would change every human selection and make loading human
-ORFs about 60 times slower:</p>
+<p><code>load_catalog(species="human")</code> defaults to the bundled GENCODE catalogue (7,264 ORFs, offline, ~1 s). Two larger human Ribo-seq catalogues are opt-in because loading all three takes ~1 min and several GB of memory (69,286 merged ORFs; 69,162 place on Ensembl 115):</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--catalogs<span class="w"> </span>all<span class="w">   </span><span class="c1"># Builds both; about 225 MB of sources</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proteome</span><span class="p">,</span> <span class="n">extra_orfs</span><span class="p">,</span> <span class="n">load_catalog</span>
@@ -2031,39 +1874,15 @@ ORFs about 60 times slower:</p>
 <span class="n">proteome</span> <span class="o">=</span> <span class="n">Proteome</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"all"</span><span class="p">)</span>
 <span class="n">load_catalog</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">catalogs</span><span class="o">=</span><span class="p">[</span><span class="s2">"ncorf-mammals-human"</span><span class="p">])</span>   <span class="c1"># Just one</span>
 </code></pre></div>
-<p><code>orfdata proteome --nc-orf-sources all</code> selects every dataset. Evidence presets
-such as <code>nc_orf_sources="ms"</code> also query every compatible dataset; use
-<code>nc_orf_sources="bundled"</code> for only the bundled set. They merge after the bundled
-catalogue, Chang et al.'s before Yang et al.'s as for mouse, so an ORF in
-several keeps the first one's ID. Together they give 69,286 ORFs, of which 69,162 place on Ensembl 115; that
-takes about a minute and several GB of memory, against about a second for the
-bundled catalogue alone. Neither adds MS evidence, so <code>"ms"</code> selects the same
-ORFs either way.</p>
+<p>Merge order is bundled → Chang et al. → Yang et al. (first ID wins). Neither optional catalogue adds MS evidence, so <code>"ms"</code> selects the same ORFs; <code>nc_orf_sources="bundled"</code> restricts to bundled-only, while <code>catalogs</code> accepts <code>None</code> (species default), <code>"all"</code>, or explicit names (<code>"bundled"</code> included; <code>orfdata catalogs status</code> marks optional catalogues; all non-human catalogues are in their species' default set).</p>
 <ul>
-<li><strong><code>ncorf-mammals-human</code>:</strong> the human ncORFs of <a href="#mouse-ribo-seq-orfs-chang-et-al">Chang et
-  al.</a>, from 174 Ribo-seq libraries
-  (Table S1), built as for mouse on Ensembl 107 GRCh38: 11,621 of the
-  source's 11,623, two having a coding length that isn't their protein plus
-  a stop. Types: uORF (6,178), lncORF (2,231), uoORF (1,633), iORF (773),
-  dORF (694) and doORF (112); 997 start at GTG.</li>
-<li><strong><code>riborf-human</code>:</strong> the human ORFs of <a href="#mouse-riborf-orfs-yang-et-al">Yang et
-  al.</a>, from 136 samples in 30 GEO series, on
-  GENCODE V39, placed through the same Ensembl 105 transcripts (GENCODE V39
-  is Ensembl 105): 62,853 of 62,962 non-skipped rows; 109 are on transcripts
-  with no sequence in Ensembl 105's FASTAs. The catalogue includes 11,679
-  valid records below five residues. Types: uORF (28,981), lncORF (12,938),
-  iORF (5,990), dORF (4,907), uoORF (4,679), N-terminal truncation (3,574),
-  extension (1,046) and doORF (738).</li>
+<li><strong><code>ncorf-mammals-human</code>:</strong> <a href="#mouse-ribo-seq-orfs-chang-et-al">Chang et al.</a> (174 libraries, Table S1, Ensembl 107 GRCh38): 11,621/11,623 ORFs (2 length mismatches excluded); uORF (6,178), lncORF (2,231), uoORF (1,633), iORF (773), dORF (694), doORF (112); 997 GTG starts.</li>
+<li><strong><code>riborf-human</code>:</strong> <a href="#mouse-riborf-orfs-yang-et-al">Yang et al.</a> (136 samples, 30 GEO series, GENCODE V39 / Ensembl 105): 62,853/62,962 non-skipped rows (109 missing FASTA sequence); 11,679 &lt;5 aa; uORF (28,981), lncORF (12,938), iORF (5,990), dORF (4,907), uoORF (4,679), N-terminal truncation (3,574), extension (1,046), doORF (738).</li>
 </ul>
-<p><code>catalogs</code> takes <code>None</code> (the species' default set), <code>"all"</code>, or catalogue
-names, <code>"bundled"</code> among them. <code>orfdata catalogs status</code> marks optional
-catalogues. Everywhere but human, every catalogue is in the default set.</p>
 <h2 id="zebrafish-c-elegans-and-yeast">Zebrafish, C. elegans and yeast<a class="headerlink" href="#zebrafish-c-elegans-and-yeast" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class="w"> </span>zebrafish<span class="w">   </span><span class="c1"># or worm, or yeast</span>
 </code></pre></div>
-<p>Yang et al.'s RibORF 2.0 ORFs of <a href="#mouse-riborf-orfs-yang-et-al">the mouse catalogue's
-kind</a>, including valid short source models, from
-each species' sheet of Supplementary Data 3, imported the same way:</p>
+<p>Yang et al.'s RibORF 2.0 ORFs (<a href="#mouse-riborf-orfs-yang-et-al">same method</a>, retaining valid short models) from Supplementary Data 3:</p>
 <table>
 <thead>
 <tr>
@@ -2099,57 +1918,19 @@ each species' sheet of Supplementary Data 3, imported the same way:</p>
 </tbody>
 </table>
 <ul>
-<li><strong>Zebrafish:</strong> every source transcript has the same length in Ensembl 100
-  to 115, so the catalogue uses 115. 18 rows have ambiguous bases in the ORF
-  and are left out. Types: uORF (6,168), N-terminal truncation (3,816), iORF
-  (2,696), dORF (1,623), lncORF (501), uoORF (343), extension (224) and doORF
-  (120).</li>
-<li><strong>C. elegans:</strong> the source's transcripts match Ensembl 100 and 105, and
-  WormBase changed many models after, so the catalogue uses 105; all 4,035
-  place there. Transcript names with dots of their own (<code>F45H11.11.1</code>) are
-  kept whole. Types: iORF (1,525), uORF (725), truncation (614), extension
-  (556), lncORF (158), uoORF (249), doORF (121) and dORF (87).</li>
-<li><strong>Yeast:</strong> the source's yeast transcripts carry UTRs, and some are unstable
-  transcripts (CUTs, SUTs), none of which Ensembl's yeast annotation has; its
-  transcripts span only the CDS. So each ORF is placed from its genomic span
-  and translated from the pinned genome. The source gives block sizes but not
-  starts, so the 4 ORFs on two exons are rebuilt from their first block's
-  size at the start and last block's at the end, each across a GT-AG intron;
-  Ty1's programmed frameshift (<code>YNL284C-B</code>, two blocks 1 nt apart) is left
-  out. A record names the Ensembl transcript (<code>YNL046W_mRNA</code>) only when that
-  transcript carries its coding path; otherwise it names the source's
-  transcript (<code>YNR004W</code>, <code>CUT808</code>), with the Ensembl gene where there is one.
-  Only the 171 ORFs on an Ensembl transcript, such as truncations and iORFs,
-  place on a PyEnsembl genome; the rest (uORFs in 5′ UTRs, ORFs on CUTs) stay
-  in the catalogue, queryable by region and gene, until ORFs on source-defined
-  RNAs are supported (#66). Types: uORF (393), dORF (267), lncORF (260), iORF
-  (139), truncation (138), extension (67), uoORF (58) and doORF (47).</li>
+<li><strong>Zebrafish:</strong> transcript lengths are unchanged across Ensembl 100–115 (18 rows with ambiguous bases excluded). Types: uORF (6,168), N-terminal truncation (3,816), iORF (2,696), dORF (1,623), lncORF (501), uoORF (343), extension (224), doORF (120).</li>
+<li><strong>C. elegans:</strong> uses Ensembl 105 (pre-WormBase model changes; all 4,035 place; dotted names like <code>F45H11.11.1</code> stay intact). Types: iORF (1,525), uORF (725), truncation (614), extension (556), lncORF (158), uoORF (249), doORF (121), dORF (87).</li>
+<li><strong>Yeast:</strong> because Ensembl yeast transcripts omit UTRs and CUTs/SUTs, ORFs are placed and translated from the pinned R64-1-1 genome (4 two-exon ORFs reconstructed across GT-AG introns from outer block sizes; Ty1 frameshift <code>YNL284C-B</code> excluded). Records name the Ensembl transcript (<code>YNL046W_mRNA</code>) when it carries the coding path, else the source transcript (<code>YNR004W</code>, <code>CUT808</code>) plus Ensembl gene when known. 171 ORFs place on PyEnsembl; UTR/CUT ORFs stay queryable by region/gene until source-defined RNAs are supported (#66). Types: uORF (393), dORF (267), lncORF (260), iORF (139), truncation (138), extension (67), uoORF (58), doORF (47).</li>
 </ul>
 <h2 id="dog">Dog<a class="headerlink" href="#dog" title="Permanent link">&para;</a></h2>
-<p>No public resource gives dog ORF-level translation evidence, as of October
-2026:</p>
+<p>No public dog ORF-level translation resource exists as of October 2026:</p>
 <ul>
-<li><strong>Ribo-seq.</strong> No dog ribosome profiling is in GEO, SRA or ENA, and none of
-  OpenProt, RiboSeq.org (147 organisms), RPFdb, SmProt or GWIPS-viz has dog.
-  The one dog experiment published, Pfeffer et al. 2015 (canine pancreas
-  rough-ER microsomes), deposited no reads.</li>
-<li><strong>Mass spectrometry.</strong> Every dog dataset searched canonical proteins only,
-  so none reports a noncanonical peptide as deposited: the Canine
-  PeptideAtlas (PXD052932, 149,546 peptides from 13 tissues, plasma and
-  urine), the dog tumour DLA immunopeptidome (PXD074485, 12,948 distinct
-  database-search ligands), the Pfizer TMT atlas (PXD070290) and the dog brain
-  proteome (PXD033420, PXD034449). The first two are available as
-  <a href="../dog-peptides/">dog peptide datasets</a>, as evidence for known proteins.</li>
+<li><strong>Ribo-seq:</strong> absent from GEO/SRA/ENA, OpenProt, RiboSeq.org (147 organisms), RPFdb, SmProt, and GWIPS-viz; Pfeffer et al. 2015 deposited no reads.</li>
+<li><strong>Mass spectrometry:</strong> all public dog datasets searched canonical proteins only — Canine PeptideAtlas (PXD052932, 149,546 peptides), dog tumour DLA immunopeptidome (PXD074485, 12,948 ligands), Pfizer TMT atlas (PXD070290), and dog brain proteome (PXD033420, PXD034449). The first two are packaged as <a href="../dog-peptides/">dog peptide datasets</a> for known proteins.</li>
 </ul>
-<p>Dog ncORF evidence therefore needs those spectra searched again against dog
-ORF sequences. Human and mouse ORFs are never transferred to dog by orthology.
-Dog proteomes contain their PyEnsembl-annotated proteins, and dog RNA, protein
-abundance and peptides are available as <a href="../measurements/">measurements</a>.</p>
+<p>Dog ncORF evidence requires re-searching spectra against dog ORF sequences (human/mouse ORFs are never transferred by orthology). Dog proteomes contain PyEnsembl proteins; dog RNA, protein abundance, and peptides are available as <a href="../measurements/">measurements</a>.</p>
 <h2 id="every-assembly-of-a-species">Every assembly of a species<a class="headerlink" href="#every-assembly-of-a-species" title="Permanent link">&para;</a></h2>
-<p>Catalogues on another assembly of the species are lifted automatically. Download
-the pinned chain files once, and <code>load_catalog</code>, <code>extra_orfs(genome)</code> and
-<code>Proteome.build(genome, nc_orf_sources="ms")</code> work on every human and mouse assembly PyEnsembl
-knows:</p>
+<p>Catalogues on other assemblies lift automatically once pinned chain files are downloaded:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>chains<span class="w"> </span>download<span class="w"> </span>--accept-terms<span class="w">   </span><span class="c1"># Every pinned chain; without --accept-terms, UCSC's mouse ones are skipped</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pyensembl</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnsemblRelease</span>
@@ -2157,7 +1938,7 @@ knows:</p>
 
 <span class="n">Proteome</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">EnsemblRelease</span><span class="p">(</span><span class="mi">75</span><span class="p">),</span> <span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">)</span>  <span class="c1"># GRCh37: the GRCh38 catalogue, lifted</span>
 </code></pre></div>
-<p>With evidence <code>None</code> (every catalogue ORF), each assembly gets:</p>
+<p>With <code>evidence=None</code> (all catalogue ORFs):</p>
 <table>
 <thead>
 <tr>
@@ -2206,46 +1987,14 @@ knows:</p>
 </tr>
 </tbody>
 </table>
-<p>Older annotations lack many of the transcripts the sources name, so fewer ORFs
-place; the rest, and any that didn't lift, are listed with the reason, never
-silently dropped.</p>
+<p>Unplaced and unlifted ORFs are always reported with reasons, never silently dropped.</p>
 <ul>
-<li><strong>Which catalogues.</strong> Every catalogue for the species is used, merged: on
-  the requested assembly as is, on the others the pinned chains reach, lifted.
-  Each contributes one release: the one on the requested assembly if it has
-  one, else its default. The requested assembly's come first, then by fewest
-  hops; bundled first, then by the registry's priority, which decides whose ID
-  a shared ORF keeps, so a new catalogue never renames existing ORFs. A source already used from a nearer assembly, such as one catalogue
-  registered again under another name on another assembly, counts once. This
-  depends only on the registry and the pinned chains, never on what happens
-  to be installed.</li>
-<li><strong>What's missing.</strong> Missing catalogues and chain files are reported together,
-  each with the command that installs it; nothing is downloaded while
-  loading. <code>cache_root</code> (or <code>--cache-root</code>) is where both are looked for.</li>
-<li><strong>Your own catalogues.</strong> <code>extra_orfs(genome, catalog=...)</code> and
-  <code>Proteome.build(genome, nc_orf_sources=catalog)</code> lift a catalogue, or each of a list,
-  that is on another assembly of the species through the same chains.</li>
-<li><strong>Other names.</strong> Assemblies go by Ensembl's names. <code>hg38</code>, <code>GRCh38.p14</code>,
-  <code>mm39</code> and the like get an error that names the assembly to use, and a
-  custom genome needs that <code>reference_name</code>.</li>
-<li><strong>Routes.</strong> <code>chain_routes(species, build)</code> gives the fewest-hop route to
-  each assembly the pinned chains reach, for example GRCm39 to NCBIM37
-  through GRCm38. <code>lift_to(catalog, build)</code> lifts through it.
-  <code>catalog_status()</code> lists, for each catalogue, the assemblies it reaches and
-  whether their chains are downloaded.</li>
-<li><strong>Cost.</strong> Lifting takes a few seconds (about 2 s for the human catalogue to
-  GRCh37 or CHM13); a process reuses the result for the same installed
-  catalogues and chains.</li>
-<li><strong>Unlifted ORFs.</strong> <code>ExtraORFs.unlifted</code> lists the ORFs the evidence rule
-  selects that a lift left out; proteomes count them as <code>unlifted</code> and list
-  them among their exclusions. <code>ExtraORFs.excluded</code> holds only records of its
-  catalogue, which is what Varcode looks up.</li>
+<li><strong>Selection &amp; merge order:</strong> uses every species catalogue (native release if present, else default lifted via fewest hops; bundled first, then registry <code>priority</code>, deduplicated by source across assemblies). Selection depends only on the registry and pinned chains, never on what happens to be installed; missing items raise together with install commands (<code>cache_root</code> / <code>--cache-root</code> governs both).</li>
+<li><strong>Custom catalogues &amp; names:</strong> <code>extra_orfs(genome, catalog=...)</code> and <code>Proteome.build(genome, nc_orf_sources=catalog)</code> also lift supplied catalogues. Assemblies use Ensembl names (<code>hg38</code>, <code>GRCh38.p14</code>, <code>mm39</code>, etc. raise with the canonical name; custom genomes must set <code>reference_name</code>).</li>
+<li><strong>Routes, cost &amp; unlifted:</strong> <code>chain_routes(species, build)</code> finds fewest-hop paths (e.g. GRCm39→GRCm38→NCBIM37), <code>lift_to(catalog, build)</code> lifts along them, and <code>catalog_status()</code> shows reachable assemblies and chain status. Lifting takes ~2 s (human→GRCh37/CHM13) and is memoized in-process. <code>ExtraORFs.unlifted</code> tracks selected unlifted ORFs (counted as <code>unlifted</code> in proteome exclusions; <code>ExtraORFs.excluded</code> holds catalogue-present records only for Varcode).</li>
 </ul>
 <h3 id="t2t-chm13">T2T-CHM13<a class="headerlink" href="#t2t-chm13" title="Permanent link">&para;</a></h3>
-<p>PyEnsembl's <code>EnsemblRelease</code> has no T2T-CHM13 annotation, so orfdata pins
-Ensembl's rapid-release one (2022_07) and installs it on request, checking each
-file's size and SHA-256. The T2T Consortium's
-GRCh38-to-CHM13 chain is public domain (CC0):</p>
+<p>Because PyEnsembl's <code>EnsemblRelease</code> has no T2T-CHM13 annotation, orfdata pins Ensembl rapid-release 2022_07 (checksum-verified) alongside the public-domain (CC0) T2T GRCh38→CHM13 chain:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>genomes<span class="w"> </span>install<span class="w"> </span>t2t-chm13<span class="w">          </span><span class="c1"># 143 MB of Ensembl files, plus about 1.1 GB of PyEnsembl index</span>
 orfdata<span class="w"> </span>chains<span class="w"> </span>download<span class="w"> </span>GRCh38<span class="w"> </span>T2T-CHM13v2.0
 orfdata<span class="w"> </span>proteome<span class="w"> </span>--genome<span class="w"> </span>t2t-chm13<span class="w"> </span>--nc-orf-sources<span class="w"> </span>ms<span class="w"> </span>--output<span class="w"> </span>chm13.fasta
@@ -2255,22 +2004,9 @@ orfdata<span class="w"> </span>proteome<span class="w"> </span>--genome<span cla
 <span class="n">genome</span> <span class="o">=</span> <span class="n">load_genome</span><span class="p">(</span><span class="s2">"t2t-chm13"</span><span class="p">)</span>          <span class="c1"># A PyEnsembl Genome named T2T-CHM13v2.0, offline</span>
 <span class="n">proteome</span> <span class="o">=</span> <span class="n">Proteome</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">)</span>  <span class="c1"># 104,970 reference proteins (13 mitochondrial) + 2,039 MS-supported ORFs</span>
 </code></pre></div>
-<p>The bundled GRCh38 catalogue lifts automatically: 7,208 of 7,264 ORFs lift, and
-6,767 place on CHM13 transcripts with their exact coding path and protein.
-Ensembl gave CHM13 transcripts new IDs, so placement is by path. Of the 441 that
-don't place, 383 lie on a CHM13 transcript with their exact coding path whose
-sequence, from CHM13's own alleles, encodes a different protein (in 15, the
-start codon itself differs); the exclusion reason names that transcript. The
-other 58 are on no CHM13 transcript. The genome keeps its species and assembly
-accession when pickled, for multiprocessing and Varcode. Your own CHM13 genome
-works too if its <code>reference_name</code> is <code>T2T-CHM13v2.0</code> and it has a <code>species</code>
-(or you pass <code>context=</code>); <code>hs1</code> gets an error saying so.</p>
+<p>7,208/7,264 bundled GRCh38 ORFs lift and 6,767 place by exact coding path and protein on CHM13 (383 encode a different protein due to CHM13 alleles, including 15 changed start codons; 58 lie on no transcript). <code>genome</code> preserves species and assembly accession across pickling. Custom CHM13 genomes also work with <code>reference_name="T2T-CHM13v2.0"</code> and <code>species</code> (or <code>context=</code>; <code>hs1</code> raises with guidance).</p>
 <h4 id="names-contigs-and-mitochondria">Names, contigs and mitochondria<a class="headerlink" href="#names-contigs-and-mitochondria" title="Permanent link">&para;</a></h4>
-<p>The same sequences go by many names, and <code>orfdata genomes names</code> lists them,
-from <code>orfdata.reference_names()</code>. <code>load_genome</code>, <code>install_genome</code> and the
-<code>genomes</code> commands accept any of them, so <code>load_genome("hs1")</code> opens
-<code>t2t-chm13</code>. A name is matched exactly, ignoring case; varcode finds these
-names inside FASTA paths and VCF <code>##reference</code> lines.</p>
+<p><code>orfdata genomes names</code> (<code>orfdata.reference_names()</code>) lists all exact case-insensitive aliases accepted by <code>load_genome</code>, <code>install_genome</code>, and <code>genomes</code> commands (so <code>load_genome("hs1")</code> opens <code>t2t-chm13</code>; Varcode matches these in FASTA paths and VCF <code>##reference</code> lines):</p>
 <table>
 <thead>
 <tr>
@@ -2312,35 +2048,12 @@ names inside FASTA paths and VCF <code>##reference</code> lines.</p>
 </tr>
 </tbody>
 </table>
-<p>Both mitochondria are 16,569 bp, but <code>CP068254.1</code> begins at what the rCRS
-numbers 577, so the same position is 576 to 577 bp apart in the two; header
-lengths can't tell them apart, and only the name can.</p>
-<p>Ensembl's rapid-release annotation has no mitochondrial genes. The rCRS is
-GRCh38's <code>MT</code>, so <code>t2t-chm13</code> also carries Ensembl GRCh38 release 115's
-annotation of it (37 genes, 13 of them protein coding), on a contig named
-<code>NC_012920.1</code> so that it can never be read as CHM13's own <code>MT</code>. The three
-files, about 12 KB, are packaged in ORFdata and rebuilt by
-<code>tools/build_rcrs_mitochondrion.py</code>. It checks that Ensembl's MT DNA is
-NC_012920.1, that every transcript's exons spell its cDNA, and that every CDS
-translates to its protein with the vertebrate mitochondrial code. CHM13's own
-mitochondrion has no annotation in its coordinates among the sources ORFdata
-pins, so <code>MT</code> stays unannotated.</p>
-<p>Names of other versions are listed with no genome and say why:
-T2T-CHM13v1.0 (<code>GCA_009914755.2</code>, <code>chm13.draft_v1.0</code>) differs in 23 of its 24
-sequence lengths, because v1.1 filled its rDNA gaps and re-polished its
-telomeres, and the v0.7 and v0.9 drafts differ throughout. Bare <code>chm13</code> names
-every version, so it selects none.</p>
-<p><code>orfdata genomes contigs hs1</code> (or <code>orfdata.contig_aliases("hs1")</code>) gives each
-sequence's annotation name (<code>1</code>), UCSC name (<code>chr1</code>), GenBank and RefSeq
-accessions (<code>CP068277.2</code>, <code>NC_060925.1</code>) and length, from NCBI's assembly
-report. It lists only the sequences that name's files share with the pin: no
-<code>Y</code> for <code>chm13v2.0_noY</code>, and no <code>MT</code> for <code>GCF_009914755.1</code>, which has none.
-For the <code>_rCRS</code> set, <code>chrM</code> is <code>NC_012920.1</code>, the rCRS, rather than <code>MT</code>. chr1 is
-248,387,328 bp here and 248,956,422 bp in GRCh38, so <code>##contig</code> lengths tell
-the two assemblies apart.</p>
+<ul>
+<li><strong>Mitochondria:</strong> both <code>CP068254.1</code> and rCRS (<code>NC_012920.1</code>) are 16,569 bp, offset by 576–577 bp (<code>CP068254.1</code> starts at rCRS 577), so only the assembly name distinguishes them. Because Ensembl rapid-release lacks mitochondrial genes, <code>t2t-chm13</code> bundles Ensembl GRCh38 release 115's rCRS annotation (37 genes / 13 protein-coding, ~12 KB, rebuilt and verified by <code>tools/build_rcrs_mitochondrion.py</code>) on contig <code>NC_012920.1</code>, leaving CHM13's <code>MT</code> unannotated.</li>
+<li><strong>Unmapped drafts:</strong> <code>T2T-CHM13v1.0</code> (<code>GCA_009914755.2</code>, <code>chm13.draft_v1.0</code>, differing in 23/24 contig lengths), v0.7/v0.9 drafts, and bare <code>chm13</code> map to no genome and explain why.</li>
+<li><strong>Contig aliases:</strong> <code>orfdata genomes contigs hs1</code> (<code>orfdata.contig_aliases("hs1")</code>) returns Ensembl, UCSC, GenBank (<code>CP068277.2</code>), RefSeq (<code>NC_060925.1</code>), and length values from NCBI's assembly report for only the contigs present in that alias (no <code>Y</code> for <code>_noY</code>, no <code>MT</code> for <code>GCF_009914755.1</code>, <code>chrM</code>→<code>NC_012920.1</code> for <code>_rCRS</code>; chr1 is 248,387,328 bp vs GRCh38's 248,956,422 bp).</li>
+</ul>
 <h2 id="lifting-a-catalogue-by-hand">Lifting a catalogue by hand<a class="headerlink" href="#lifting-a-catalogue-by-hand" title="Permanent link">&para;</a></h2>
-<p><code>orfdata lift</code> writes a lifted catalogue to a file, for any route the pinned
-chains cover or with your own chain file:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>lift<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--to<span class="w"> </span>GRCh37<span class="w"> </span>--output<span class="w"> </span>orfs-grch37.json.gz
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>  "lifted": "orfdata-catalog:2026-10-11.1@GRCh37",
@@ -2352,12 +2065,7 @@ chains cover or with your own chain file:</p>
     "A coding block is not aligned": 15
   },
 </code></pre></div>
-<p><code>orfdata lift</code> writes the lifted catalogue and prints a summary to standard
-error; <code>--json</code> prints the complete summary as JSON on standard output instead,
-and <code>--summary FILE</code> writes that JSON to a file. <code>--catalog FILE</code> lifts a local catalogue instead, and <code>--chain FILE</code> uses
-your own chain file instead of a downloaded pin. Pass the result back with
-<code>--nc-orf-sources</code> for <code>orfdata proteome</code>; JSON and TSV exports include
-each record's original and the chain. In Python:</p>
+<p><code>orfdata lift</code> prints a summary to stderr (<code>--json</code> to stdout, <code>--summary FILE</code> to file) and accepts <code>--catalog FILE</code> and <code>--chain FILE</code>; feed the output back to <code>orfdata proteome --nc-orf-sources</code>. In Python:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">download_chain</span><span class="p">,</span> <span class="n">lift_catalog</span><span class="p">,</span> <span class="n">load_catalog</span><span class="p">,</span> <span class="n">load_chain</span>
 
 <span class="n">download_chain</span><span class="p">(</span><span class="s2">"GRCh38"</span><span class="p">,</span> <span class="s2">"GRCh37"</span><span class="p">)</span>  <span class="c1"># Once; checksum-verified. download_chains() gets them all.</span>
@@ -2368,108 +2076,20 @@ each record's original and the chain. In Python:</p>
 <div class="highlight"><pre><span></span><code>7247 17 orfdata-catalog:2026-10-11.1@GRCh37
 </code></pre></div>
 <ul>
-<li><strong>Pinned chain files.</strong> The T2T Consortium's GRCh38 to and from
-  <a href="https://github.com/marbl/CHM13">T2T-CHM13v2.0</a> are public domain. Ensembl's human GRCh38 to and from
-  <a href="https://ftp.ensembl.org/pub/assembly_mapping/homo_sapiens/">GRCh37 and NCBI36</a>,
-  and mouse GRCm38 to and from
-  <a href="https://ftp.ensembl.org/pub/assembly_mapping/mus_musculus/">NCBIM37</a>,
-  have no usage restrictions. <code>orfdata chains list</code> shows all ten. UCSC's mouse
-  <a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/README.txt"><code>mm10ToMm39</code></a>
-  and <a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm39/liftOver/README.txt"><code>mm39ToMm10</code></a>
-  (GRCm38 and GRCm39) are free only for non-commercial use, so downloading
-  them needs <code>--accept-terms</code> (<code>accept_terms=True</code>). <code>--source-path FILE</code>
-  installs a copy you already have after checking it against the pin.
-  Ensembl publishes no GRCm38/GRCm39 chain, and no chain is pinned for dog.</li>
-<li><strong>Other chain files.</strong> <code>ChainFile(path, source_build=..., target_build=...)</code>
-  reads any UCSC or Ensembl chain file, gzipped or not. A chain file doesn't
-  name its assemblies, so you declare them. When the file is one of the
-  pinned ones, its direction and species are checked, so a GRCh37-to-GRCh38
-  file can't lift a GRCh38 catalogue; any other file is taken at your word.
-  UCSC's chains to GCF
-  assemblies, such as <code>canFam3ToGCF_014441545.1.over.chain.gz</code> for dog
-  ROS_Cfam_1.0, name contigs by RefSeq accession, so pass <code>contig_names=</code> built
-  from NCBI's assembly report to match the genome's names. Check each file's
-  terms before using or sharing what it produces.</li>
-<li><strong>What lifts.</strong> A record lifts only when every coding block lies inside one
-  ungapped alignment block and all blocks land on one contig and strand, in
-  order. Where a region also aligns to fix patches or alternate haplotypes,
-  the same-named chromosome is used. The 17 bundled ORFs above that don't
-  lift are listed in <code>metadata["liftover"]["unmapped"]</code> with the reason (and,
-  when a block aligns to several places, their <code>contigs</code>): 15 have no
-  alignment and 2 cross an alignment gap. UCSC's names for unplaced scaffolds,
-  such as <code>chr1_GL456210v1_random</code>, are read as Ensembl's (<code>GL456210.1</code>).
-  <code>chrM</code> is read as <code>MT</code> except in GRCh37, where hg19's chrM (NC_001807,
-  16,571 bp) is not the rCRS that Ensembl names MT and is offset from it. A
-  GRCh37 chain's <code>chrM</code> of the rCRS length (16,569 bp), as in Ensembl's files,
-  is the rCRS; any other GRCh37 <code>chrM</code> lifts only through its own chains.</li>
-<li><strong>Real data.</strong> Lifting the 7,247 back to GRCh38 with
-  <code>GRCh37_to_GRCh38.chain.gz</code> recovers the original coordinates of the 7,246
-  that lift back. On Ensembl 75, 6,857 of the lifted ORFs place on a
-  transcript with their exact coding path and protein.</li>
-<li><strong>Provenance.</strong> Each lifted record keeps its original in <code>record.lifted_from</code>
-  and the chain's file name and SHA-256 in <code>record.liftover</code>, the same whether
-  the file was downloaded as a pin or passed by hand. Its ID, protein and
-  evidence must equal the original's. Its initiation flanks move with it when
-  they map consistently and in order. A strain pin is kept, with the chain's
-  SHA-256 in place of an annotation. <code>metadata["liftover"]["input"]</code> describes
-  the input catalogue, including any earlier lift. <code>ORFCatalog.save</code> writes
-  the same bytes for the same catalogue.</li>
-<li><strong>Placement.</strong> <code>extra_orfs</code> on the target genome then checks each ORF's
-  exact coding path and protein, so a lift that changes the sequence is
-  excluded rather than trusted. A lifted record names no annotation release.
-  ORFs that didn't lift are reported among the exclusions, as "Did not lift
-  to GRCh37: …", when the evidence rule selects them; through every hop of
-  an earlier lift and every merged input. On Ensembl 75, <code>"ms"</code> selects all
-  2,186 MS-supported ORFs: 2,097 place, and 3 of the 89 excluded didn't lift.</li>
-<li><strong>Size.</strong> Each lifted record carries its original, so a lifted catalogue is
-  about twice the size of its input (33 MB for the bundled one as JSON).</li>
-<li><strong>Errors.</strong> When no pinned chains reach an assembly, such as HG002,
-  <code>load_catalog(species=..., genome_build=...)</code> gives the <code>orfdata lift
-  --chain</code> command and the Python call that lifts with your own chain file.</li>
+<li><strong>Pinned chains (<code>orfdata chains list</code>, 10 total):</strong> T2T GRCh38↔<a href="https://github.com/marbl/CHM13">T2T-CHM13v2.0</a> (CC0); Ensembl human GRCh38↔<a href="https://ftp.ensembl.org/pub/assembly_mapping/homo_sapiens/">GRCh37/NCBI36</a> and mouse GRCm38↔<a href="https://ftp.ensembl.org/pub/assembly_mapping/mus_musculus/">NCBIM37</a> (unrestricted); UCSC mouse <a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/README.txt"><code>mm10ToMm39</code></a>/<a href="https://hgdownload.soe.ucsc.edu/goldenPath/mm39/liftOver/README.txt"><code>mm39ToMm10</code></a> (non-commercial only, requires <code>--accept-terms</code> / <code>accept_terms=True</code>; <code>--source-path FILE</code> verifies a local copy). No dog chain is pinned.</li>
+<li><strong>Custom chains:</strong> <code>ChainFile(path, source_build=..., target_build=..., contig_names=...)</code> reads any UCSC/Ensembl chain (plain/gzip); pinned files validate direction/species, custom chains trust caller declarations (pass <code>contig_names=</code> from NCBI's assembly report for GCF chains like <code>canFam3ToGCF_014441545.1.over.chain.gz</code>).</li>
+<li><strong>Lifting rules:</strong> every coding block must fall inside one ungapped alignment block on one contig/strand in order (preferring the same-named chromosome over patches/haplotypes). Failures record reasons and ambiguous <code>contigs</code> in <code>metadata["liftover"]["unmapped"]</code>. UCSC random scaffolds normalize to Ensembl names (<code>GL456210.1</code>); <code>chrM</code> maps to <code>MT</code> except GRCh37 hg19 <code>chrM</code> (16,571 bp, NC_001807), where only 16,569 bp rCRS <code>chrM</code> maps to <code>MT</code>. Round-tripping the 7,247 GRCh37 records back to GRCh38 recovers exact coordinates for all 7,246 that lift back.</li>
+<li><strong>Provenance, placement &amp; size:</strong> lifted records retain <code>record.lifted_from</code>, chain name/SHA-256 in <code>record.liftover</code>, unchanged ID/protein/evidence, mapped initiation flanks, strain pin, and <code>metadata["liftover"]["input"]</code> (~2× file size, 33 MB JSON for bundled; deterministic <code>ORFCatalog.save</code>). <code>extra_orfs</code> re-validates exact coding path and protein on the target genome (no annotation release pin; on Ensembl 75 <code>"ms"</code> places 2,097/2,186, with 3/89 exclusions unlifted). Unreachable assemblies (e.g. HG002) raise with the exact <code>orfdata lift --chain</code> and Python calls.</li>
 </ul>
 <h2 id="source-builds">Source builds<a class="headerlink" href="#source-builds" title="Permanent link">&para;</a></h2>
-<p><code>registry.build(name, source_paths={"source.json": path})</code> explicitly rebuilds
-an allowlisted source adapter. <code>registry.open_build(name)</code> opens that local
-result, and <code>inspect_build(name)</code> checks its input pins, transform identity and
-output receipt without reopening original input files. The CLI equivalents are
-<code>catalogs build NAME --source-path source.json=PATH</code> and
-<code>catalogs query NAME --built</code>. A local receipt's checksum is distinct from an
-independently pinned published artifact; <code>inspect_build().verified</code> remains false.</p>
-<p>Builds are atomic. <code>force=True</code> creates a fresh bundle while existing readers'
-files survive. Cache roots follow <code>ORFDATA_CACHE</code>, <code>OPENVAX_DATA_CACHE</code>, or the
-explicit <code>cache_root</code>; catalogues, quantitative datasets and local source builds
-use separate locations.</p>
+<p><code>registry.build(name, source_paths={"source.json": path})</code> rebuilds an allowlisted source adapter atomically (<code>force=True</code> creates a fresh bundle without disturbing active readers), <code>registry.open_build(name)</code> opens it, and <code>inspect_build(name)</code> checks pins/transform/receipt offline (<code>verified</code> stays false for local receipts vs published pins). CLI: <code>catalogs build NAME --source-path source.json=PATH</code> and <code>catalogs query NAME --built</code>. Cache roots follow <code>ORFDATA_CACHE</code>, <code>OPENVAX_DATA_CACHE</code>, or <code>cache_root</code> (catalogues, datasets, and local builds occupy separate directories).</p>
 <h2 id="defining-a-release">Defining a release<a class="headerlink" href="#defining-a-release" title="Permanent link">&para;</a></h2>
-<p>A registry definition maps a name to <code>default_version</code>, <code>versions</code> and an
-optional integer <code>priority</code> (default 100): when catalogues are merged, lower
-priorities come first, and the first catalogue's ID names an ORF several
-share. Each
-version contains a <code>CatalogManifest</code>, <code>distribution</code> access terms and an
-<code>assets</code> entry for raw <code>catalog.json.gz</code> bytes, pinned by URL, SHA-256 and size.
-The manifest declares references, original <code>SourceAsset</code> inputs, citations,
-processing and coverage. <code>coverage.records</code> is required; source importers also
-report original assignment counts and unresolved categories. Distinct protein
-sequences and evidence summaries are separate counts.</p>
-<p>Managed files use the existing <code>orfdata.catalog.v1</code> JSON representation and embed
-the full manifest in <code>metadata.catalog_manifest</code>. Every accepted record must
-declare a complete genomic reference included in that manifest. Opening validates
-the whole manifest, species/assembly, references and declared output counts.</p>
-<p>The initial <code>catalog-copy-v1</code> adapter wraps an independently prepared,
-unmanaged, pinned portable catalogue named by <code>processing.catalog_asset</code>; it
-preserves native metadata and adds the managed manifest. It rejects an input
-that already has a managed manifest instead of replacing its release provenance.
-It does not infer missing references or validate new biological models on
-behalf of a source importer.</p>
-<p>Python developers can use <code>build_catalog(manifest, builder)</code>, where
-<code>builder(inputs, output_path)</code> writes the managed file. DataCache verifies inputs and validates the completed
-output before publishing the local build. Importer paths in metadata are never
-executed as Python code.</p>
-<p><a href="https://github.com/openvax/orfdata/issues/18">OpenProt source qualification</a>
-and its <a href="https://github.com/openvax/orfdata/issues/55">coordinate discrepancy</a>
-remain separate from this data-management API.</p>
-<p>The pinned files contain transcript/protein sequences, not chromosome DNA.
-For intronic sequence and structural products, explicitly install the matching
-<a href="https://ftp.ensembl.org/pub/rapid-release/species/Homo_sapiens/GCA_009914755.4/ensembl/genome/">Ensembl CHM13v2.0 chromosome FASTA</a>:</p>
+<p>A registry entry maps a name to <code>default_version</code>, <code>versions</code>, and optional integer <code>priority</code> (default 100; lower wins IDs during merges). Each version contains a <code>CatalogManifest</code> (references, <code>SourceAsset</code> inputs, citations, processing, <code>coverage.records</code>, original assignment/unresolved counts, separate distinct-protein and evidence-summary counts), <code>distribution</code> terms, and checksum/size-pinned <code>catalog.json.gz</code> <code>assets</code>.</p>
+<ul>
+<li><strong>Format &amp; validation:</strong> managed files use <code>orfdata.catalog.v1</code> JSON with the full manifest embedded in <code>metadata.catalog_manifest</code>; opening validates manifest, species/assembly, references, and output counts.</li>
+<li><strong>Adapters &amp; builders:</strong> <code>catalog-copy-v1</code> wraps a pinned unmanaged catalogue (<code>processing.catalog_asset</code>) without overwriting an existing managed manifest or inventing biological models. Python callers can use <code>build_catalog(manifest, builder)</code> where <code>builder(inputs, output_path)</code> writes the file under DataCache input/output verification (metadata importer paths are never executed). <a href="https://github.com/openvax/orfdata/issues/18">OpenProt source qualification</a> and its <a href="https://github.com/openvax/orfdata/issues/55">coordinate discrepancy</a> remain separate.</li>
+</ul>
+<p>Optional chromosome DNA for <code>t2t-chm13</code> (pinned annotation assets contain only transcript/protein sequences; for intronic/structural sequence install the matching <a href="https://ftp.ensembl.org/pub/rapid-release/species/Homo_sapiens/GCA_009914755.4/ensembl/genome/">Ensembl CHM13v2.0 chromosome FASTA</a> or a local path with <code>1</code>..<code>22</code>, <code>X</code>, <code>Y</code> contig names — consortium <code>chr1</code> FASTAs require explicit contig remapping, which is not liftover):</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>genomes<span class="w"> </span>install<span class="w"> </span>t2t-chm13<span class="w"> </span>--genome-fasta<span class="w"> </span>https://ftp.ensembl.org/pub/rapid-release/species/Homo_sapiens/GCA_009914755.4/ensembl/genome/Homo_sapiens-GCA_009914755.4-unmasked.fa.gz
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_genome</span>
@@ -2478,16 +2098,7 @@ For intronic sequence and structural products, explicitly install the matching
 <span class="n">genome</span> <span class="o">=</span> <span class="n">load_genome</span><span class="p">(</span><span class="s2">"t2t-chm13"</span><span class="p">,</span> <span class="n">genome_fasta_path_or_url</span><span class="o">=</span><span class="n">dna</span><span class="p">)</span>
 <span class="n">sequence</span> <span class="o">=</span> <span class="n">genome</span><span class="o">.</span><span class="n">sequence</span><span class="p">(</span><span class="s2">"1"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>  <span class="c1"># 1-based inclusive; offline after install</span>
 </code></pre></div>
-<p>A local chromosome FASTA path works too. Supply the same source when loading;
-contig names must match the annotation (<code>1</code> ... <code>22</code>, <code>X</code>, <code>Y</code>). The consortium
-analysis FASTA uses <code>chr1</code> etc. and requires explicit contig-name remapping before
-use with this annotation. Renaming contigs is not coordinate liftover.</p>
-<p>DNA is optional and is not silently added to annotation-only loads. This DNA
-source is caller-selected, separate from the checksum-pinned annotation assets.
-Allow roughly 1 GB for the compressed download and several GB for installed DNA
-and indexes. Loading never downloads DNA. Missing DNA raises an installation
-error when accessed. Species taxonomy and nuclear/mitochondrial genetic codes
-are retained in PyEnsembl's saved reference metadata.</p>
+<p>DNA is caller-selected, optional (~1 GB compressed, several GB installed/indexed), never downloaded on load (missing DNA raises on access), and retains species taxonomy and nuclear/mitochondrial genetic codes in PyEnsembl metadata.</p>
 
 
 

@@ -1911,15 +1911,7 @@
 
 
 <h1 id="build-a-reference-proteome">Build a reference proteome<a class="headerlink" href="#build-a-reference-proteome" title="Permanent link">&para;</a></h1>
-<p>A <code>ReferenceTranscriptome</code> names the transcript models in one installed
-PyEnsembl annotation. A <code>Proteome</code> selects protein products from those models:
-translations of the reference CDSs, catalogue ncORFs bound to the transcripts,
-and optionally viral proteins associated with the host. All three sources have
-annotations; <code>reference_cds</code> identifies the proteins induced by the reference
-annotation's CDS features. Each method returns a new proteome. <code>proteome.layers</code> records
-every addition with its role (<code>host</code>, <code>viral</code>, <code>component</code>, <code>external</code>,
-<code>derived</code> or <code>filter</code>), source, selection
-and counts, and each protein lists every transcript that encodes it.</p>
+<p>A <code>ReferenceTranscriptome</code> names the transcript models in one installed PyEnsembl annotation. A <code>Proteome</code> selects protein products from those models: reference CDS translations (<code>reference_cds</code>), catalogue ncORFs bound to those transcripts, and optional host-associated viral proteins. Each builder method returns a new <code>Proteome</code>; <code>proteome.layers</code> records every step (<code>host</code>, <code>viral</code>, <code>component</code>, <code>external</code>, <code>derived</code>, or <code>filter</code>) with its source, selection, and counts, and every protein lists all transcripts encoding it.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pyensembl</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnsemblRelease</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proteome</span><span class="p">,</span> <span class="n">ReferenceTranscriptome</span>
 
@@ -1929,9 +1921,7 @@ and counts, and each protein lists every transcript that encodes it.</p>
 <span class="n">one_per_gene</span> <span class="o">=</span> <span class="n">transcriptome</span><span class="o">.</span><span class="n">proteome</span><span class="p">(</span><span class="n">isoforms</span><span class="o">=</span><span class="s2">"longest"</span><span class="p">)</span>
 <span class="n">proteome</span> <span class="o">=</span> <span class="n">transcriptome</span><span class="o">.</span><span class="n">proteome</span><span class="p">(</span><span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">)</span>            <span class="c1"># Add MS-supported ncORFs.</span>
 </code></pre></div>
-<p>The examples on this page continue that Python session. <code>nc_orf_sources=()</code> and
-<code>viral=()</code> are the defaults; a reference-only build does not load ncORF datasets.
-The ncORF argument accepts one string or a list:</p>
+<p>The examples below continue this session. Defaults are <code>nc_orf_sources=()</code> and <code>viral=()</code>, so a reference-only build loads no ncORF datasets. <code>nc_orf_sources</code> accepts a string, an <code>EvidenceRule</code>, an <code>ORFCatalog</code>, or a list (union; combine rules with <code>&amp;</code> for intersection):</p>
 <table>
 <thead>
 <tr>
@@ -1970,45 +1960,23 @@ The ncORF argument accepts one string or a list:</p>
 </tr>
 </tbody>
 </table>
-<p>Evidence rules and loaded <code>ORFCatalog</code> objects also work as sources. A list
-always takes the union; combine evidence rules with <code>&amp;</code> when both are required.
-Species and assembly are taken from the transcriptome. Required datasets and
-liftover chains must already be installed. For all human datasets, run
-<code>orfdata setup --species human --catalogs all</code> once. Use <code>"bundled"</code> for the
-bundled data alone. The dataset loader/setup commands retain their own catalogue
-selectors; <code>proteome()</code> and <code>Proteome.build()</code> have only <code>nc_orf_sources</code>.</p>
+<p>Species and assembly come from the transcriptome; required datasets and liftover chains must already be installed (<code>orfdata setup --species human --catalogs all</code> for all human datasets, or <code>"bundled"</code> for bundled-only). <code>proteome()</code> and <code>Proteome.build()</code> use only <code>nc_orf_sources</code> (loader/setup commands keep their own catalogue selectors).</p>
 <h2 id="reference-cds-proteins">Reference CDS proteins<a class="headerlink" href="#reference-cds-proteins" title="Permanent link">&para;</a></h2>
-<p><code>transcriptome.proteome()</code> and <code>Proteome.from_genome(genome)</code> take every
-transcript with a reference CDS protein sequence. For Ensembl this matches the annotation's protein FASTA: Ensembl 115
-has 245,535 human proteins with 160,811 distinct sequences. They include
-nonsense-mediated-decay and immunoglobulin/T-cell receptor segment translations,
-and 11,540 proteins on patch, haplotype and unplaced contigs. Each protein
-records its accession, gene, transcript, contig and transcript biotype, so you
-can restrict them explicitly:</p>
+<p><code>transcriptome.proteome()</code> and <code>Proteome.from_genome(genome)</code> include every transcript with a reference CDS protein sequence (matching Ensembl's protein FASTA: 245,535 human proteins / 160,811 distinct sequences in Ensembl 115, including NMD, Ig/TCR segments, and 11,540 patch/haplotype/unplaced entries; 66,668 in mouse Ensembl 115). Filter explicitly using each entry's accession, gene, transcript, contig, and transcript biotype:</p>
 <div class="highlight"><pre><span></span><code><span class="n">primary</span> <span class="o">=</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">23</span><span class="p">)}</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"X"</span><span class="p">,</span> <span class="s2">"Y"</span><span class="p">,</span> <span class="s2">"MT"</span><span class="p">}</span>
 <span class="n">chromosomes</span> <span class="o">=</span> <span class="n">reference_cds</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="o">.</span><span class="n">contig</span> <span class="ow">in</span> <span class="n">primary</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"primary chromosomes"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">chromosomes</span><span class="p">))</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>233995
 </code></pre></div>
-<p><code>filter</code> records its description and the number of removed entries as a layer.
-Set <code>isoforms="longest"</code> on either constructor to choose one reference protein
-per gene. Selection uses amino-acid length without a terminal stop, then
-accession and transcript ID in lexical order to break ties. Every selected
-protein retains its original identifiers and occurrence. This is a length-based
-representative, not an Ensembl canonical or MANE designation. A missing gene
-ID raises an error. <code>layers[0]</code> records <code>isoforms</code>, the number <code>available</code>
-before selection and the number <code>added</code>.</p>
-<p>Isoform selection applies only to reference CDS proteins. Added ncORFs retain
-all matching transcripts, and viral and derived proteins keep their own
-identities. Identical sequences from different genes remain separate entries.</p>
-<p>Mouse, dog, yeast and other PyEnsembl species work the same way; mouse Ensembl
-115 has 66,668 annotated proteins. orfdata does not download or index
-annotation data. An uninstalled genome raises an error naming the
-<code>pyensembl install</code> command.</p>
+<ul>
+<li><strong><code>filter</code>:</strong> records its <code>description</code> and removed-entry count as a layer.</li>
+<li><strong><code>isoforms="longest"</code>:</strong> selects one reference CDS protein per gene by amino-acid length (excluding terminal stop), breaking ties lexically by accession then transcript ID. Original IDs/occurrences are preserved; this is a length representative (not Ensembl canonical or MANE). Missing gene IDs raise. <code>layers[0]</code> records <code>isoforms</code>, <code>available</code>, and <code>added</code>.</li>
+<li><strong>Scope:</strong> isoform selection applies only to reference CDS proteins; ncORFs keep all matching transcripts, viral/derived entries keep their own identities, and identical sequences from different genes stay separate.</li>
+<li><strong>Uninstalled genomes:</strong> orfdata never downloads or indexes PyEnsembl data; an uninstalled genome raises with the <code>pyensembl install</code> command.</li>
+</ul>
 <h2 id="refseq-proteins-experimental">RefSeq proteins (experimental)<a class="headerlink" href="#refseq-proteins-experimental" title="Permanent link">&para;</a></h2>
-<p>Build from NCBI's protein FASTA and genome-download feature table, with pinned
-byte checksums and an explicit <code>ReferenceContext</code>:</p>
+<p>Build directly from NCBI's protein FASTA and genome-download feature table with pinned SHA-256 checksums and an explicit <code>ReferenceContext</code> (no indexing or downloads):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReferenceContext</span>
 
 <span class="n">context</span> <span class="o">=</span> <span class="n">ReferenceContext</span><span class="p">(</span><span class="mi">9615</span><span class="p">,</span> <span class="s2">"dog"</span><span class="p">,</span> <span class="s2">"UU_Cfam_GSD_1.0"</span><span class="p">,</span> <span class="s2">"NCBI RefSeq"</span><span class="p">,</span> <span class="s2">"106"</span><span class="p">,</span>
@@ -2019,21 +1987,12 @@ byte checksums and an explicit <code>ReferenceContext</code>:</p>
 <span class="p">)</span>
 <span class="n">reference</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"dog.proteome.json.gz"</span><span class="p">)</span>
 </code></pre></div>
-<p>This preserves NCBI Gene IDs, versioned RNA/protein accessions, every mapped
-occurrence and all FASTA proteins. Wrong checksums, assemblies, missing proteins
-and conflicting assignments fail. CDS rows without protein products are counted
-in <code>layers[0]["cds_without_protein"]</code>.</p>
-<p>The annotated layer retains both asset hashes and identifier namespaces. Its
-<code>genomic_spans</code> maps each protein accession to spans in occurrence order. These
-are genomic envelopes, so occurrence CDS offsets/blocks and transcript biotypes
-remain unknown. No annotation indexing or downloads occur.</p>
+<ul>
+<li>Preserves NCBI Gene IDs, versioned RNA/protein accessions, every mapped occurrence, and all FASTA proteins; mismatches, wrong assemblies, missing proteins, or conflicting assignments fail.</li>
+<li><code>layers[0]</code> retains both asset hashes, identifier namespaces, <code>cds_without_protein</code> counts, and <code>genomic_spans</code> (genomic envelopes per accession in occurrence order; spliced CDS offsets/blocks and transcript biotypes remain unknown).</li>
+</ul>
 <h2 id="pinned-ensembl-proteins">Pinned Ensembl proteins<a class="headerlink" href="#pinned-ensembl-proteins" title="Permanent link">&para;</a></h2>
-<p><code>Proteome.from_ensembl()</code> provides the same reference inventory and provenance
-contract for Ensembl's full GTF, peptide, cDNA and ncRNA files. It reads local
-plain or gzip files without building annotation indexes:</p>
-<p><code>ReferenceContext.from_genome()</code> from a matching PyEnsembl release is also
-accepted. Provider names <code>Ensembl</code> and <code>ensembl</code> are compared without case
-differences; the supplied context spelling is preserved in the snapshot.</p>
+<p><code>Proteome.from_ensembl()</code> provides the same offline inventory and provenance contract for local plain or gzipped Ensembl GTF, peptide, cDNA, and ncRNA files from the same <a href="https://www.ensembl.org/info/data/ftp/index.html">Ensembl release</a> (any species; <code>ReferenceContext.from_genome()</code> is also accepted, with case-insensitive <code>Ensembl</code>/<code>ensembl</code> matching preserving caller spelling):</p>
 <div class="highlight"><pre><span></span><code><span class="n">context</span> <span class="o">=</span> <span class="n">ReferenceContext</span><span class="p">(</span><span class="mi">9606</span><span class="p">,</span> <span class="s2">"human"</span><span class="p">,</span> <span class="s2">"GRCh38"</span><span class="p">,</span> <span class="s2">"Ensembl"</span><span class="p">,</span> <span class="s2">"115"</span><span class="p">,</span>
                            <span class="n">assembly_accession</span><span class="o">=</span><span class="s2">"GCA_000001405.29"</span><span class="p">)</span>
 <span class="n">reference</span> <span class="o">=</span> <span class="n">Proteome</span><span class="o">.</span><span class="n">from_ensembl</span><span class="p">(</span>
@@ -2047,37 +2006,14 @@ differences; the supplied context spelling is preserved in the snapshot.</p>
 <span class="p">)</span>
 <span class="n">reference</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"human.proteome.json.gz"</span><span class="p">)</span>
 </code></pre></div>
-<p>Obtain and pin the matching files from the same <a href="https://www.ensembl.org/info/data/ftp/index.html">Ensembl release</a>.
-The reader hashes the exact source bytes it parses. The GTF assembly accession,
-versioned transcript/protein accessions and versioned gene identities must agree
-with the supplied reference and sequence headers. Every peptide FASTA accession
-must have a GTF assignment and its exact RNA record; a missing coding sequence or
-conflicting duplicate fails the build. Identical protein sequences at different
-accessions and genes remain separate entries. Identical duplicate FASTA records
-are counted in the layer manifest.
-Protein residues, including Ensembl's internal stop symbols and ambiguous
-residues, are preserved exactly. Downstream prediction must assess whether it
-supports those sequences; the reference reader does not repair them.</p>
-<p>The annotated layer carries all four source hashes, identifier namespaces and
-the complete protein inventory checksum. Its <code>transcript_spans</code> preserves each
-original genomic transcript envelope in occurrence order. These are not spliced
-CDS coordinates: occurrence <code>start</code>, <code>end</code> and <code>coding_blocks</code> remain unknown.
-Noncoding annotation transcripts without RNA bytes are listed explicitly in
-<code>untranslated_transcripts_without_rna</code>; they never become protein entries.</p>
-<p>The same method accepts other species' matching Ensembl files and an explicit
-<code>ReferenceContext</code>. Reference membership does not establish RNA abundance,
-empirical translation, protein abundance or tissue restriction. The reader
-does not compare translations or transfer evidence between assemblies.</p>
+<ul>
+<li><strong>Strict validation:</strong> hashes the exact parsed bytes; checks GTF assembly accession, versioned gene/transcript/protein IDs, and requires every peptide FASTA accession to have a GTF assignment and exact RNA record (missing coding sequences or conflicting duplicates fail; identical duplicates are counted in the layer manifest).</li>
+<li><strong>Exact sequences:</strong> identical proteins at different accessions/genes stay separate; internal stops and ambiguous residues are preserved verbatim without repair.</li>
+<li><strong>Layer metadata:</strong> stores all four source hashes, identifier namespaces, protein inventory checksum, <code>transcript_spans</code> (genomic envelopes in occurrence order; occurrence <code>start</code>, <code>end</code>, and <code>coding_blocks</code> remain unknown), and <code>untranslated_transcripts_without_rna</code> (noncoding transcripts lacking RNA bytes, never emitted as proteins).</li>
+<li><strong>Boundaries:</strong> reference membership does not establish RNA abundance, translation, protein abundance, or tissue restriction, and does not compare translations or transfer evidence across assemblies.</li>
+</ul>
 <h2 id="add-ncorfs-with-selected-evidence">Add ncORFs with selected evidence<a class="headerlink" href="#add-ncorfs-with-selected-evidence" title="Permanent link">&para;</a></h2>
-<p>Pass <code>nc_orf_sources="ms"</code>, <code>"ribosome"</code>, <code>"all"</code> or an evidence rule to <code>proteome()</code>,
-or add to an existing proteome with <code>with_nc_orfs("ms")</code>. Evidence presets query
-all compatible registered datasets, including optional ones.
-This selects catalogue ORFs by evidence and adds each
-one that a transcript of this genome encodes: the transcript contains the ORF's
-exact spliced coding path and translates to its protein. Counts below are for
-the bundled human catalogue (dataset <code>2026-10-11.1</code>) and Ensembl 115.
-The table uses the lower-level <code>load_catalog().query(evidence=...)</code> notation;
-<code>nc_orf_sources=None</code> instead means no ncORFs:</p>
+<p>Pass <code>nc_orf_sources="ms"</code>, <code>"ribosome"</code>, <code>"all"</code>, or an evidence rule to <code>proteome()</code>, or call <code>with_nc_orfs(...)</code> on an existing proteome. Evidence presets query all compatible registered datasets (including optional ones) and add every selected ORF whose exact spliced coding path and translation match a transcript of this genome. Counts below use the bundled human catalogue (<code>2026-10-11.1</code>) on Ensembl 115, shown in <code>load_catalog().query(evidence=...)</code> notation (<code>nc_orf_sources=None</code> means no ncORFs):</p>
 <table>
 <thead>
 <tr>
@@ -2129,41 +2065,19 @@ The table uses the lower-level <code>load_catalog().query(evidence=...)</code> n
 </tr>
 </tbody>
 </table>
-<p>All bundled ORFs come from ribosome-profiling catalogues, so <code>"ribosome"</code>
-selects all of them. An MS-supported ORF can have peptides from several assay
-types. <code>require_unique</code> keeps peptides that map to one protein <em>within the MS
-source's search</em>, which is not uniqueness across every possible protein; in
-this catalogue only the author HLA ligand mappings report it. <code>require_reviewed</code>
-keeps peptides with convincing community spectrum reviews. Because those two
-properties come from different sources, no bundled peptide has both.
-<code>require_resolved</code> excludes support that consists only of aggregate counts.
-See <a href="../reference/#evidence">ORFs and evidence</a> for the full definitions.</p>
-<p>A list of evidence names selects ORFs with any of them:
-<code>nc_orf_sources=["proteomics", "immunopeptidomics"]</code> keeps ORFs with either kind of
-MS peptide, unlike <code>"ms"</code>, which also counts unclassified MS. For ORFs that
-need two kinds of evidence at once, combine rules with <code>&amp;</code>, below.</p>
-<p>Length is a separate consumer policy, never an import rule. RibORF catalogues
-retain valid short source ORFs because they can matter for variant annotation
-even when they are unsuitable for a peptide search. Use
-<code>catalog.query(min_protein_length=5)</code>, <code>extra_orfs(...,
-min_protein_length=5)</code>, or:</p>
+<ul>
+<li>All bundled ORFs come from Ribo-seq catalogues (<code>"ribosome"</code> selects all); an MS-supported ORF may have peptides across multiple assay types.</li>
+<li><code>require_unique</code> keeps peptides unique <em>within the MS source's search</em> (only author HLA ligand mappings report this in the bundled set); <code>require_reviewed</code> keeps community-reviewed spectra (no bundled peptide has both); <code>require_resolved</code> excludes aggregate-count-only support. See <a href="../reference/#evidence">ORFs and evidence</a>.</li>
+<li>A list takes the union (e.g. <code>nc_orf_sources=["proteomics", "immunopeptidomics"]</code> excludes <code>ms_unclassified</code>, unlike <code>"ms"</code>).</li>
+<li><strong>Length filtering:</strong> consumer policy, never an import rule (RibORF retains valid short ORFs for variant annotation). Apply via <code>catalog.query(min_protein_length=5)</code>, <code>extra_orfs(..., min_protein_length=5)</code>, <code>--min-protein-length 5</code>, or:</li>
+</ul>
 <div class="highlight"><pre><span></span><code><span class="n">search_reference</span> <span class="o">=</span> <span class="n">transcriptome</span><span class="o">.</span><span class="n">proteome</span><span class="p">(</span>
     <span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"ribosome"</span><span class="p">,</span> <span class="n">min_protein_length</span><span class="o">=</span><span class="mi">5</span>
 <span class="p">)</span>
 </code></pre></div>
-<p>The corresponding CLI option is <code>--min-protein-length 5</code>. A proteome snapshot's
-ncORF layer records both the threshold and <code>length_filtered</code>, so the omission is
-auditable and changes the cache identity. Reference CDS proteins are unaffected.</p>
+<p>The ncORF layer records both the threshold and <code>length_filtered</code> (affecting cache identity); reference CDS proteins are unaffected.</p>
 <h3 id="separate-ribo-seq-and-ms-stringency">Separate Ribo-seq and MS stringency<a class="headerlink" href="#separate-ribo-seq-and-ms-stringency" title="Permanent link">&para;</a></h3>
-<p>For more control, pass a rule. <code>RiboSeq(min_studies=n)</code> needs ribosome
-profiling in at least <code>n</code> independent studies the source names, and
-<code>MS(min_peptides=n, unique=..., reviewed=..., mhc=...)</code> needs at least <code>n</code>
-distinct supporting peptide sequences. <code>MS(mhc=True)</code> counts only peptides
-eluted from MHC molecules (the immunopeptidome) and <code>MS(mhc=False)</code> only
-peptides from digested cellular proteins (the whole proteome). <code>MS()</code> counts
-both, and the MS peptides whose source doesn't say which. <code>methods=</code> names the
-kinds directly, for combinations such as <code>("proteomics", "ms_unclassified")</code>.
-<code>&amp;</code> requires both rules and <code>|</code> accepts either:</p>
+<p>Use <code>RiboSeq(min_studies=n)</code> (at least <code>n</code> independent named studies) and <code>MS(min_peptides=n, unique=..., reviewed=..., mhc=..., methods=...)</code> (<code>mhc=True</code> for immunopeptidomics, <code>mhc=False</code> for digested proteomics, <code>MS()</code> for all MS including unclassified, <code>methods=</code> for explicit subsets). Combine with <code>&amp;</code> (both) and <code>|</code> (either):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">MS</span><span class="p">,</span> <span class="n">RiboSeq</span>
 
 <span class="n">reference_cds</span><span class="o">.</span><span class="n">with_nc_orfs</span><span class="p">(</span><span class="n">RiboSeq</span><span class="p">(</span><span class="n">min_studies</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>                        <span class="c1"># replicated Ribo-seq</span>
@@ -2218,35 +2132,14 @@ kinds directly, for combinations such as <code>("proteomics", "ms_unclassified")
 </tr>
 </tbody>
 </table>
-<p>GENCODE's <code>c…riboseqorf…</code> IDs are the 3,085 ORFs seen in two or more studies.
-Each method name above is the simplest rule: <code>"ms"</code> is <code>MS()</code>,
-<code>"immunopeptidomics"</code> is <code>MS(mhc=True)</code>, <code>"proteomics"</code> is <code>MS(mhc=False)</code> and
-<code>"ribosome"</code> (or <code>"riboseq"</code>) is <code>RiboSeq()</code>. The names before 0.28.0 (<code>"shotgun"</code>, and <code>"mhc"</code> or <code>"hla"</code>)
-still work, with a deprecation warning, and catalogues that use them still
-load. A peptide counts once
-however many assay types report it, and so do peptides that differ only by I
-and L (equal in mass). Nested peptides, such as MHC ligand length variants, count as
-one: the count is the largest set of supporting peptides none of which lies
-inside another, so a long peptide never hides two shorter, separate ones, and
-a stricter rule always selects a subset of a looser one. Of the 916 ORFs with
-two or more distinct peptide sequences, 234 have fewer than two that aren't
-nested. Each rule in <code>&amp;</code> is checked on its own:
-<code>MS(mhc=False) &amp; MS(unique=True)</code> needs a proteomics peptide and a
-unique peptide, not one unique proteomics peptide. A source's aggregate count stands for one observation:
-it satisfies <code>RiboSeq()</code> and <code>MS()</code> but never <code>min_studies</code> or <code>min_peptides</code>
-above 1, <code>unique</code>, <code>reviewed</code> or <code>resolved=True</code>. The layer stores the rule,
-so a snapshot records exactly how its ORFs were chosen; <code>EvidenceRule.from_dict</code>
-reads it back. Equal rules are stored the same way, whatever their order or
-repeats, so they give one proteome identity.</p>
-<p>A translated ORF or a detected peptide does not by itself establish a stable,
-functional protein. Missing evidence does not establish that an ORF is never
-translated.</p>
+<ul>
+<li><strong>Aliases:</strong> GENCODE's <code>c…riboseqorf…</code> IDs are the 3,085 <code>RiboSeq(min_studies=2)</code> ORFs. String shortcuts map directly: <code>"ms"</code> -&gt; <code>MS()</code>, <code>"immunopeptidomics"</code> -&gt; <code>MS(mhc=True)</code>, <code>"proteomics"</code> -&gt; <code>MS(mhc=False)</code>, <code>"ribosome"</code>/<code>"riboseq"</code> -&gt; <code>RiboSeq()</code>. Pre-0.28 names (<code>"shotgun"</code>, <code>"mhc"</code>, <code>"hla"</code>) still work with a deprecation warning.</li>
+<li><strong>Peptide counting:</strong> peptides count once across assay types and I/L-equivalent sequences. Nested peptides (e.g. MHC length variants) count as one (maximum non-nested antichain, so stricter rules always select subsets; 234 of 916 multi-peptide ORFs have &lt;2 non-nested peptides).</li>
+<li><strong>Composition &amp; aggregates:</strong> each side of <code>&amp;</code> is evaluated independently (<code>MS(mhc=False) &amp; MS(unique=True)</code> requires a proteomics peptide plus a unique peptide, not one peptide with both). Aggregate counts satisfy <code>RiboSeq()</code>/<code>MS()</code> once but never <code>min_studies &gt; 1</code>, <code>min_peptides &gt; 1</code>, <code>unique</code>, <code>reviewed</code>, or <code>resolved=True</code>.</li>
+<li><strong>Serialization:</strong> layers store canonicalized rules (readable via <code>EvidenceRule.from_dict</code>), so equivalent rules produce the same proteome identity. Note: translation or peptide detection does not prove a stable functional protein, and absent evidence does not prove non-translation.</li>
+</ul>
 <h2 id="every-transcript-and-excluded-orfs">Every transcript, and excluded ORFs<a class="headerlink" href="#every-transcript-and-excluded-orfs" title="Permanent link">&para;</a></h2>
-<p>Each extra ORF produces one protein, whatever the number of transcripts encoding it.
-<code>entry.occurrences</code> lists them, the transcript the source names first. Each
-<code>Occurrence</code> has the transcript and gene, <code>start</code> and <code>end</code> slicing the
-transcript sequence, the genomic <code>coding_blocks</code> and <code>on_source_transcript</code>.
-Annotated entries have one occurrence, on their own transcript.</p>
+<p>Each extra ORF emits one protein regardless of transcript multiplicity. <code>entry.occurrences</code> lists all encoding transcripts (source transcript first); each <code>Occurrence</code> holds transcript, gene, transcript <code>start</code>/<code>end</code>, genomic <code>coding_blocks</code>, and <code>on_source_transcript</code>. Annotated entries have one occurrence on their own transcript.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
 
 <span class="n">ms_orfs</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">proteome</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"extra_orf"</span><span class="p">]</span>
@@ -2256,96 +2149,38 @@ Annotated entries have one occurrence, on their own transcript.</p>
 <div class="highlight"><pre><span></span><code>Counter({5: 1253, 1: 345, 2: 254, 3: 184, 4: 145})
 Counter({'ORF splice path mismatch': 5})
 </code></pre></div>
-<p>More than half of the MS-supported ORFs, 1,253 of 2,181, are encoded by five
-or more Ensembl 115 transcripts. The bundled models were validated against Ensembl 101, and later
-releases retire or change some of their transcripts. When an ORF's source
-transcript is gone or changed but another transcript still encodes it, the ORF
-is added and <code>entry.source_binding</code> gives the reason: 41 of the MS-supported
-ORFs, counted as <code>not_on_source_transcript</code> in the layer. The 5 in
-<code>proteome.excluded</code> are encoded by no Ensembl 115 transcript.
-<code>identical_to_annotated</code> in the layer counts added ORFs whose protein now
-matches an annotated protein; both entries are kept because they have
-different identities and evidence. <code>proteome.by_sequence()</code> groups entries with
-identical sequences, for example before an exact peptide search.</p>
-<p>Source names resolve against the genome's species and assembly. <code>"all"</code> and
-evidence presets query every compatible registered dataset, using installed
-liftover chains where needed. <code>"bundled"</code> selects only the bundled human dataset.
-A missing dataset or chain raises with installation instructions; a species
-without a dataset cannot supply ncORFs. A loaded <code>ORFCatalog</code>, or a list of
-loaded catalogues, can also be passed directly as <code>nc_orf_sources</code>.</p>
+<ul>
+<li>Over half of MS-supported ORFs (1,253/2,181) map to ≥5 Ensembl 115 transcripts. Because the bundled models were validated on Ensembl 101, retired/changed source transcripts may bind via another transcript (<code>entry.source_binding</code> gives the reason; 41 MS ORFs counted as <code>not_on_source_transcript</code>). Five bind to no Ensembl 115 transcript and appear in <code>proteome.excluded</code>.</li>
+<li><code>identical_to_annotated</code> counts extra ORFs matching an annotated protein; both entries remain separate (use <code>proteome.by_sequence()</code> to group identical sequences).</li>
+<li>Source names resolve against the genome's species/assembly (using installed liftover chains where needed); missing datasets/chains raise with install commands. Loaded <code>ORFCatalog</code> objects (or lists of them) also work directly as <code>nc_orf_sources</code>.</li>
+</ul>
 <h3 id="merging-catalogues">Merging catalogues<a class="headerlink" href="#merging-catalogues" title="Permanent link">&para;</a></h3>
-<p>Pass several catalogues for one species and assembly to use their ORFs together:</p>
+<p>Pass multiple catalogues for one species and assembly to combine them:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_catalog</span><span class="p">,</span> <span class="n">merge_catalogs</span>
 
 <span class="n">catalogs</span> <span class="o">=</span> <span class="p">[</span><span class="n">load_catalog</span><span class="p">(),</span> <span class="n">load_catalog</span><span class="p">(</span><span class="s2">"study-orfs.json.gz"</span><span class="p">)]</span>  <span class="c1"># The bundled one and a local file.</span>
 <span class="n">proteome</span> <span class="o">=</span> <span class="n">reference_cds</span><span class="o">.</span><span class="n">with_nc_orfs</span><span class="p">(</span><span class="n">catalogs</span><span class="p">)</span>  <span class="c1"># Or pass merge_catalogs(catalogs).</span>
 </code></pre></div>
-<p>Records from different catalogues are one ORF when they have the same spliced
-coding path, protein, genetic code and start codon; declaring a start the code
-already uses, such as ATG, changes nothing. Records within one catalogue stay
-as it gave them. A record joins an ORF found on its own transcript before any
-other.</p>
+<p>Records from different catalogues merge when they share spliced coding path, protein, genetic code, and declared start codon (redundant starts like ATG change nothing); records within one catalogue stay untouched, and a record prefers an ORF on its own transcript.</p>
 <ul>
-<li><strong>IDs.</strong> The merged ORF keeps the first catalogue's ID. Every source's record
-  stays in <code>record.members</code>, and the others' IDs are in <code>equivalent_ids</code> as
-  <code>source:id</code>. <code>catalog.get</code> and <code>ExtraORFs.for_orf</code> accept any of them.</li>
-<li><strong>ID collisions.</strong> When two sources use one ID for different ORFs, both
-  become <code>source:id</code>, and the bare ID raises rather than picking one.
-  Direct <code>ORFCatalog(records, metadata)</code> construction follows the same rule,
-  retaining each native record in <code>members</code> without merging its evidence.
-  IDs must still be unique within a source. If a source or native ID contains
-  punctuation that would collide with a generated ID, generated components
-  are percent-escaped; native IDs remain available through the source records.
-  Use <code>catalog.get("native-id", source="study")</code> or
-  <code>orfs.for_orf("native-id", source="study")</code> for explicit source selection.
-  A combined string such as <code>study:native-id</code> raises if it also identifies
-  another native record; explicit source selection resolves that ambiguity.</li>
-<li><strong>Evidence.</strong> Each source's evidence is kept, and evidence rules see the union:
-  a peptide counts once per sequence. A Ribo-seq study two catalogues label
-  differently counts once when their <code>ribosome_study_pmids</code> metadata give it
-  the same PMID, as the bundled catalogue's does; without PMIDs it counts
-  twice toward <code>RiboSeq(min_studies=...)</code>.</li>
-<li><strong>Lookups.</strong> Queries by transcript, gene or biotype, <code>for_transcript</code> and
-  <code>ExtraORFs.for_gene(..., source=True)</code> match every source's labels, and an
-  ORF is on its source transcript when it is on any source's.</li>
-<li><strong>Annotation pins.</strong> Sources pinned to different annotation releases of the
-  assembly leave the merged ORF unpinned; each member keeps its own pin.</li>
-<li><strong>Rejected merges.</strong> Catalogues must share a strain, where an unknown strain
-  counts as its own value, and must not repeat a source, so two releases of
-  one catalogue can't both be merged. A merged catalogue can be merged again.</li>
-<li><strong>Conflicts.</strong> <code>catalog.metadata["conflicts"]</code> lists ORFs that share a coding
-  path but differ in protein, genetic code or declared start codon.</li>
+<li><strong>IDs &amp; collisions:</strong> merged ORFs keep the first catalogue's ID, retain all source records in <code>record.members</code>, and list others in <code>equivalent_ids</code> as <code>source:id</code> (accepted by <code>catalog.get</code> and <code>ExtraORFs.for_orf</code>). Colliding IDs for <em>different</em> ORFs become <code>source:id</code> and bare IDs raise (same rule for direct <code>ORFCatalog(records, metadata)</code> construction; IDs must be unique per source). Punctuation collisions are percent-escaped; use explicit <code>catalog.get("native-id", source="study")</code> or <code>orfs.for_orf("native-id", source="study")</code> to disambiguate.</li>
+<li><strong>Evidence:</strong> evidence unions across sources; peptides count once per sequence, and Ribo-seq studies sharing a PMID in <code>ribosome_study_pmids</code> count once toward <code>RiboSeq(min_studies=...)</code> (without PMIDs, differently labeled studies count separately).</li>
+<li><strong>Lookups &amp; pins:</strong> transcript/gene/biotype queries, <code>for_transcript</code>, and <code>ExtraORFs.for_gene(..., source=True)</code> match all member labels, and <code>on_source_transcript</code> holds if any member matches. Differing annotation pins leave the merged ORF unpinned while members retain their pins.</li>
+<li><strong>Validation &amp; conflicts:</strong> catalogues must share a strain (unknown is its own value) and have distinct sources; merged catalogues can be merged again. <code>catalog.metadata["conflicts"]</code> records shared coding paths with differing protein, genetic code, or start codon. Layer <code>source</code> joins catalogue releases (e.g. <code>orfdata-catalog:2026-10-11.1+orfdata-catalog:study-v1</code>); on the CLI, repeat <code>--nc-orf-sources FILE</code>.</li>
 </ul>
-<p>The layer's <code>source</code> joins the catalogues' releases, such as
-<code>orfdata-catalog:2026-10-11.1+orfdata-catalog:study-v1</code>. On the command line, repeat
-<code>--nc-orf-sources FILE</code>.</p>
 <h2 id="viral-proteomes">Viral proteomes<a class="headerlink" href="#viral-proteomes" title="Permanent link">&para;</a></h2>
-<p>Build one proteome with reference CDS proteins, every catalogue ORF that binds to
-the genome, and every distinct bundled viral protein set recorded for this host:</p>
+<p>Combine reference CDS proteins, every bound catalogue ncORF, and every distinct bundled viral protein set associated with the host:</p>
 <div class="highlight"><pre><span></span><code><span class="n">combined</span> <span class="o">=</span> <span class="n">transcriptome</span><span class="o">.</span><span class="n">proteome</span><span class="p">(</span><span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">viral</span><span class="o">=</span><span class="s2">"all"</span><span class="p">)</span>
 <span class="n">proteins_by_id</span> <span class="o">=</span> <span class="n">combined</span><span class="o">.</span><span class="n">by_accession</span><span class="p">()</span>
 <span class="n">combined</span><span class="o">.</span><span class="n">write_fasta</span><span class="p">(</span><span class="s2">"human-all-proteins.fasta"</span><span class="p">)</span>
 <span class="n">combined</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"human-all-proteins.proteome.json.gz"</span><span class="p">)</span>
 </code></pre></div>
-<p><code>nc_orf_sources="all"</code> includes every compatible registered dataset with no
-evidence filter. ORFs that do not bind to this genome are reported in
-<code>combined.excluded</code>. Reference CDS and viral proteins are unaffected.</p>
-<p><code>proteins_by_id</code> maps each unique protein accession to a <code>ProteinSequence</code> with
-its sequence, <code>protein_source</code>, taxon and source. <code>by_sequence()</code> groups entries with
-identical amino-acid sequences while retaining their separate identities.
-<code>viral="all"</code> chooses the native RefSeq placement when bundled references
-contain the same protein set at different DNA coordinate placements, as with
-HPV16. To request only one virus, use <code>viral="HPV16"</code> or an exact reference ID
-such as <code>viral="NC_001526.4"</code>. <code>with_viral("HPV16")</code> accepts the same choices,
-as well as a <code>ViralReference</code> returned by <code>viral_reference(...)</code>. Viral proteins
-are opt-in: a recorded host association does not mean every sample contains
-that virus. A virus without a recorded association to the host is rejected.
-Requesting <code>viral="all"</code> for a host with no bundled viral references raises
-instead of silently returning a host-only proteome.</p>
-<p><code>ProteinSet</code> represents named protein sequences supplied outside the bundled
-references. It has no virus or host behavior of its own. When the sequences
-are viral, pass the host association to <code>with_viral</code> so the same host check
-applies:</p>
+<ul>
+<li><code>combined.by_accession()</code> maps each unique accession to its <code>ProteinSequence</code> (<code>protein_source</code>, taxon, source); <code>by_sequence()</code> groups identical sequences while preserving separate identities. Unbound ncORFs go to <code>combined.excluded</code>.</li>
+<li><strong>Viral selection:</strong> opt-in (<code>viral="all"</code> chooses the native RefSeq placement when bundled references share a protein set, as with HPV16, and raises if the host has no bundled viruses). Select specific viruses with <code>"HPV16"</code>, an exact reference ID (<code>"NC_001526.4"</code>), a <code>ViralReference</code> from <code>viral_reference(...)</code>, or a list (<code>viral=[first, second]</code>). <code>with_viral(...)</code> accepts the same inputs; viruses without a recorded host association are rejected. (HPV16 is currently the only released biological viral reference; multi-virus support is tested with synthetic viruses.)</li>
+<li><strong>Provenance &amp; host extraction:</strong> viral entries live in the same <code>Proteome</code> as <code>ProteinSequence</code> objects, keeping the virus taxon and a source label like <code>viral:HPV16@NC_001526.4</code>; their layer records accession, checksum, and host-range source. <code>proteome.host()</code> returns host proteins without viral entries.</li>
+</ul>
+<p>For unbundled viral sequences, wrap a FASTA in <code>ProteinSet</code> (a sequence-only input container with no built-in host/virus semantics) and pass host association to <code>with_viral</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProteinSet</span>
 
 <span class="c1"># Template: substitute your FASTA, the virus taxon and your host-range source.</span>
@@ -2361,18 +2196,7 @@ applies:</p>
     <span class="n">host_source</span><span class="o">=</span><span class="s2">"Host range source and date"</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
-<p><code>viral=[first, second]</code> accepts several specific inputs. The tests exercise
-this with two synthetic viruses; HPV16 is the only released biological viral
-reference at present.</p>
-<p>All protein kinds use the same <code>ProteinSequence</code> and appear in the same
-<code>Proteome</code>. <code>ProteinSet</code> is an input, not a second output collection. Viral
-proteins keep the virus's taxon and a
-source label such as <code>viral:HPV16@NC_001526.4</code>; their layer records the source
-accession, checksum and host-range source. <code>proteome.host()</code> returns the host's
-own proteins without viral entries, for example as a self reference.</p>
-<p>The same input type handles a selected donor, transgene or custom component.
-That is a separate operation because a component's source reference and the
-proteome it is selected for are different facts:</p>
+<p>Use <code>with_protein_set</code> for a selected donor, transgene, or custom component (keeping its source reference separate from the target proteome assertion):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProteinSet</span><span class="p">,</span> <span class="n">Proteome</span><span class="p">,</span> <span class="n">ReferenceContext</span>
 
 <span class="n">human</span><span class="p">:</span> <span class="n">ReferenceContext</span> <span class="o">=</span> <span class="n">ReferenceContext</span><span class="p">(</span>
@@ -2395,35 +2219,18 @@ proteome it is selected for are different facts:</p>
     <span class="n">target_source</span><span class="o">=</span><span class="s2">"Mouse line manifest 3"</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
-<p>This adds only the listed sequences, not the human proteome. The component
-layer retains the human source reference and the separate mouse-target
-assertion. No genomic placement, expression or sample membership is inferred.
-If the <code>ProteinSet.reference</code> exactly matches the proteome reference, the
-target assertion is unnecessary. Readding the same set is idempotent; changed
-content under the same name is rejected.</p>
-<p><code>ProteinSet</code> is deliberately sequence-only. It is suitable when the source has
-accessions, amino acids and provenance but no coordinate model. An ncORF source
-that has a transcript, coding path, initiation context or evidence belongs in
-an <code>ORFCatalog</code>/<code>ORFRecord</code> instead. Binding those ORF records to a reference
-produces the same <code>ProteinSequence</code> output in the same <code>Proteome</code>; the richer
-ORF facts are not flattened into a <code>ProteinSet</code>. Conversely, importing a bare
-ncORF protein FASTA as a <code>ProteinSet</code> does not invent a canonical ORF,
-alternative start, transcript placement or evidence.</p>
+<ul>
+<li>Adds only the listed sequences (retaining the source reference and target assertion without inferring placement or expression); target assertions are optional when <code>ProteinSet.reference</code> matches the proteome's. Re-adding identical content is idempotent; changed content under the same name fails.</li>
+<li>Use <code>ProteinSet</code> only for coordinate-free sequences; ncORFs with transcripts, coding paths, initiation context, or evidence belong in <code>ORFCatalog</code>/<code>ORFRecord</code>.</li>
+</ul>
 <h3 id="ncorfs-with-or-without-an-installed-transcriptome">ncORFs with or without an installed transcriptome<a class="headerlink" href="#ncorfs-with-or-without-an-installed-transcriptome" title="Permanent link">&para;</a></h3>
-<p>If you have a PyEnsembl reference transcriptome, build a proteome containing
-only the ncORFs that bind to its transcripts:</p>
+<p>With a PyEnsembl transcriptome, build an ncORF-only proteome bound to its transcripts (checks exact spliced paths without reading reference CDSs or whole-genome DNA; unbound ORFs go to <code>nc_only.excluded</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="n">nc_only</span> <span class="o">=</span> <span class="n">transcriptome</span><span class="o">.</span><span class="n">proteome</span><span class="p">(</span><span class="n">reference_cds</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"all"</span><span class="p">)</span>
 <span class="n">nc_only</span><span class="o">.</span><span class="n">write_fasta</span><span class="p">(</span><span class="s2">"reference-ncorfs.fasta"</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--no-reference-cds<span class="w"> </span>--nc-orf-sources<span class="w"> </span>all<span class="w"> </span>--output<span class="w"> </span>reference-ncorfs.fasta
 </code></pre></div>
-<p>This uses the installed annotation and transcript sequences to check exact
-ORF paths. It does not read or include reference CDS proteins, and it does not
-need a whole-genome DNA FASTA. ORFs that do not bind are reported in
-<code>nc_only.excluded</code>.</p>
-<p>If no transcriptome is installed, use the source ncORF catalogue directly;
-its source transcript and assembly identifiers remain attached, but no
-binding to a particular reference transcriptome is claimed:</p>
+<p>Without an installed transcriptome, read the source ncORF catalogue or bundled viral records directly (source metadata stays attached, with no reference-transcriptome binding claimed):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_catalog</span>
 
 <span class="n">catalog</span> <span class="o">=</span> <span class="n">load_catalog</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
@@ -2431,27 +2238,17 @@ binding to a particular reference transcriptome is claimed:</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--evidence<span class="w"> </span>all<span class="w"> </span>--format<span class="w"> </span>fasta<span class="w"> </span>&gt;<span class="w"> </span>nc-orfs.fasta
 </code></pre></div>
-<p>For viral source records alone, use <code>viral_references(host="human")</code> and each
-reference's <code>.products</code> and <code>.orfs</code>; this also needs no PyEnsembl genome:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_reference</span>
 
 <span class="n">ref</span> <span class="o">=</span> <span class="n">viral_reference</span><span class="p">(</span><span class="s2">"NC_001526.4"</span><span class="p">)</span>
 <span class="n">viral_by_id</span> <span class="o">=</span> <span class="p">{</span><span class="n">orf</span><span class="o">.</span><span class="n">orf_id</span><span class="p">:</span> <span class="n">orf</span> <span class="k">for</span> <span class="n">orf</span> <span class="ow">in</span> <span class="n">ref</span><span class="o">.</span><span class="n">orfs</span><span class="p">}</span>
 </code></pre></div>
-<p>The released collection currently has HPV16 in two DNA coordinate placements.
-Specifying <code>viral=</code> in <code>Proteome.build</code> only applies when building a host
-proteome. With an installed genome, filter entries by <code>kind</code> to obtain only
-<code>extra_orf</code> or only <code>viral</code> proteins; the result retains <code>write_fasta</code>,
-<code>by_accession</code>, and <code>save</code>.</p>
+<p>Use <code>viral_references(host="human")</code> (each exposing <code>.products</code> and <code>.orfs</code>) to browse bundled viral references (currently HPV16 in two coordinate placements). <code>viral=</code> in <code>Proteome.build</code> applies only to host proteomes; filter a combined proteome by <code>kind</code> to isolate subsets while retaining <code>write_fasta</code>, <code>by_accession</code>, and <code>save</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">nc_only</span> <span class="o">=</span> <span class="n">combined</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">entry</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"extra_orf"</span><span class="p">)</span>
 <span class="n">virus_only</span> <span class="o">=</span> <span class="n">combined</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">entry</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"viral"</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="sample-derived-proteins">Sample-derived proteins<a class="headerlink" href="#sample-derived-proteins" title="Permanent link">&para;</a></h2>
-<p>Protein origin and sample-specific sequence changes are separate. A changed
-reference CDS protein or ncORF retains its parent protein source, while its
-derivation names the parent accession, sample and change IDs. Supply the amino
-acid sequence yourself; orfdata does not infer it from a VCF or claim that the
-sample expresses it:</p>
+<p>Keep protein origin separate from sample-specific sequence changes by supplying altered amino acids as <code>DerivedProtein</code> (orfdata does not infer sequences from VCFs or assert expression):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DerivedProtein</span>
 
 <span class="n">altered</span> <span class="o">=</span> <span class="n">DerivedProtein</span><span class="p">(</span>
@@ -2465,21 +2262,12 @@ sample expresses it:</p>
 <span class="n">sample_proteome</span> <span class="o">=</span> <span class="n">combined</span><span class="o">.</span><span class="n">with_derived_proteins</span><span class="p">(</span><span class="n">altered</span><span class="p">)</span>
 <span class="n">sample_proteome</span><span class="o">.</span><span class="n">write_fasta</span><span class="p">(</span><span class="s2">"sample-A-proteins.fasta"</span><span class="p">)</span>
 </code></pre></div>
-<p>The parent must already be in the proteome. A derived protein has <code>kind="derived"</code>
-and <code>protein_source</code> inherited from its host parent (<code>mixed</code> for parents from
-different sources); <code>entry.derivation</code> stores
-the parent, its gene/transcript identifiers, sample, changes and optional
-source asset SHA-256. Its FASTA header includes <code>sample</code>, <code>derived_from</code>,
-<code>parent_genes</code>, <code>parent_transcripts</code>, <code>changes</code> and the supplied <code>source</code>.
-When a parent maps to several transcripts, pass <code>parent_transcript_ids=(...,)</code>
-to select the transcript for each parent; omitting an ambiguous choice raises.
-Reference transcript coordinates and reference protein measurements are not
-copied onto the altered sequence. Viral parents are not supported for derived
-proteins. The snapshot retains the complete derivation record.</p>
+<ul>
+<li><strong>Parent rules:</strong> parents must already be in the proteome (viral parents are unsupported). Entries get <code>kind="derived"</code>, inherit host <code>protein_source</code> (<code>mixed</code> across differing parent sources), and store parents, genes/transcripts, sample, changes, and optional source SHA-256 in <code>entry.derivation</code> (preserved in snapshots).</li>
+<li><strong>Disambiguation &amp; coordinates:</strong> for multi-transcript parents, pass <code>parent_transcript_ids=(...,)</code> (omitting an ambiguous choice raises). Reference coordinates and measurements are not copied onto derived sequences. FASTA headers include <code>sample</code>, <code>derived_from</code>, <code>parent_genes</code>, <code>parent_transcripts</code>, <code>changes</code>, and <code>source</code>.</li>
+</ul>
 <h2 id="proteins-supplied-by-other-tools">Proteins supplied by other tools<a class="headerlink" href="#proteins-supplied-by-other-tools" title="Permanent link">&para;</a></h2>
-<p>An adapter for an RNA assembly or DNA prediction can submit its amino-acid
-sequence without naming an included parent protein. It supplies source claims
-as <code>ProducerInfo</code>; these do not create genomic <code>Occurrence</code> mappings:</p>
+<p>Adapters for RNA assembly or DNA prediction can attach sequences without naming an included parent via <code>ProducerInfo</code> (creating no genomic <code>Occurrence</code> mappings):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProducerInfo</span><span class="p">,</span> <span class="n">ProteinSequence</span>
 
 <span class="n">reference</span> <span class="o">=</span> <span class="n">transcriptome</span><span class="o">.</span><span class="n">proteome</span><span class="p">()</span>
@@ -2495,40 +2283,13 @@ as <code>ProducerInfo</code>; these do not create genomic <code>Occurrence</code
 <span class="n">joint</span> <span class="o">=</span> <span class="n">reference</span><span class="o">.</span><span class="n">with_proteins</span><span class="p">([</span><span class="n">rna_product</span><span class="p">])</span>
 <span class="n">joint</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"joint.proteome.json.gz"</span><span class="p">)</span>
 </code></pre></div>
-<p><code>origin</code> describes the source protein or ORF category; <code>method</code> and <code>tool</code>
-describe how the supplied sequence was produced. The protein keeps provider,
-export paths, sample/run, native record, gene/transcript/ORF IDs, source hash and
-known reference when supplied. Its <code>accession</code> qualifies the native ID by
-producer and sample, so two samples can reuse the same native ID. Equal amino
-acid sequences stay distinct entries. Readding the same record is idempotent;
-changing content under the same identity raises.</p>
-<p>The wrapper that serialized a producer record is provenance, not part of its
-source identity. Supply <code>exporters=("isovar",)</code> or
-<code>exporters=("vaxrank",)</code>. Merging direct and wrapped copies produces one
-protein and one source record with
-<code>exporters == ("isovar", "vaxrank")</code>. The singular <code>exporter=</code> constructor
-argument remains readable for snapshots and callers from 0.35, but new code
-should use <code>exporters</code>.</p>
-<p>Build a standalone producer collection with
-<code>Proteome.from_proteins(proteins, reference=reference.reference)</code>, then use
-<code>reference.merge(producer_collection)</code>. If a producer does not know its exact
-reference, the caller must explicitly choose
-<code>compatibility="allow_unknown"</code> when adding it to a known host reference.
-A standalone collection with mixed or unknown references uses
-<code>Proteome.from_proteins(proteins, compatibility="mixed")</code>; merging it into a
-host reference also requires an explicit compatibility choice. Known wrong
-species or reference declarations always fail. These collection operations
-preserve source entries through offline save/load.</p>
-<p>An externally supplied fragment may use <code>taxon_id=None</code> when its source did
-not state a taxon. Its snapshot keeps <code>None</code> and its FASTA token says
-<code>taxon=unknown</code>. Adding it to a known host requires
-<code>compatibility="allow_unknown"</code>; that policy is stored separately and does not
-rewrite the source taxon. A known conflicting taxon still fails.</p>
+<ul>
+<li><strong>Identity &amp; provenance:</strong> <code>origin</code> gives the protein/ORF category; <code>method</code> and <code>tool</code> record production. <code>accession</code> qualifies <code>native_id</code> by producer and sample so samples can reuse native IDs; equal amino-acid sequences stay distinct. Re-adding identical records is idempotent; changing content under the same identity raises.</li>
+<li><strong>Exporters:</strong> export wrappers are provenance, not identity. Use <code>exporters=("isovar",)</code> (merging direct and wrapped copies yields <code>exporters == ("isovar", "vaxrank")</code>; legacy singular <code>exporter=</code> from 0.35 remains readable).</li>
+<li><strong>Standalone collections &amp; compatibility:</strong> build standalone collections with <code>Proteome.from_proteins(proteins, reference=reference.reference)</code> (or <code>compatibility="mixed"</code> for mixed/unknown references) and combine via <code>reference.merge(producer_collection)</code>. Adding unknown references or <code>taxon_id=None</code> fragments (<code>taxon=unknown</code> in FASTA) to a known host requires <code>compatibility="allow_unknown"</code> (stored separately without rewriting source metadata); conflicting known species/references/taxa always fail.</li>
+</ul>
 <h3 id="producer-records-and-evidence">Producer records and evidence<a class="headerlink" href="#producer-records-and-evidence" title="Permanent link">&para;</a></h3>
-<p><code>ProteinSequence</code> carries amino acids. A producer can also attach versioned records
-for translations, evidence, events and outcomes that have no sequence. ORFdata
-stores these records in the snapshot without importing the producing package or
-interpreting its namespaced <code>payload</code>:</p>
+<p>Attach versioned non-sequence records (translations, evidence, events, outcomes) without importing the producer package or interpreting its namespaced <code>payload</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProducerLink</span><span class="p">,</span> <span class="n">ProducerRecord</span>
 
 <span class="n">translation</span> <span class="o">=</span> <span class="n">ProducerRecord</span><span class="p">(</span>
@@ -2554,154 +2315,54 @@ interpreting its namespaced <code>payload</code>:</p>
     <span class="p">],</span>
 <span class="p">)</span>
 </code></pre></div>
-<p>The evidence record says it supports an RNA sequence. Its link to a translation
-does not claim that the protein was observed. A producer reporting a protein
-observation should use a separate evidence record with an explicit support
-type and observation scope. Two translations may link to one protein,
-and one evidence record may link to several translations; merging the same
-record again does not add its read count again.</p>
-<p>An event may have status <code>zero_product</code>, <code>unknown</code>, <code>filtered</code>, <code>incomplete</code> or
-<code>capped</code> without a protein link. <code>complete</code> and <code>limits</code> retain the producer's
-search boundary. These status strings and the versioned payload belong to the
-producer; ORFdata retains unknown namespaces and versions exactly. Each record
-keeps its native ID separately from its qualified <code>key</code>. Links must resolve
-to records or proteins in the same proteome. Saving and loading preserve all
-records and links, and changing either changes the proteome identity.</p>
+<ul>
+<li><strong>Evidence semantics:</strong> an <code>rna_sequence</code> record linked to a translation does not claim protein observation (emit a separate typed evidence record for protein observations). Many-to-many links are supported, and re-merging an identical record does not double-count reads.</li>
+<li><strong>Events &amp; integrity:</strong> events may record <code>zero_product</code>, <code>unknown</code>, <code>filtered</code>, <code>incomplete</code>, or <code>capped</code> with <code>complete</code>/<code>limits</code> and no protein link. Unknown namespaces/versions are preserved verbatim; native IDs stay separate from qualified <code>key</code>s; all links must resolve within the proteome; changes to records or links update <code>proteome.identity</code>.</li>
+</ul>
 <h2 id="save-and-reload">Save and reload<a class="headerlink" href="#save-and-reload" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="n">identity</span> <span class="o">=</span> <span class="n">proteome</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"human-e115.proteome.json.gz"</span><span class="p">)</span>
 <span class="n">same</span> <span class="o">=</span> <span class="n">Proteome</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"human-e115.proteome.json.gz"</span><span class="p">)</span>  <span class="c1"># Offline: no genome or catalogue needed.</span>
 <span class="k">assert</span> <span class="n">same</span><span class="o">.</span><span class="n">identity</span> <span class="o">==</span> <span class="n">identity</span>
 </code></pre></div>
-<p>A new save uses snapshot schema v5. <code>load</code> also reads existing v1–v4
-snapshots. Loading v4 producer data normalizes exporter-specific protein and
-record keys to the shared source identity and retains the export path.</p>
-<p>A snapshot holds every protein with its occurrences and evidence, the layers with
-their selections and catalogue identities, and the excluded ORFs. <code>identity</code> is
-the SHA-256 of that content, so it changes when any sequence, occurrence,
-selection, catalogue or exclusion changes, but not with file compression or
-formatting. Loading rejects a snapshot whose content does not match its
-identity, host proteins from another species, viral proteins without a
-matching host layer and layers declaring another reference. The human Ensembl
-115 proteome with MS-supported ORFs is a 57 MB snapshot that saves in about 8 s
-and loads in about 11 s. Saving is deterministic: the same proteome gives the
-same bytes.</p>
+<ul>
+<li><strong>Schema &amp; determinism:</strong> saves deterministic bytes in snapshot schema v5 (<code>load</code> reads v1–v5, normalizing v4 exporter-specific keys to shared source identity while preserving export paths).</li>
+<li><strong>Content &amp; verification:</strong> stores all proteins, occurrences, evidence, layers, catalogue identities, and exclusions. <code>identity</code> is the content SHA-256 (independent of compression/formatting); <code>load</code> rejects identity mismatches, foreign-species host proteins, viral proteins without a matching host layer, or mismatched layer references.</li>
+<li><strong>Scale:</strong> human Ensembl 115 + MS-supported ncORFs produces a ~57 MB snapshot (~8 s save, ~11 s load).</li>
+</ul>
 <h3 id="cache-a-built-proteome">Cache a built proteome<a class="headerlink" href="#cache-a-built-proteome" title="Permanent link">&para;</a></h3>
-<p><code>ReferenceTranscriptome.proteome</code> delegates to <code>Proteome.build</code>. Both default
-to reference CDS proteins, then add only the requested ncORFs and viruses.
-The equivalent incremental methods are <code>from_genome(isoforms=...)</code>,
-<code>with_nc_orfs(nc_orf_sources)</code> and <code>with_viral(viral)</code>.
-<code>viral=</code> accepts <code>"all"</code>/<code>True</code>, a virus type, exact bundled reference ID,
-<code>ViralReference</code>, or a sequence of those specific inputs. <code>with_viral</code> also
-accepts an external <code>ProteinSet</code> when it is accompanied by
-<code>host_taxon_ids=</code> and <code>host_source=</code>; bundled references already carry those
-facts.
-With <code>cache=True</code> it keeps the result in the OpenVax DataCache root
-(<code>ORFDATA_CACHE</code>, <code>OPENVAX_DATA_CACHE</code>, or <code>cache_root=</code>). <code>cache_root=</code> is
-also where the species' registered catalogue is looked for, with or without
-<code>cache=True</code>:</p>
+<p><code>ReferenceTranscriptome.proteome</code> delegates to <code>Proteome.build</code> (equivalent to <code>from_genome(isoforms=...)</code>, <code>with_nc_orfs(nc_orf_sources)</code>, and <code>with_viral(viral)</code>). Pass <code>cache=True</code> to store verified snapshots under the OpenVax DataCache root (<code>ORFDATA_CACHE</code>, <code>OPENVAX_DATA_CACHE</code>, or <code>cache_root=</code>; <code>cache_root</code> also sets catalogue lookup even when <code>cache=False</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="n">proteome</span> <span class="o">=</span> <span class="n">transcriptome</span><span class="o">.</span><span class="n">proteome</span><span class="p">(</span><span class="n">nc_orf_sources</span><span class="o">=</span><span class="n">RiboSeq</span><span class="p">(</span><span class="n">min_studies</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">MS</span><span class="p">(),</span> <span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
-<p>The cache key includes the reference, isoform selection, evidence rule, catalogue and viral
-identities, snapshot schema and orfdata version. A later identical build,
-from any program, loads that verified snapshot, so tools share one identity.
-Earlier bundled-only measurements on Ensembl 115 took about 30 s for the
-first build, including saving, and about 7 s for later builds. Loading the
-optional datasets adds time and memory before the cache lookup. A cached snapshot is checked
-by its DataCache checksum, so it skips the re-serialization <code>load</code> does. Local
-annotation files of a custom genome are fingerprinted by size and SHA-256, so
-genomes that share names never share a protein. Proteins of a cached or loaded
-proteome don't carry <code>orf</code>; use <code>extra_orfs(genome)</code> for ORF objects. Each cached build sits next
-to a <code>recipe.json</code> recording its key and identity. Nothing is downloaded.
-<code>reference_cds=False</code> omits reference CDS proteins; <code>nc_orf_sources=()</code> is the
-reference-only default. Use <code>proteome(reference_cds=False, nc_orf_sources="all")</code>
-for only ncORFs bound to this transcriptome. <code>viral="all"</code> adds every distinct
-bundled viral proteome for this host. <code>nc_orfs</code>, <code>catalog</code>, <code>catalogs</code>,
-<code>evidence</code>, <code>nc_orf_evidence</code>, <code>extra_orf_evidence</code>, <code>annotated</code>, <code>extra_orfs</code>
-and <code>host_sources</code> are no longer constructor arguments. The lower-level
-<code>with_extra_orfs(evidence, catalog=...)</code> method remains available for existing
-callers that query a supplied catalogue with a separate evidence rule.</p>
+<ul>
+<li><strong>Cache key:</strong> hashes reference (custom local annotation files fingerprinted by size and SHA-256), isoform selection, evidence rule, catalogue/viral identities, snapshot schema, and orfdata version, stored beside <code>recipe.json</code>. Never downloads.</li>
+<li><strong>Performance &amp; notes:</strong> bundled-only Ensembl 115 takes ~30 s on first build and ~7 s on cache hit (DataCache checksum skips re-serialization; optional datasets add load time before lookup). Cached/loaded proteins omit <code>.orf</code> (use <code>extra_orfs(genome)</code> for ORF objects).</li>
+<li><strong>Removed/compatibility args:</strong> <code>nc_orfs</code>, <code>catalog</code>, <code>catalogs</code>, <code>evidence</code>, <code>nc_orf_evidence</code>, <code>extra_orf_evidence</code>, <code>annotated</code>, <code>extra_orfs</code>, and <code>host_sources</code> are removed from constructors; lower-level <code>with_extra_orfs(evidence, catalog=...)</code> remains for callers querying a supplied catalogue with a separate rule.</li>
+</ul>
 <h2 id="lower-level-orf-lookup">Lower-level ORF lookup<a class="headerlink" href="#lower-level-orf-lookup" title="Permanent link">&para;</a></h2>
-<p><code>extra_orfs(genome, evidence=None)</code> returns every catalogue ORF on every
-transcript carrying it, as <a href="../reference/#objects-and-queries"><code>TranscriptORF</code></a>
-objects, with <code>source_failures</code> and <code>excluded</code>. Its default selects no evidence
-level: use it for annotation, such as variant effects on uORFs, where the
-proteome's MS default would be the wrong scope. Look ORFs up with
-<code>for_transcript</code> and <code>for_gene</code>; see <a href="../reference/#identifiers">identifiers</a>
-for how versions and references are checked.
-<code>for_transcript(transcript, include_annotated=True)</code> adds the annotated CDSs
-on that transcript, and <code>overlapping(...)</code> finds ORFs at a genomic interval.</p>
+<p><code>extra_orfs(genome, evidence=None)</code> returns every bound catalogue ORF as <a href="../reference/#objects-and-queries"><code>TranscriptORF</code></a> objects (with <code>source_failures</code> and <code>excluded</code>), defaulting to all evidence levels for variant annotation. Query via <code>for_transcript</code> (<code>include_annotated=True</code> adds annotated CDSs), <code>for_gene</code>, and <code>overlapping(...)</code>; see <a href="../reference/#identifiers">identifiers</a>.</p>
 <h2 id="an-annotation-for-the-ncorfs">An annotation for the ncORFs<a class="headerlink" href="#an-annotation-for-the-ncorfs" title="Permanent link">&para;</a></h2>
-<p><code>write_annotation</code> writes the proteome's ncORFs as a GTF with the matching
-transcript and protein FASTAs, so PyEnsembl-based tools can place a variant
-inside an ncORF and translate it:</p>
+<p><code>write_annotation</code> exports the proteome's ncORFs as a GTF plus matching transcript and protein FASTAs so PyEnsembl-based tools can annotate and translate variants inside ncORFs:</p>
 <div class="highlight"><pre><span></span><code><span class="n">written</span> <span class="o">=</span> <span class="n">combined</span><span class="o">.</span><span class="n">write_annotation</span><span class="p">(</span><span class="s2">"ncorfs"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">written</span><span class="p">[</span><span class="s2">"annotation_gtf"</span><span class="p">],</span> <span class="n">written</span><span class="p">[</span><span class="s2">"transcript_count"</span><span class="p">])</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--nc-orf-sources<span class="w"> </span>ms<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--output<span class="w"> </span>proteins.fasta<span class="w"> </span>--annotation<span class="w"> </span>ncorfs/
 </code></pre></div>
-<p>One coding transcript per ncORF is placed on its host gene, named by the
-catalogue's <code>orf_id</code>, with the ORF's spliced coding sequence and its
-translation. Reference CDS entries are left out, because the reference
-annotation already describes them, and viral entries are too, because they are
-not placed on this genome. <a href="../downstream/">Downstream tools</a> shows how to read
-the result, alone or concatenated with the assembly's own annotation.</p>
+<p>Each ncORF becomes one coding transcript on its host gene named by <code>orf_id</code> with its spliced CDS and translation. Reference CDS and viral entries are omitted (reference annotations already carry CDSs; viral entries have no host genomic placement). See <a href="../downstream/">Downstream tools</a>.</p>
 <h2 id="fasta-headers">FASTA headers<a class="headerlink" href="#fasta-headers" title="Permanent link">&para;</a></h2>
-<p><code>write_fasta</code> writes 60-column sequences and, by default, one FASTA record per
-source protein. The first whitespace-delimited token has the same policy for
-reference CDS, ncORF, viral and supplied proteins:</p>
+<p><code>write_fasta</code> writes 60-column sequences and (by default) one record per source protein using a uniform first whitespace-delimited token across reference CDS, ncORF, viral, and producer proteins:</p>
 <div class="highlight"><pre><span></span><code>&gt;origin=nc_orf|orf=uORF|method=rna_assembly|tool=isovar|gene=GENE1|aa=8|taxon=9606|source=producer%3Aisovar|sample=T1|id=ASM42|key=... kind=external protein_source=nc_orf ...
 </code></pre></div>
-<p>The <code>key</code> suffix is a 16-character digest of the source-qualified accession;
-it disambiguates records without replacing the readable origin, ORF kind,
-method, tool, gene, amino-acid length, source, sample and native ID. Producer
-tokens also carry available tool version, provider, export paths and exact
-reference, plus <code>start</code> and <code>stop</code> as <code>true</code>, <code>false</code> or <code>unknown</code>. Optional
-<code>run</code> and <code>gene_count</code> fields appear when needed. <code>gene=unknown</code> means no gene
-was supplied. Multiple gene names appear as a comma-separated value with
-<code>gene_count</code>; punctuation and whitespace inside values are percent-escaped
-with UTF-8, including <code>|</code>, <code>=</code>, commas and spaces. <code>orf=unknown</code> means the
-producer did not state an ORF category. Supplied products may set
-<code>ProducerInfo.orf_kind</code> (for example <code>uORF</code>).</p>
-<p>The complete source-qualified accession and original native ID stay in the
-snapshot. After <code>Proteome.load</code>, <code>proteome.fasta_index()</code> maps every FASTA
-first token to a tuple containing its source protein. A token collision raises
-before writing. <code>write_fasta(..., deduplicate=True)</code> groups <em>exactly equal</em>
-amino-acid sequences; its neutral token gives the record count, length and a
-group key without borrowing one producer's metadata, and
-<code>fasta_index(deduplicate=True)</code> maps it to every contributing protein. This
-option never groups a partial sequence with a longer sequence that contains
-it. Its description lists every source accession and the distinct protein
-sources and taxa. Keep the snapshot beside the FASTA to recover all producer
-records, evidence and no-sequence outcomes.</p>
-<p>Additional <code>key=value</code> fields follow the first token in the description.
-All values are percent-escaped, so whitespace, <code>|</code>, <code>=</code> and newlines in source
-metadata cannot add fields or FASTA records. Producer descriptions include
-tool version, provider, export paths, native ID, exact reference, source
-checksum and explicit start/stop completeness.
-<code>protein_source</code> uses <code>reference_cds</code>, <code>nc_orf</code>, <code>protein_set</code>, <code>viral</code> or the
-producer's declared origin. The older <code>kind</code> field remains in FASTA and
-snapshots for compatibility; <code>annotated</code> there means a reference CDS protein
-and <code>extra_orf</code> means a catalogue ncORF.
-For extra ORFs, the native accession is the source ORF ID, <code>transcript</code> is its host
-transcript in this genome, and <code>gene</code>, <code>gene_name</code> and <code>transcript_biotype</code>
-describe that transcript in this genome. <code>orf_type</code> is the source's ORF
-category, kept verbatim; see <a href="../reference/#orf-categories">ORF categories</a>.
-<code>evidence</code> lists the supporting evidence types.
-<code>transcripts</code> counts the encoding transcripts when there are several, and
-<code>source_transcript</code> names the source's transcript when the header's transcript
-is a different one, as for ABLIM1 above, whose source transcript is gone. See
-also <a href="../reference/#identifiers">identifiers</a>. The snapshot keeps every
-occurrence; the FASTA header shows the first. For bundled viral proteins,
-<code>source</code> names the exact viral reference; <code>gene_name</code> and <code>product</code> are the
-source's protein labels. A supplied protein FASTA may lack those annotations.
-For supplied derived proteins, <code>derived_from</code> links to their parent accessions,
-and <code>parent_genes</code> and <code>parent_transcripts</code> label those parents without
-asserting that their reference coordinates still describe the changed sequence.
-The FASTA header shows one host transcript and a count when several encode an
-entry; it does not list every occurrence, evidence record, source checksum or
-host-range attribution. Save a <code>.proteome.json.gz</code> snapshot alongside FASTA
-when those details must be recovered exactly.</p>
+<ul>
+<li><strong>First token:</strong> combines readable metadata (<code>origin</code>, <code>orf</code>, <code>method</code>, <code>tool</code>, <code>gene</code>, <code>aa</code>, <code>taxon</code>, <code>source</code>, <code>sample</code>, <code>id</code>, plus optional <code>run</code>/<code>gene_count</code> and producer version/provider/export-paths/reference/<code>start</code>/<code>stop</code>) with a 16-character <code>key</code> digest of the source-qualified accession. Unset gene/ORF labels serialize as <code>gene=unknown</code> / <code>orf=unknown</code> (set <code>ProducerInfo.orf_kind</code> e.g. <code>uORF</code>); multiple genes are comma-separated with <code>gene_count</code>. All token and description values are UTF-8 percent-escaped (<code>|</code>, <code>=</code>, commas, spaces, newlines).</li>
+<li><strong>Indexing &amp; deduplication:</strong> <code>proteome.fasta_index()</code> maps each FASTA first token to a tuple of its source protein(s) (token collisions raise before writing). <code>write_fasta(..., deduplicate=True)</code> merges <em>exact</em> amino-acid duplicates (never substrings) under a neutral count/length/group-key token listing all source accessions, <code>protein_source</code>s, and taxa; <code>fasta_index(deduplicate=True)</code> maps back to every contributing protein.</li>
+<li><strong>Description fields (<code>key=value</code>):</strong> <code>protein_source</code> is <code>reference_cds</code>, <code>nc_orf</code>, <code>protein_set</code>, <code>viral</code>, or the producer's declared origin; legacy <code>kind</code> (<code>annotated</code>, <code>extra_orf</code>, etc.) remains for compatibility.</li>
+<li><em>Extra ORFs:</em> native accession (<code>orf_id</code>), first host <code>transcript</code>, <code>gene</code>, <code>gene_name</code>, <code>transcript_biotype</code>, verbatim <code>orf_type</code> (<a href="../reference/#orf-categories">ORF categories</a>), <code>evidence</code>, <code>transcripts</code> count (when &gt;1), and <code>source_transcript</code> when different from <code>transcript</code> (<a href="../reference/#identifiers">identifiers</a>).</li>
+<li><em>Bundled viral:</em> exact reference <code>source</code>, <code>gene_name</code>, and <code>product</code> (may be absent on external FASTAs).</li>
+<li><em>Derived:</em> <code>derived_from</code>, <code>parent_genes</code>, <code>parent_transcripts</code>, <code>sample</code>, <code>changes</code>, and <code>source</code> (without claiming parent reference coordinates still apply).</li>
+<li><em>Producer:</em> tool version, provider, export paths, native ID, exact reference, source checksum, and start/stop completeness.</li>
+<li><strong>Snapshots:</strong> FASTA headers show only the first occurrence and omit full evidence records, checksums, host-range attributions, and no-sequence outcomes; save a <code>.proteome.json.gz</code> snapshot alongside FASTA to preserve full provenance.</li>
+</ul>
 <h2 id="command-line">Command line<a class="headerlink" href="#command-line" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--output<span class="w"> </span>human-e115.fasta
 orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--isoforms<span class="w"> </span>longest<span class="w"> </span>--output<span class="w"> </span>human-one-per-gene.fasta
@@ -2712,36 +2373,20 @@ orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span cl
 orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--no-reference-cds<span class="w"> </span>--nc-orf-sources<span class="w"> </span>all
 orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--no-reference-cds<span class="w"> </span>--viral<span class="w"> </span>HPV16
 </code></pre></div>
-<p>The default is reference CDS proteins with all isoforms. <code>--isoforms longest</code>
-selects one per gene. <code>--nc-orf-sources</code> accepts the same string selections as
-Python, or a local JSON/JSON.gz dataset file. Repeat the option or use commas
-to combine sources:</p>
+<ul>
+<li><strong>Defaults &amp; isoforms:</strong> reference CDS proteins with all isoforms; pass <code>--isoforms longest</code> for one per gene.</li>
+<li><strong><code>--nc-orf-sources</code>:</strong> accepts the same string selectors as Python or a local <code>.json</code>/<code>.json.gz</code> file; repeat or comma-separate to combine (legacy <code>--catalog</code>, <code>--catalogs</code>, and separate evidence flags were removed; use Python for composed rules like <code>RiboSeq(min_studies=2) &amp; MS()</code>):</li>
+</ul>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--nc-orf-sources<span class="w"> </span>bundled,ncorf-mammals-human
 orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--nc-orf-sources<span class="w"> </span>ms<span class="w"> </span>--nc-orf-sources<span class="w"> </span>ribosome
 orfdata<span class="w"> </span>proteome<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span>--nc-orf-sources<span class="w"> </span>my-orfs.json.gz
 </code></pre></div>
-<p>The separate <code>--catalog</code>, <code>--catalogs</code> and evidence-selection flags were removed
-from this command. For composed evidence rules use the Python argument, e.g.
-<code>nc_orf_sources=RiboSeq(min_studies=2) &amp; MS()</code>.</p>
-<p><code>--viral all</code> adds each distinct bundled viral protein set associated with
-the host, choosing its native placement when equivalent references exist.
-Use <code>--viral</code> with an exact reference ID to choose a placement; repeat the
-option for several specific viruses.</p>
-<p>The FASTA goes to <code>--output</code> or
-standard output; <code>--snapshot FILE</code> also saves a snapshot, and <code>--cache</code>
-reuses or keeps the build in the cache; <code>--cache-root DIR</code> chooses the cache,
-for catalogues as well as builds. A human summary goes to standard error. For the
-complete JSON summary of layers, identity and excluded ORFs, add <code>--summary FILE</code>,
-or <code>--json</code> with <code>--output</code> to get it on standard output.</p>
+<ul>
+<li><strong><code>--viral</code>:</strong> <code>--viral all</code> adds every distinct host-associated bundled viral set (native placement); pass an exact reference ID for a specific placement or repeat <code>--viral</code> for multiple viruses.</li>
+<li><strong>Output &amp; caching:</strong> FASTA writes to <code>--output</code> or stdout; <code>--snapshot FILE</code> writes a snapshot; <code>--cache</code> reuses/stores builds under <code>--cache-root DIR</code> (also used for catalogues). A human summary prints to stderr; use <code>--summary FILE</code> or <code>--json</code> (with <code>--output</code>) for the full JSON summary.</li>
+</ul>
 <h2 id="not-yet-included">Not yet included<a class="headerlink" href="#not-yet-included" title="Permanent link">&para;</a></h2>
-<p>Mouse noncanonical ORFs come from Chang et al.'s and Yang et al.'s Ribo-seq and
-OpenProt's MS catalogues once you install them; see <a href="../catalogs/#mouse">Mouse</a>. Dog
-noncanonical ORFs, and translated endogenous retrovirus (ERV) ORFs without
-annotated transcripts, need new source data; see the
-<a href="https://github.com/openvax/orfdata/issues/3">data roadmap</a>. Products from
-circular RNAs, stop-codon readthrough or non-AUG starts can be described with
-<code>TranscriptORF.at</code> and <code>SourceRNA</code> (see the <a href="../examples/">examples</a>), but no
-bundled catalogue supplies them yet, so proteomes do not include them.</p>
+<p>Mouse ncORFs come from Chang et al., Yang et al., and OpenProt once installed (<a href="../catalogs/#mouse">Mouse</a>). Dog ncORFs and translated ERV ORFs without annotated transcripts need new source data (<a href="https://github.com/openvax/orfdata/issues/3">data roadmap</a>). Circular-RNA, stop-codon readthrough, and non-AUG products can be modeled with <code>TranscriptORF.at</code> and <code>SourceRNA</code> (<a href="../examples/">examples</a>), but no bundled catalogue supplies them yet.</p>
 
 
 

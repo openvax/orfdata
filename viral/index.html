@@ -1655,22 +1655,9 @@
 
 
 <h1 id="viral-coding-references-for-human-analysis">Viral coding references for human analysis<a class="headerlink" href="#viral-coding-references-for-human-analysis" title="Permanent link">&para;</a></h1>
-<p>This page is for analysing human tumour samples that may carry viral
-transcripts. It covers which viruses of the GDC screen orfdata has coding
-references for, how to download their genomes, coding transcripts and proteins,
-how complete their annotation is, and the cancer-specific subsets. To add viral
-proteins to a host proteome, see
-<a href="../proteome/#viral-proteomes">Build a reference proteome</a>; to use the
-references with varcode or vaxrank, see <a href="../downstream/">Downstream tools</a>.</p>
+<p>This page covers ORFdata's GDC viral coding references for human tumour samples: panel coverage, downloading genomes/transcripts/proteins, annotation completeness, and cancer-specific subsets. For adding viral proteins to a host proteome, see <a href="../proteome/#viral-proteomes">Build a reference proteome</a>; for Varcode/Vaxrank integration, see <a href="../downstream/">Downstream tools</a>.</p>
 <h2 id="gdc-panel-coverage">GDC panel coverage<a class="headerlink" href="#gdc-panel-coverage" title="Permanent link">&para;</a></h2>
-<p><code>gdc-viruses</code> is ORFdata's default 200-reference GDC viral collection for
-human transcriptome analysis. Its published source inventory is named
-<code>GRCh38.d1.vd1</code>. The <a href="https://gdc.cancer.gov/system/files/public/file/GRCh83.d1.vd1_virus_decoy.txt">published viral
-inventory</a>
-contains 200 rows: 189 HPV entries and 11 other viral entries. The published
-file name spells <code>GRCh83</code>; ORFdata retains that exact source URL and checksum.
-Use the bundled, offline inventory to see both available and missing
-coding references:</p>
+<p><code>gdc-viruses</code> is ORFdata's default 200-reference human viral collection following the <a href="https://gdc.cancer.gov/system/files/public/file/GRCh83.d1.vd1_virus_decoy.txt">published <code>GRCh38.d1.vd1</code> viral inventory</a> (189 HPV + 11 other viruses; the source URL spells <code>GRCh83</code> and is pinned verbatim). Query the bundled offline inventory (<code>pandas.DataFrame</code> with provenance in <code>.attrs</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_panel_coverage</span>
 
 <span class="n">coverage</span> <span class="o">=</span> <span class="n">viral_panel_coverage</span><span class="p">()</span>            <span class="c1"># one row per screened reference</span>
@@ -1680,46 +1667,17 @@ coding references:</p>
 <span class="nb">print</span><span class="p">(</span><span class="n">available</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"abbreviation"</span><span class="p">],</span> <span class="n">available</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"bundled_reference_id"</span><span class="p">])</span>
 <span class="c1"># HPV16 GRCh38.d1.vd1:HPV16</span>
 </code></pre></div>
-<p>That output is for a cache with no viral collection installed: only the
-bundled HPV16 reference is available. Rows whose genome is in an installed
-collection also count as available (status <code>source_cds_installed</code>), so after
-<code>orfdata setup --species human</code>, which installs <code>gdc-viruses</code>, the same code
-prints <code>200 200 0</code> and its first available row is <code>CMV ( HHV-5) AY446894.2</code>.
-Pass <code>installed=False</code> to see the packaged inventory alone, which prints the
-output above.</p>
-<p>An inventory is a <code>pandas.DataFrame</code>, so the arguments below are a convenience
-rather than the only way to narrow one — anything pandas does to a frame works
-here, and <code>coverage.attrs</code> carries the packaged table's own header: which panel
-it follows and where it came from.</p>
-<p>Use <code>viral_panel_coverage(available=True)</code> for bundled or installed references,
-<code>available=False</code> for rows still missing from ORFdata, <code>virus="HPV18"</code> for one
-exact GDC abbreviation, or <code>search="NC_001357"</code> to search labels, names and
-source accessions. The equivalent CLI works offline:</p>
+<p>Without an installed collection, only bundled HPV16 is available (<code>200 1 199</code>); after <code>orfdata setup --species human</code> installs <code>gdc-viruses</code>, installed rows report <code>source_cds_installed</code> (<code>200 200 0</code>, first row <code>CMV ( HHV-5) AY446894.2</code>; pass <code>installed=False</code> for packaged-only). Filter with <code>available=</code>, <code>virus="HPV18"</code>, or <code>search="NC_001357"</code>, or via CLI:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>viral<span class="w"> </span>coverage<span class="w"> </span>--available
 orfdata<span class="w"> </span>viral<span class="w"> </span>coverage<span class="w"> </span>--missing<span class="w"> </span>--virus<span class="w"> </span>HPV18
 orfdata<span class="w"> </span>viral<span class="w"> </span>coverage<span class="w"> </span>--json
 orfdata<span class="w"> </span>viral<span class="w"> </span>coverage<span class="w"> </span>--format<span class="w"> </span>tsv<span class="w"> </span>&gt;<span class="w"> </span>gdc-viral-coverage.tsv
 </code></pre></div>
-<p>To download the <strong>published inventory metadata</strong> into the OpenVax DataCache
-for audit purposes, run:</p>
-<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>viral<span class="w"> </span>inventory<span class="w"> </span>download
-</code></pre></div>
-<p>The Python equivalent is <code>download_viral_inventory(cache_root=...)</code>. Repeated
-calls reuse a verified cache entry. This metadata download is optional; the
-inventory is bundled and needs no network access.</p>
-<p>Each row preserves the GDC inventory's names, abbreviations, source accession
-fields and PaVE notes as published. Those accession fields may lack version
-numbers; a versioned, sequence-qualified coding reference is reported only
-after it is bundled. <code>source_cds_bundled</code> means that source CDS models are
-available; it does not claim that all reported ORFs or full transcripts are
-covered. <code>not_bundled</code> describes ORFdata coverage, not the availability of
-annotations elsewhere. The inventory contains metadata only and does not make
-unavailable entries selectable through <code>viral_references()</code> or <code>viral="all"</code>.</p>
-<p>Beside the inventory, ORFdata packages one <strong>source summary</strong> per source the
-collection draws on, all in the same format: what that source publishes for
-every entry in the inventory, with the identifier it resolved to, the
-molecule's length and checksums, how many coding features it annotates, its
-NCBI taxon and its own description.</p>
+<ul>
+<li><strong>Audit download (optional):</strong> <code>orfdata viral inventory download</code> (Python: <code>download_viral_inventory(cache_root=...)</code>) caches the published inventory metadata under DataCache; the inventory itself is bundled offline.</li>
+<li><strong>Provenance &amp; scope:</strong> preserves GDC names, abbreviations, accessions (often unversioned), and PaVE notes verbatim. <code>source_cds_bundled</code> indicates bundled source CDS models (not all possible ORFs/UTRs); <code>not_bundled</code> reflects ORFdata coverage only and does not make rows selectable in <code>viral_references()</code> or <code>viral="all"</code>.</li>
+</ul>
+<p>Alongside the inventory, ORFdata packages two offline <strong>source summaries</strong> (checksums and CDS counts, no sequences; rebuilt via <code>tools/build_reference_ledger.py --source NAME</code>):</p>
 <table>
 <thead>
 <tr>
@@ -1741,12 +1699,6 @@ NCBI taxon and its own description.</p>
 </tr>
 </tbody>
 </table>
-<p>The summaries hold checksums and counts, not sequence. They are what makes the
-decisions below offline ones: which molecule a row should carry, whether a
-downloaded record is still the molecule that was pinned, and how much more a
-second source annotates. <code>collection.source_summary(source)</code> reads either one as a
-frame keyed by entry abbreviation, and <code>tools/build_reference_ledger.py
---source NAME</code> rebuilds it.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_collection</span>
 
 <span class="n">summary</span> <span class="o">=</span> <span class="n">viral_collection</span><span class="p">(</span><span class="s2">"gdc-viruses"</span><span class="p">)</span><span class="o">.</span><span class="n">source_summary</span><span class="p">(</span><span class="s2">"pave"</span><span class="p">)</span>
@@ -1754,11 +1706,7 @@ frame keyed by entry abbreviation, and <code>tools/build_reference_ledger.py
 <span class="c1"># f2463721818c29998ef5ab917e6df74a 10</span>
 </code></pre></div>
 <h3 id="what-each-frame-contains">What each frame contains<a class="headerlink" href="#what-each-frame-contains" title="Permanent link">&para;</a></h3>
-<p>Every data frame ORFdata hands back has a fixed, documented column
-set. <code>orfdata.viral_coverage.COVERAGE_COLUMNS</code>,
-<code>orfdata.viral_coverage.CONTEXT_COLUMNS</code> and
-<code>orfdata.reference_ledger.FRAME_COLUMNS</code> are those sets as code, and a test
-holds each frame to them.</p>
+<p>Frame schemas are fixed and tested against <code>orfdata.viral_coverage.COVERAGE_COLUMNS</code>, <code>orfdata.viral_coverage.CONTEXT_COLUMNS</code>, and <code>orfdata.reference_ledger.FRAME_COLUMNS</code>.</p>
 <p><code>viral_panel_coverage()</code> — one row per screened reference, default integer index:</p>
 <table>
 <thead>
@@ -1831,8 +1779,7 @@ holds each frame to them.</p>
 </tr>
 </tbody>
 </table>
-<p><code>collection.source_summary(source)</code> — one row per entry the source names, indexed by
-<code>abbreviation</code>:</p>
+<p><code>collection.source_summary(source)</code> — one row per entry, indexed by <code>abbreviation</code> (only <code>published</code> rows populate molecule measurements <code>length_nt</code>, <code>sequence_md5</code>, <code>sequence_sha256</code>, <code>coding_features</code>, <code>taxon_id</code>):</p>
 <table>
 <thead>
 <tr>
@@ -1894,43 +1841,16 @@ holds each frame to them.</p>
 </tr>
 </tbody>
 </table>
-<p>Only a <code>published</code> row pins anything: everything measured off the molecule —
-<code>length_nt</code>, <code>sequence_md5</code>, <code>sequence_sha256</code>, <code>coding_features</code>, <code>taxon_id</code>
-— is blank on any other state, and <code>taxon_id</code> is also blank where the source
-names no taxon.</p>
-<p><code>viral_contexts()</code> carries <code>name</code>, <code>title</code>, <code>description</code> and <code>source</code> as str,
-<code>references</code> as the number of inventory rows in that context, and <code>aliases</code> as
-a tuple of the shorter names it also answers to.</p>
+<p><code>viral_contexts()</code> carries <code>name</code>, <code>title</code>, <code>description</code>, <code>source</code> (<code>str</code>), <code>references</code> (row count), and <code>aliases</code> (tuple of shorter names).</p>
 <h2 id="download-viral-genomes-coding-transcripts-and-proteins">Download viral genomes, coding transcripts and proteins<a class="headerlink" href="#download-viral-genomes-coding-transcripts-and-proteins" title="Permanent link">&para;</a></h2>
-<p>To install all 200 GenBank source records for annotation, run:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
 </code></pre></div>
-<p>Viral support is part of a regular <code>pip install orfdata</code>; only the data is
-downloaded. <code>orfdata setup --species human</code> installs this default human collection
-alongside the human catalogues and chains, and <code>--collections none</code> skips it.
-The command above installs only this checked collection under <code>ORFDATA_CACHE</code> (or
-the normal OpenVax cache), rather than asking for an export directory. Use
-<code>--cache-root DIRECTORY</code> to select another cache and <code>--force</code> to refresh or
-repair the installed files. A refresh replaces the collection in one step and
-keeps the copies it replaced for programs still reading them, until
-<code>prune_viral_references()</code> removes them. Each refresh is a new directory, so
-look it up with <code>orfdata data path gdc-viruses</code> rather than saving it.</p>
-<p>Here <code>--species human</code> is the target analysis species. The current collection
-is for human transcriptome analysis; a future collection may target another
-species. It does not assert that every source record declared a human host.
-The default collection is <code>gdc-viruses</code>; pass that value with <code>--collection</code>
-when an explicit configuration is useful. It names the 200-reference GDC viral
-screen, whose published source inventory is <code>GRCh38.d1.vd1</code>. The collection's
-<code>cancer-transcriptome-screening</code> context (with the convenient alias <code>cancer</code>)
-is descriptive, nonexclusive metadata. It does not classify each virus as
-cancer-causing. Future collections can carry several context tags and share
-exact accession/version records. This is the only viral download collection
-currently published; unsupported species or collections fail with the
-available choice.</p>
+<ul>
+<li><strong>Install &amp; cache:</strong> included in standard <code>pip install orfdata</code> (also installed by <code>orfdata setup --species human</code>; skip with <code>--collections none</code>). Stores the verified collection under <code>ORFDATA_CACHE</code> / OpenVax DataCache (override with <code>--cache-root DIRECTORY</code>; refresh/repair with <code>--force</code>, which installs a new generation atomically and keeps old copies until <code>prune_viral_references()</code>). Look up the active directory via <code>orfdata data path gdc-viruses</code>.</li>
+<li><strong>Target species &amp; collection:</strong> <code>--species human</code> names the target analysis species (not an assertion that every record declares a human host). <code>--collection gdc-viruses</code> is the default (currently the only published collection; its <code>cancer-transcriptome-screening</code> / <code>cancer</code> context is descriptive metadata, not a carcinogenicity label).</li>
+</ul>
 <h2 id="how-complete-is-the-annotation">How complete is the annotation?<a class="headerlink" href="#how-complete-is-the-annotation" title="Permanent link">&para;</a></h2>
-<p>A reference inventory is only as good as the submissions behind it, and those
-differ in how much of a genome they annotate. <code>orfdata viral completeness</code>
-walks the installed collection and says, genome by genome:</p>
+<p><code>orfdata viral completeness</code> (Python: <code>viral_annotation_survey()</code>) audits the installed collection offline against the packaged source summary (comparing coding feature counts only where the alternate source publishes the identical molecule):</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>viral<span class="w"> </span>completeness<span class="w">                 </span><span class="c1"># the whole collection</span>
 orfdata<span class="w"> </span>viral<span class="w"> </span>completeness<span class="w"> </span>--incomplete<span class="w">    </span><span class="c1"># only genomes with a gap</span>
 orfdata<span class="w"> </span>viral<span class="w"> </span>completeness<span class="w"> </span>--subset<span class="w"> </span>cancer-causing<span class="w"> </span>--json
@@ -1943,66 +1863,30 @@ with a spliced transcript: 40
 behind the alternate source: 155 genomes, 235 coding features
 initiation: alternative 3, atg 1686, declared 1, non_canonical 2, partial 66
 </code></pre></div>
-<p><code>behind the alternate source</code> is read from the packaged source summary, which records
-how many coding features the alternate publishes for each entry, so the
-comparison needs no network request — and it is only counted where the
-alternate publishes the identical molecule, so it is always a difference of
-annotation and never of sequence. No gene list is built in, which is what
-keeps the survey true of any collection, species and source;
-<code>viral_annotation_survey()</code> returns the same thing as data.</p>
-<p>What the survey finds in the GDC papillomavirus rows is mostly submission
-noise rather than biology. 42 distinct gene labels describe an eight-gene
-virus family — <code>E1^E4</code>, <code>E1-E4</code> and <code>E1/E4 fusion protein</code> for one product,
-<code>E5_ALPHA</code>, <code>E5A</code>, <code>E5B</code>, <code>E5_BETA</code> and <code>E5</code> for another, <code>X</code>, <code>Y</code>, <code>Z</code> for
-unassigned frames, and <code>HpV126gp1</code>…<code>gp7</code> for a whole genome. 216 of the 1,367
-papillomavirus CDS features carry no <code>/gene</code> qualifier at all, leaving the
-name in prose: <code>unnamed protein product; putative E6 ORF</code>, or
-<code>5' end of the coding region for ORF E6 not determined</code> on all eight features
-of HPV42. The same source annotated at a different time disagrees with itself.</p>
-<p>The alternate source does not have this problem, because it is curated rather
-than deposited: across the 187 papillomavirus types it publishes, PaVE uses 15
-gene labels in all, annotates <code>E1^E4</code> and <code>E8^E2</code> for every one of them, and
-every one of its 1,582 coding features begins on <code>ATG</code> and reproduces the
-protein it publishes. 184 of the 187 carry the full <code>E6 E7 E1 E2 E1^E4 L2 L1</code>
-set; the three that do not — HPV101, HPV103 and HPV108 — have no <code>E6</code> and an
-<code>E10</code> instead, which is their genus, not a gap. See
-<a href="#whose-annotation-each-molecule-carries">Whose annotation each molecule carries</a>
-for taking it.</p>
+<ul>
+<li><strong>GenBank submission noise:</strong> across GDC papillomaviruses, 42 gene labels describe 8 genes (e.g. <code>E1^E4</code>/<code>E1-E4</code>/<code>E1/E4 fusion protein</code>, <code>E5_ALPHA</code>–<code>E5_BETA</code>, <code>X</code>/<code>Y</code>/<code>Z</code>, <code>HpV126gp1</code>…<code>gp7</code>), and 216/1,367 CDS features lack <code>/gene</code> (putting names in prose, e.g. HPV42).</li>
+<li><strong>Curated PaVE alternate:</strong> across 187 published types, PaVE uses 15 gene labels, annotates <code>E1^E4</code> and <code>E8^E2</code> everywhere, and all 1,582 CDS features start with <code>ATG</code> and reproduce their published proteins (184/187 carry <code>E6 E7 E1 E2 E1^E4 L2 L1</code>; HPV101/103/108 naturally carry <code>E10</code> instead of <code>E6</code>). See <a href="#whose-annotation-each-molecule-carries">Whose annotation each molecule carries</a>.</li>
+</ul>
 <h2 id="reading-the-source-records">Reading the source records<a class="headerlink" href="#reading-the-source-records" title="Permanent link">&para;</a></h2>
-<p>ORFdata reads GenBank flat files itself, in <code>orfdata.genbank</code>, rather than
-depending on a parser. The format has many edges, so the reader is compared
-against an independent implementation — <code>gb-io</code>, a development dependency —
-over every record in a downloaded collection:</p>
+<p><code>orfdata.genbank</code> parses GenBank flat files natively and is regression-checked against <code>gb-io</code> across the entire downloaded corpus:</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'orfdata[dev]'</span>
 <span class="nv">ORFDATA_GENBANK_CORPUS</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>orfdata<span class="w"> </span>data<span class="w"> </span>path<span class="w"> </span>gdc-viruses<span class="k">)</span><span class="s2">/records"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>pytest<span class="w"> </span>tests/test_genbank_equivalence.py
 </code></pre></div>
-<p>The two agree on all 200 records and 1,678 CDS features. Where they differ,
-ORFdata keeps the more faithful reading: <code>order(...)</code> stays distinct from
-<code>join(...)</code>, and <code>complement(order(&gt;104408,...))</code> on an EBV gene, which the
-other reader returns unparsed, is read properly. Locations ORFdata does not
-support — a <code>123^124</code> site, an uncertain <code>(1.5)</code> position, another record's
-coordinates — raise rather than being guessed at.</p>
+<p>Both agree on all 200 records and 1,678 CDS features; ORFdata keeps <code>order(...)</code> distinct from <code>join(...)</code>, parses EBV's <code>complement(order(&gt;104408,...))</code>, and raises on unsupported location forms (<code>123^124</code>, <code>(1.5)</code>, cross-record coordinates) instead of guessing.</p>
 <h2 id="cancer-subsets">Cancer subsets<a class="headerlink" href="#cancer-subsets" title="Permanent link">&para;</a></h2>
-<p>Three named subsets cover the intended cancer selections:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>viral<span class="w"> </span>subsets
 orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-integrated-driver<span class="w">  </span><span class="c1"># 15 references</span>
 orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-causing<span class="w">            </span><span class="c1"># 20 references</span>
 orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-associated<span class="w">         </span><span class="c1"># 37 references</span>
 </code></pre></div>
-<p><code>cancer-causing</code> is the 20-reference <a href="https://monographs.iarc.who.int/agents-classified-by-the-iarc/">IARC Group 1</a>
-selection. <code>cancer-associated</code> contains it, then adds HPV68 (Group 2A), CMV,
-HIV-2, and 14 Group 2B HPV references. <code>cancer-integrated-driver</code> selects the
-12 Group 1 HPV types plus HBV, HTLV-1 and MCV because host-genome integration
-and a direct driving role are established in relevant tumour settings.</p>
-<p>The remaining 163 GDC references are 162 HPV references outside those IARC
-tiers plus SV40. Their exclusion from <code>cancer-associated</code> is not a finding that
-they lack a cancer connection. Group 3 means IARC cannot classify an agent's
-carcinogenicity in humans; it does not mean the agent is safe or noncarcinogenic.</p>
-<p>The unfiltered download remains the whole 200-reference GDC screen. Contexts
-remain available for future overlapping analysis categories, such as
-autoimmune or respiratory, without changing source-reference identity.</p>
-<p>The installed references keep three layers, named the same way everywhere:</p>
+<ul>
+<li><strong><code>cancer-causing</code> (20):</strong> <a href="https://monographs.iarc.who.int/agents-classified-by-the-iarc/">IARC Group 1</a> agents.</li>
+<li><strong><code>cancer-associated</code> (37):</strong> <code>cancer-causing</code> + HPV68 (Group 2A), CMV, HIV-2, and 14 Group 2B HPVs.</li>
+<li><strong><code>cancer-integrated-driver</code> (15):</strong> 12 Group 1 HPVs + HBV, HTLV-1, and MCV.</li>
+<li><strong>Excluded 163:</strong> 162 other HPVs + SV40; exclusion or IARC Group 3 means unclassifiable, not noncarcinogenic. Unfiltered downloads keep all 200 references.</li>
+</ul>
+<p>Installed references keep three separate layers (<code>genbank/</code> retains verbatim gzipped NCBI records covered by <code>SHA256SUMS</code>; <code>metadata.json</code> holds schema, collection, counts, and timestamp):</p>
 <table>
 <thead>
 <tr>
@@ -2029,127 +1913,27 @@ autoimmune or respiratory, without changing source-reference identity.</p>
 </tr>
 </tbody>
 </table>
-<p><code>genbank/</code> holds each source record's text exactly as NCBI sent it, gzipped, so
-<code>SHA256SUMS</code> attests to the source record rather than to a re-serialization of
-it. <code>metadata.json</code> carries the schema, collection, counts and retrieval time.</p>
-<p>A viral genome is not a transcript and a coding transcript is not a protein.
-Genome FASTA IDs are the source <code>accession.version</code>, which is also the GTF
-sequence name. Transcript IDs are <code>&lt;accession.version&gt;_cds&lt;N&gt;</code>, one per source
-CDS feature, including joined or reverse-strand features. Protein IDs are the
-GenBank protein accession when it names exactly one protein in the collection,
-and <code>&lt;transcript_id&gt;.p</code> otherwise. Each identifier starts from the exact
-accession/version rather than from the collection, so importing the same record
-through another collection or context keeps its identity.</p>
-<p>The transcriptome layer is built from CDS features, which is all these sources
-provide: the 200 records carry 1,678 CDS features but only 39 explicit <code>mRNA</code>
-features across five records. So a "transcript" here is the coding span of one
-CDS feature, not a UTR-containing mRNA model, and <code>transcripts.tsv</code> records the
-source <code>codon_start</code>, the translation table, the exon count and whether the
-reading frame closes (<code>annotation_complete</code>), with <code>partial</code> naming the end the
-source marks as running past the record.</p>
-<p>78 of the 1,703 transcripts are partial, and the reason differs by virus:</p>
 <ul>
-<li><strong>HPV E4 and E5</strong> (most of them) carry no start codon of their own. E4 is
-  translated from the spliced <strong>E1^E4</strong> transcript, whose ATG sits in E1, so
-  GenBank writes the E4 ORF as <code>&lt;3332..3619</code>. The complete molecule is a
-  different transcript, which PaVE annotates for every HPV type.</li>
-<li><strong>HIV-1 <code>pol</code></strong> is <code>&lt;1631..4642</code> because it is translated as a Gag-Pol fusion
-  through a −1 ribosomal frameshift, not from its own start codon.</li>
-<li><strong>EBV's repeat-region genes</strong> (BWRF1 and others) are truncated at the
-  boundaries of the collapsed repeats in <code>AJ507799.2</code>.</li>
-<li>A few, such as HPV56's E6 <code>102..&gt;566</code>, are simply 3'-truncated in the record.</li>
+<li><strong>Identifiers:</strong> genome IDs are <code>accession.version</code> (also GTF seqname); transcript IDs are <code>&lt;accession.version&gt;_cds&lt;N&gt;</code> (one per CDS feature, since the 200 records carry 1,678 CDSs vs only 39 explicit <code>mRNA</code> features across 5 records); protein IDs are unique GenBank protein accessions or <code>&lt;transcript_id&gt;.p</code>. <code>transcripts.tsv</code> records <code>codon_start</code>, translation table, exon count, <code>annotation_complete</code>, and <code>partial</code>.</li>
+<li><strong>Partial transcripts (78/1,703, omitted start/stop codon rows so effect predictors do not translate them):</strong></li>
+<li><strong>HPV E4/E5:</strong> lack their own ATG (E4 translates from spliced <strong>E1^E4</strong>, <code>&lt;3332..3619</code> in GenBank; annotated completely in PaVE).</li>
+<li><strong>HIV-1 <code>pol</code> (<code>&lt;1631..4642</code>):</strong> translated via −1 ribosomal frameshift as Gag-Pol.</li>
+<li><strong>EBV repeats (<code>AJ507799.2</code>):</strong> BWRF1 and repeat-region genes truncated at collapsed repeat boundaries.</li>
+<li><strong>3'-truncated records:</strong> e.g. HPV56 E6 (<code>102..&gt;566</code>).</li>
+<li><strong>Circular-origin repair:</strong> <strong>HBV polymerase</strong> (<code>2307..&gt;3215</code> + <code>&lt;1..1623</code>) is joined into <code>join(2307..3215,1..1623)</code> (2,532 nt / 843 aa, <code>annotation_source="genbank:origin_join"</code>) only after verifying whole codons, start/stop codons, no internal stops, and exact end-to-end protein match so PyEnsembl/Varcode handle variants across the origin.</li>
+<li><strong>Annotation gap fill (<code>annotation sources: genbank 1678, pave 26</code>):</strong> three GenBank records annotate zero CDSs — HPV2 (<code>X55964.1</code>), HPV8 (<code>M12737.1</code>), and IARC Group 1 HPV51 (<code>M62877.1</code>). ORFdata fills their 26 CDSs from <a href="https://pave.niaid.nih.gov/">PaVE</a> only when sequence MD5/SHA-256 and translated proteins match identically (recording <code>annotation_source</code>). If PaVE is unreachable or changed, the genome remains unannotated with a summary reason; pass <code>--no-annotation-fill</code> (<code>fill_annotation_gaps=False</code>) for strict GenBank-only.</li>
 </ul>
-<p>None of these get start or stop codon rows, so effect predictors will not
-translate them.</p>
-<p>One class is repairable without leaving the record. <strong>HBV's polymerase</strong> is
-written as two partial halves, <code>2307..&gt;3215</code> and <code>&lt;1..1623</code>, because the gene
-crosses the origin of the circular genome and a linear record cannot write it
-as one span. ORFdata joins them into <code>join(2307..3215,1..1623)</code>: 2,532 bases,
-843 amino acids, and <code>genbank:origin_join</code> as its <code>annotation_source</code>. The join
-happens only when the result proves itself — whole codons, a start codon, a
-terminal stop, no stop in between, and the two published translations meeting
-end to end. PyEnsembl reads the joined transcript in order, so varcode
-annotates variants on either side of the origin.</p>
-<p>Three of the 200 source records annotate no CDS at all: HPV2 (<code>X55964.1</code>),
-HPV8 (<code>M12737.1</code>) and HPV51 (<code>M62877.1</code>), the last of them an IARC Group 1
-agent in the <code>cancer-causing</code> subset. This is not a gap in the GDC inventory,
-which names the sequence and its PaVE reference; it is a gap in those GenBank
-submissions. NCBI has no RefSeq for HPV8 or HPV51, and no other GenBank record
-carries the same sequence annotated.</p>
-<p>The <a href="https://pave.niaid.nih.gov/">Papillomavirus Episteme</a> does annotate them,
-on the identical sequence, so ORFdata fills the gap from the link GDC itself
-provides — 26 transcripts and proteins across the three — and records
-<code>annotation_source</code> on every transcript and genome:</p>
-<div class="highlight"><pre><span></span><code>annotation sources: genbank 1678, pave 26
-</code></pre></div>
-<p>The fill is used only where the source record annotates nothing, only when
-PaVE publishes the identical sequence, and only when each feature's
-coordinates reproduce the protein PaVE publishes for it. It adds to the source
-records rather than standing in for them, so a PaVE that is unreachable, or
-that no longer publishes the same sequence, leaves that genome without
-transcripts instead of discarding the download; the summary then names the
-genome and the reason. Pass <code>--no-annotation-fill</code> (or
-<code>fill_annotation_gaps=False</code>) to keep strictly to the GenBank submissions.</p>
 <h3 id="which-molecule-a-collection-carries">Which molecule a collection carries<a class="headerlink" href="#which-molecule-a-collection-carries" title="Permanent link">&para;</a></h3>
-<p>A reference inventory can name an entry twice — here a GenBank accession and a
-PaVE reference — and those are not always the same molecule. The one to carry
-is the one the reference the collection follows was built from, and for GDC's
-viral decoys that is PaVE's: PaVE's <code>HPV16REF</code> reproduces the GDC HPV16 DNA
-MD5 pinned in this repository (<code>f2463721818c29998ef5ab917e6df74a</code>) exactly,
-while <code>K02718.1</code>, the accession the inventory lists first, is a different
-sequence two bases shorter.</p>
-<p>24 of the 189 papillomavirus rows differ this way, among them HPV16, HPV18,
-HPV56 and HPV59 — four IARC Group 1 agents. The inventory's own <code>PaVE Notes</code>
-column marks 18 of them <code>Revised</code>. For the other 163 the two are the same
-molecule and the question does not arise.</p>
-<p>The alternate source's summary records what each entry looks like there, so the
-choice is made offline and the fetched molecule is verified against pinned
-checksums before anything is written. Each genome
-records <code>genome_source</code>, <code>alternate_source</code>, <code>alternate_id</code> and
-<code>alternate_sequence</code>, and <code>orfdata viral summary</code> reports the mix:</p>
+<p>When an inventory lists both GenBank and PaVE for a row, ORFdata carries the molecule that <code>GRCh38.d1.vd1</code> actually uses — PaVE's sequence for 24/189 HPV rows where GenBank differs (including IARC Group 1 HPV16, HPV18, HPV56, HPV59; 18 marked <code>Revised</code> in <code>PaVE Notes</code>; the other 163 are identical). For HPV16, PaVE <code>HPV16REF</code> (7,906 nt, 10 complete CDSs including spliced <strong>E1^E4</strong>, <strong>E8^E2</strong>, <strong>E6*</strong>, and canonical 83-aa E5) matches the pinned GDC MD5 (<code>f2463721818c29998ef5ab917e6df74a</code>), whereas <code>K02718.1</code> is 7,904 nt with partial E4/E5 — ensuring <code>GRCh38.d1.vd1</code> variant coordinates align.</p>
+<p>Decisions are made offline from the source summary and verified by checksum before writing (<code>genome_source</code>, <code>alternate_source</code>, <code>alternate_id</code>, <code>alternate_sequence</code>; reported by <code>orfdata viral summary</code>):</p>
 <div class="highlight"><pre><span></span><code>annotation sources: genbank 1520, genbank:origin_join 1, pave 237
 genome sources: genbank 176, pave 24
 </code></pre></div>
-<p>The difference this makes is not cosmetic. On its inventory accession, HPV16
-carried 7,904 bases and eight coding transcripts with E4 and E5 5'-partial; on
-the molecule GDC uses it carries 7,906 bases and ten complete ones, including
-the spliced <strong>E1^E4</strong>, <strong>E8^E2</strong> and <strong>E6*</strong> and an E5 of the canonical 83
-residues. Variants called against GRCh38.d1.vd1 are positioned on that
-molecule, so this is also what makes their coordinates land.</p>
-<p><code>--inventory-molecules</code> keeps every row on the accession its inventory names
-first; the summary then names the genomes that are not the alternate
-reference. An alternate that is unreachable, or no longer the molecule the
-source summary pins, leaves the row on its own record with the reason recorded rather
-than discarding the download.</p>
+<p>Pass <code>--inventory-molecules</code> to keep every row on its first-listed inventory accession; unreachable or mismatched alternates fall back to the inventory record with a recorded reason.</p>
 <h3 id="whose-annotation-each-molecule-carries">Whose annotation each molecule carries<a class="headerlink" href="#whose-annotation-each-molecule-carries" title="Permanent link">&para;</a></h3>
-<p>A second source can annotate a molecule the collection already has. PaVE
-annotates the spliced <strong>E1^E4</strong> and <strong>E8^E2</strong> transcripts for every HPV type,
-and the GDC GenBank submissions behind the same types generally do not: of the
-189 papillomavirus rows, only three GenBank records annotate a spliced product
-at all, and they call it <code>E1^E4</code>, <code>E1-E4</code> and <code>E1/E4 fusion protein</code>.</p>
-<p>By default ORFdata changes nothing it does not have to. A row whose own record
-annotates no coding feature takes its features from the alternate, when that
-is the identical molecule — three rows do. Every other row keeps the
-annotation of the submission the inventory names, because that submission is
-the record being referenced.</p>
-<p><code>--alternate-annotations</code> widens that: wherever the alternate publishes the
-identical molecule and annotates more of it, its coding features are used
-instead. This never changes a base — the genome FASTA is identical either way
-— only which reading of it the transcriptome and proteome record. Across the
-GDC collection it moves 155 genomes and adds 235 coding features, nearly all
-of them the spliced papillomavirus transcripts, at the cost of replacing each
-submission's own gene naming with one source's. <code>orfdata viral completeness</code>
-reports what it would change before you ask for it.</p>
-<p>Spliced models for a papillomavirus type whose genome also came from
-elsewhere remain a different question: that is a different collection, which
-is a new entry in the registry rather than a new code path.</p>
+<p>By default ORFdata keeps each inventory submission's own CDS annotations (filling only the 3 unannotated records from PaVE; only 3/189 GenBank HPV records annotate a spliced product). Pass <code>--alternate-annotations</code> to substitute PaVE's CDS features wherever PaVE publishes the <em>identical</em> molecule with more coding features — keeping the genome FASTA unchanged while updating 155 genomes (+235 coding features, mostly spliced <strong>E1^E4</strong>/<strong>E8^E2</strong>) under PaVE gene naming. Preview changes offline with <code>orfdata viral completeness</code>. (Using PaVE genomes for a different molecule is a separate registry collection.)</p>
 <h3 id="how-translation-starts-and-where-it-is-not-straightforward">How translation starts, and where it is not straightforward<a class="headerlink" href="#how-translation-starts-and-where-it-is-not-straightforward" title="Permanent link">&para;</a></h3>
-<p>The transcriptome layer records how each coding sequence begins, because a
-source's own claim is the only reference for it. <code>transcripts.tsv</code> carries
-<code>codon_start</code> — how many bases of the feature precede the first codon, which
-the GTF frame column repeats so readers stay in frame — alongside
-<code>start_codon</code>, the three bases actually read, and <code>initiation</code>, which is one
-of:</p>
+<p><code>transcripts.tsv</code> records <code>codon_start</code> (matching GTF frame), <code>start_codon</code>, and <code>initiation</code>:</p>
 <table>
 <thead>
 <tr>
@@ -2184,32 +1968,12 @@ of:</p>
 </tr>
 </tbody>
 </table>
-<p>Across the GDC collection: <code>atg</code> 1,686, <code>partial</code> 66, <code>alternative</code> 3,
-<code>non_canonical</code> 2, <code>declared</code> 1. The declared one is CMV's <code>UL30A</code>, an <code>ACG</code>
-start carrying <code>/transl_except=(pos:complement(38131..38133),aa:Met)</code> and
-ribosome-profiling evidence. The two <code>non_canonical</code> ones are HPV63 and HPV65,
-whose submitters say in a note that the protein is in conflict with the
-conceptual translation — the classification finds them without being told.</p>
-<p><strong>The first residue belongs to the proteome, not the transcriptome.</strong> A source
-writes the first residue of a coding sequence as methionine whatever codon
-initiates it, so <code>proteins.fasta</code> is the reference for what the protein starts
-with and the transcript table never second-guesses it. <code>agrees_with</code> applies
-that convention when checking a source's own translation, and nothing else
-relies on it.</p>
-<p>An <strong>IRES</strong> is orthogonal to all of this. It governs how the ribosome is
-recruited to a message, not which codon is read first or what it codes for, so
-a CDS translated from one is annotated like any other and comes through
-unchanged. No record in the GDC collection annotates an IRES feature, so none
-is lost; were one annotated, it would belong to the untranslated region of the
-transcript rather than to its coding sequence.</p>
-<p>Where the ribosome does something a codon-by-codon reading of the genome
-cannot reproduce, the <code>recoding</code> column names it. Two transcripts in the
-collection carry <code>ribosomal_slippage</code>: HTLV-1's <code>gag-pro</code> and <code>gag-pro-pol</code>,
-written as joins that read the slippage base twice. Their sequences and
-proteins are correct, and varcode reads them per product — but a variant at
-the reused base itself is reported as an exon loss, because a GTF exon is a
-genomic interval and effect predictors assume exons do not overlap.</p>
-<p>The Python API returns the generated paths and record counts:</p>
+<ul>
+<li><strong>GDC counts:</strong> <code>atg</code> 1,686, <code>partial</code> 66, <code>alternative</code> 3, <code>non_canonical</code> 2 (HPV63/HPV65, noted by submitters as conceptual-translation conflicts), <code>declared</code> 1 (CMV <code>UL30A</code> <code>ACG</code> start with <code>/transl_except=(pos:complement(38131..38133),aa:Met)</code>).</li>
+<li><strong>Initiator residue &amp; IRES:</strong> <code>proteins.fasta</code> is authoritative for the N-terminal methionine (<code>agrees_with</code> enforces this when checking translations). IRES recruitment is orthogonal to CDS boundaries (no GDC record annotates an IRES).</li>
+<li><strong>Recoding:</strong> <code>recoding</code> flags <code>ribosomal_slippage</code> on HTLV-1 <code>gag-pro</code> and <code>gag-pro-pol</code> (reused slippage base in joined exons; proteins are exact, though a variant on the reused base reports exon loss under non-overlapping GTF exon rules).</li>
+</ul>
+<p>Python API for cached downloads, offline opens, subsets, PyEnsembl integration, summaries, and unified discovery:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ViralReferenceFiles</span><span class="p">,</span>
     <span class="n">download_viral_references</span><span class="p">,</span>
@@ -2243,15 +2007,11 @@ genomic interval and effect predictors assume exons do not overlap.</p>
 <span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">cancer</span><span class="o">.</span><span class="n">protein_fasta</span><span class="p">)</span>
 </code></pre></div>
-<p>Because the GTF, transcript FASTA and protein FASTA share identifiers, the set
-opens as a PyEnsembl genome — see <a href="../downstream/">Downstream tools</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_genome</span>
 
 <span class="n">genome</span> <span class="o">=</span> <span class="n">viral_genome</span><span class="p">(</span><span class="n">references</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">genome</span><span class="o">.</span><span class="n">transcript_by_id</span><span class="p">(</span><span class="s2">"AY446894.2_cds1"</span><span class="p">)</span><span class="o">.</span><span class="n">protein_sequence</span><span class="p">)</span>
 </code></pre></div>
-<p>Summarize what is installed, or what a selection of it holds, without writing
-anything:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>viral<span class="w"> </span>summary
 orfdata<span class="w"> </span>viral<span class="w"> </span>summary<span class="w"> </span>--subset<span class="w"> </span>cancer-causing<span class="w"> </span>--json
 </code></pre></div>
@@ -2261,24 +2021,13 @@ orfdata<span class="w"> </span>viral<span class="w"> </span>summary<span class="
 <span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"genome_count"</span><span class="p">],</span> <span class="n">summary</span><span class="p">[</span><span class="s2">"transcript_count"</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"complete_transcript_count"</span><span class="p">])</span>
 </code></pre></div>
-<p>Discover this collection alongside every catalogue, quantitative dataset,
-pinned genome and chain file, without downloading anything:</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>download<span class="w"> </span>list
 orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="w"> </span>--kind<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
 orfdata<span class="w"> </span>download<span class="w"> </span>status
 orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="w"> </span>--missing
 </code></pre></div>
-<p>Use <code>--json</code> for machine-readable output and <code>--verify</code> to hash installed files.
-The Python equivalent is <code>list_data()</code>.</p>
-<p>This is a source-record download for alignment and annotation workflows. It
-does not change the curated, sequence-qualified references exposed through
-<code>viral_references()</code> or selected by <code>Proteome.build(..., viral=...)</code>.</p>
-<p>The <a href="https://github.com/openvax/orfdata/issues/91">viral panel roadmap</a> tracks
-the remaining imports. GDC panel membership and a documented host association
-are separate facts; <code>viral="all"</code> still selects bundled references associated
-with the proteome's host.</p>
-<p>Browse the packaged viral references by host, convenience group and virus type,
-then load their source-annotated coding paths without fetching the genome:</p>
+<p>Use <code>--json</code> / <code>--verify</code> or Python <code>list_data()</code>. Note that downloading the GDC collection does not modify the curated bundled references exposed via <code>viral_references()</code> or <code>Proteome.build(..., viral=...)</code> (remaining bundled imports are tracked in <a href="https://github.com/openvax/orfdata/issues/91">issues #91–98</a>).</p>
+<p>Browse and load the offline bundled viral catalogue (currently HPV16 in native RefSeq <code>NC_001526.4</code> and circularly rotated GDC <code>GRCh38.d1.vd1:HPV16</code>, 9 source CDSs each) without PyEnsembl or a host genome:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_orfs</span><span class="p">,</span> <span class="n">viral_reference</span><span class="p">,</span> <span class="n">viral_references</span>
 
 <span class="n">references</span> <span class="o">=</span> <span class="n">viral_references</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"HPV"</span><span class="p">,</span> <span class="n">virus_type</span><span class="o">=</span><span class="s2">"HPV16"</span><span class="p">)</span>
@@ -2290,20 +2039,6 @@ then load their source-annotated coding paths without fetching the genome:</p>
 <span class="k">for</span> <span class="n">orf</span> <span class="ow">in</span> <span class="n">ref</span><span class="o">.</span><span class="n">orfs</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">orf</span><span class="o">.</span><span class="n">orf_id</span><span class="p">,</span> <span class="n">orf</span><span class="o">.</span><span class="n">gene_name</span><span class="p">,</span> <span class="n">orf</span><span class="o">.</span><span class="n">coding_blocks</span><span class="p">,</span> <span class="n">orf</span><span class="o">.</span><span class="n">protein_sequence</span><span class="p">)</span>
 </code></pre></div>
-<p>The small bundled catalogue loads offline without PyEnsembl, a GenBank
-parser or a human genome. It supplies the complete DNA for the native RefSeq NC_001526.4
-and GDC HPV16 placements; both map to the same nine source CDSs. The two DNA
-strings differ by a verified circular rotation. <code>viral_reference_sequence(id)</code>
-returns the exact forward FASTA bases, with T rather than U. A missing ID raises
-<code>ValueError</code>. <code>viral_references()</code> returns immutable <code>ViralReference</code> data
-classes; <code>.dna</code> and <code>.orfs</code> load only on access, so browsing does not copy
-genome bases or construct ORF models for every result. Choose by reference ID,
-not by result position: the native and GDC sequences have different coordinates.
-Use <code>ref.to_dict()</code> when serializing reference metadata to JSON; it does not
-load DNA or ORF models.</p>
-<p>For a combined protein FASTA, callers can pass the virus type or exact
-reference ID directly to <code>Proteome.build</code> without constructing a separate
-viral input object:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pyensembl</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnsemblRelease</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proteome</span>
 
@@ -2311,52 +2046,16 @@ viral input object:</p>
 <span class="n">combined</span> <span class="o">=</span> <span class="n">Proteome</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">viral</span><span class="o">=</span><span class="s2">"HPV16"</span><span class="p">)</span>
 <span class="n">combined</span><span class="o">.</span><span class="n">write_fasta</span><span class="p">(</span><span class="s2">"human-hpv16.fasta"</span><span class="p">)</span>
 </code></pre></div>
-<p><code>viral="all"</code> includes each distinct bundled viral protein set associated
-with the host. When equivalent references differ only in DNA coordinate
-placement, it chooses the native source ID. The viral FASTA header records
-the chosen exact reference ID, source gene and product label; the snapshot
-keeps its source checksum and host-range attribution. See
-<a href="../proteome/#viral-proteomes">Build a reference proteome</a>.</p>
-<p><code>host</code> accepts a known species name such as <code>"human"</code> or an NCBI taxon ID such
-as <code>9606</code>. The released HPV16 reference objects have viral <code>taxon_id=333760</code>
-and <code>host_taxon_ids=(9606,)</code>; these are different identities. Their documented
-human host association is sourced to PaVE. <code>ref.group == "HPV"</code>
-is a convenient selection label, not a formal taxonomic rank. The
-<code>ref.virus_type == "HPV16"</code> label is the virus
-type; ICTV places it in the species <em>Alphapapillomavirus 9</em>. Each reference also
-retains the association and taxonomy source URLs. Host associations can cover
-several host taxa as new references are curated; an unlisted host is unknown,
-not proof that infection is impossible. NCBI Virus's isolation-host metadata is
-not an exhaustive host-range list. <code>ref.host_taxon_ids</code> and <code>ref.host_source</code>
-have the same meaning as the arguments used when adding an external
-<a href="../proteome/#viral-proteomes">ProteinSet</a> with <code>with_viral</code>.</p>
-<p>When annotating an existing BAM, continue to bind against its <strong>actual</strong> full
-alignment-reference DNA:</p>
+<ul>
+<li><strong>Lazy immutable models:</strong> <code>viral_references()</code> returns <code>ViralReference</code> objects (<code>.dna</code> and <code>.orfs</code> load lazily; <code>ref.to_dict()</code> serializes metadata without loading DNA/ORFs; <code>viral_reference_sequence(id)</code> returns forward T-alphabet DNA or raises <code>ValueError</code>). Select by exact ID (not index), since placements have different coordinates. <code>viral="all"</code> chooses the native ID per distinct host-associated viral protein set (<a href="../proteome/#viral-proteomes">Build a reference proteome</a>).</li>
+<li><strong>Taxonomy &amp; host range:</strong> <code>host</code> accepts species names (<code>"human"</code>) or taxon IDs (<code>9606</code>). Bundled HPV16 has viral <code>taxon_id=333760</code>, <code>host_taxon_ids=(9606,)</code> (sourced to PaVE), convenience label <code>group="HPV"</code>, and <code>virus_type="HPV16"</code> (ICTV <em>Alphapapillomavirus 9</em>), retaining association/taxonomy source URLs. Unlisted hosts are unknown (not impossible); <code>ref.host_taxon_ids</code> and <code>ref.host_source</code> match <code>with_viral</code> for external <a href="../proteome/#viral-proteomes">ProteinSet</a> inputs.</li>
+<li><strong>Exact BAM binding:</strong> bind against the actual alignment-reference DNA (hash- and coordinate-checked; raises <code>ValueError</code> on mismatch rather than transferring by contig name):</li>
+</ul>
 <div class="highlight"><pre><span></span><code><span class="n">orfs</span> <span class="o">=</span> <span class="n">viral_orfs</span><span class="p">(</span><span class="n">alignment_reference_dna</span><span class="p">,</span> <span class="n">contig</span><span class="o">=</span><span class="s2">"HPV16"</span><span class="p">)</span>
 </code></pre></div>
-<p>This checks the sequence hash and its qualified coordinates. A contig name or
-related strain cannot transfer CDS annotations to mismatching DNA. It raises
-<code>ValueError</code> for an unavailable reference rather than returning an empty ORF
-set. <code>viral_references()</code> reports coverage and source checksums, and
-<code>viral_orfs()</code> returns the existing <code>SourceRNA</code>/<code>TranscriptORF</code> models.</p>
-<p>Each model uses a <code>SourceRNA</code> containing only the available CDS, including
-ordered splice blocks. Full transcript ends are not asserted. The existing
-<code>TranscriptORF.at()</code> validates its source protein and coding boundaries.
-These models have <code>orf_type="reference_CDS"</code>. Their internal kind <code>extra_orf</code>
-describes a source-defined ORF outside a loaded PyEnsembl annotation, not a
-claim that a RefSeq CDS is biologically noncanonical. No Ribo-seq or MS
-support is inferred from the reference annotation.</p>
-<p>The nine annotations are not an exhaustive HPV16 ORF catalogue. Other HPV
-types/lineages, EBV/KSHV, CMV, hepatitis viruses including HDV, HTLV-1/HIV,
-and polyomaviruses remain explicit coverage work in
-<a href="https://github.com/openvax/orfdata/issues/91">issues #91–98</a>.</p>
-<p>Isovar owns reconstructed sample RNA and read evidence. It can use these
-coding paths to anchor a frame on observed sequence, preserving variants
-and incomplete starts/stops. ORFdata does not assemble sample RNA, replace
-missing bases, infer protein abundance or establish viral tumor causality.
-RNA and coding-reference matches are not direct protein evidence.</p>
-<p>Source attribution and rebuilding instructions are in
-<a href="https://github.com/openvax/orfdata/blob/main/orfdata/data/viral/NOTICE.md"><code>orfdata/data/viral/NOTICE.md</code></a>.</p>
+<ul>
+<li><strong>Model semantics &amp; boundaries:</strong> <code>viral_orfs()</code> returns <code>SourceRNA</code>/<code>TranscriptORF</code> models (<code>orf_type="reference_CDS"</code>, internal <code>kind="extra_orf"</code> meaning external to PyEnsembl, validated by <code>TranscriptORF.at()</code>, CDS-only without UTR assertions or inferred Ribo-seq/MS evidence). Isovar owns sample RNA reconstruction and read evidence; ORFdata does not assemble RNA, infer abundance, or claim viral tumour causality. See <a href="https://github.com/openvax/orfdata/blob/main/orfdata/data/viral/NOTICE.md"><code>orfdata/data/viral/NOTICE.md</code></a> for attribution and rebuild steps.</li>
+</ul>
 
 
 
