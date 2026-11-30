@@ -4,10 +4,11 @@ import sqlite3
 import sys
 from contextlib import redirect_stdout
 
+from . import data_resources
 from .cli_output import manifest_summary, print_fields, print_record_stream, print_result
 from .cli_parser import UsageError, parse_source_paths
 from .command_parsers import datasets_parser
-from .datasets import DatasetRegistry
+from .datasets import DATASET_ASSET, DatasetRegistry
 from .downloads import normalize_status
 from .reference import ScopedTarget
 from .registry import load_registry
@@ -97,7 +98,6 @@ def _check_query(registry, args, parser):
 
 
 _REFERENCE_COMMANDS = frozenset(("inspect-reference", "download-reference", "query-reference"))
-_STREAMED = object()
 _PAIR_COLUMNS = (
     ("PAIR", "pairing.pair_id"),
     ("BASIS", "pairing.basis"),
@@ -120,24 +120,24 @@ _MEASUREMENT_COLUMNS = (
 )
 
 
-def _handle_list(registry, args, _parser):
+def _handle_list(registry, args):
     return [
         m.to_dict()
         for m in registry.list(species=args.species, taxon_id=args.taxon_id, assay=args.assay)
     ]
 
 
-def _handle_info(registry, args, _parser):
+def _handle_info(registry, args):
     result = registry.info(args.name, args.version).to_dict()
     result["download"] = registry.download_metadata(args.name, args.version)
     return result
 
 
-def _handle_references(registry, args, _parser):
+def _handle_references(registry, args):
     return [spec.to_dict() for spec in registry.search_references(args.name, args.version)]
 
 
-def _handle_inspect_reference(registry, args, _parser):
+def _handle_inspect_reference(registry, args):
     inspected = registry.inspect_reference(
         args.name, args.version, reference=args.reference, asset_id=args.asset
     )
@@ -149,7 +149,7 @@ def _handle_inspect_reference(registry, args, _parser):
     )
 
 
-def _handle_download_reference(registry, args, _parser):
+def _handle_download_reference(registry, args):
     from .download_cli import _fetch_reference
 
     with redirect_stdout(sys.stderr):
@@ -158,7 +158,7 @@ def _handle_download_reference(registry, args, _parser):
     return {spec.source.asset_id: fetched["path"]}
 
 
-def _handle_query_reference(registry, args, _parser):
+def _handle_query_reference(registry, args):
     reference = registry.open_reference(
         args.name, args.version, reference=args.reference, asset_id=args.asset
     )
@@ -179,7 +179,7 @@ def _handle_query_reference(registry, args, _parser):
     )
 
 
-def _handle_inspect(registry, args, _parser):
+def _handle_inspect(registry, args):
     inspect = registry.inspect_build if args.built else registry.inspect
     inspected = inspect(args.name, args.version)
     result = dict(
@@ -193,14 +193,11 @@ def _handle_inspect(registry, args, _parser):
     return result
 
 
-def _handle_download(registry, args, _parser):
-    from .data_resources import fetch_data
-    from .datasets import DATASET_ASSET
-
+def _handle_download(registry, args):
     paths = parse_source_paths(args.source_path)
     registry.require_published(args.name, args.version)
     with redirect_stdout(sys.stderr):
-        fetched = fetch_data(
+        fetched = data_resources.fetch_data(
             args.name,
             kind="dataset",
             version=args.version,
@@ -221,12 +218,10 @@ def _handle_download(registry, args, _parser):
     return {DATASET_ASSET: str(asset_path)}
 
 
-def _handle_build(registry, args, _parser):
-    from .data_resources import fetch_data
-
+def _handle_build(registry, args):
     sources = parse_source_paths(args.source_path)
     with redirect_stdout(sys.stderr):
-        fetch_data(
+        data_resources.fetch_data(
             args.name,
             kind="dataset",
             version=args.version,
@@ -277,7 +272,6 @@ def _handle_pairs(registry, args, parser):
         limit=args.limit,
         columns=_PAIR_COLUMNS,
     )
-    return _STREAMED
 
 
 def _handle_query(registry, args, parser):
@@ -326,10 +320,9 @@ def _handle_query(registry, args, parser):
         limit=args.limit,
         columns=columns,
     )
-    return _STREAMED
 
 
-_COMMAND_HANDLERS = {
+_RESULT_HANDLERS = {
     "list": _handle_list,
     "info": _handle_info,
     "references": _handle_references,
@@ -339,6 +332,9 @@ _COMMAND_HANDLERS = {
     "inspect": _handle_inspect,
     "download": _handle_download,
     "build": _handle_build,
+}
+
+_STREAM_HANDLERS = {
     "pairs": _handle_pairs,
     "query": _handle_query,
 }
@@ -367,9 +363,11 @@ def run(argv=None, prog=None):
         registry = load_registry(DatasetRegistry, args.registry, cache_root=args.cache_root)
         if args.command in _REFERENCE_COMMANDS:
             _check_search_reference(registry, args)
-        handler = _COMMAND_HANDLERS.get(args.command, _handle_query)
-        result = handler(registry, args, parser)
-        if result is not _STREAMED:
-            _emit_result(args, result)
+        result_handler = _RESULT_HANDLERS.get(args.command)
+        if result_handler is not None:
+            _emit_result(args, result_handler(registry, args))
+        else:
+            stream_handler = _STREAM_HANDLERS.get(args.command, _handle_query)
+            stream_handler(registry, args, parser)
     except (ValueError, OSError, ImportError, RuntimeError, sqlite3.Error) as exc:
         parser.fail(exc)

@@ -75,20 +75,20 @@ def pyensembl_cache_dirs() -> tuple[Path, ...]:
     tuple of pathlib.Path
         Deduplicated existing PyEnsembl cache directories.
     """
-    import datacache
-
     candidates: list[Path] = []
     env_dir = os.environ.get("PYENSEMBL_CACHE_DIR")
     if env_dir:
         candidates.append(Path(os.path.expanduser(env_dir)))
     try:
+        import datacache
+
         resolved = datacache.resolve_cache_dir(
             "pyensembl",
             "PYENSEMBL_CACHE_DIR",
             append_package_to_env=False,
         )
         candidates.append(Path(resolved.path))
-    except (OSError, RuntimeError, ValueError, KeyError, AttributeError) as exc:
+    except (OSError, RuntimeError, ValueError, KeyError, AttributeError, TypeError, ImportError) as exc:
         logger.debug("Could not resolve PyEnsembl cache directory via DataCache: %s", exc)
     seen: set[Path] = set()
     existing: list[Path] = []

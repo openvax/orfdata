@@ -473,7 +473,10 @@ def _load_ncorf_workbook(source_dir, *, all_orfs):
 
 
 def _attach_evidence_and_aliases(source_dir, inputs, models, aliases, excluded):
-    """Attach Ensembl initiation contexts, author HLA mappings, and benchmark spectrum reviews."""
+    """Attach Ensembl initiation contexts, author HLA mappings, and benchmark spectrum reviews.
+
+    Mutates ``models`` and ``excluded`` in place and returns ``(models, excluded)``.
+    """
     references = load_transcript_reference(
         source_dir / "ensembl101.gtf.gz",
         [source_dir / name for name in inputs if name.endswith(".fa.gz")],
@@ -552,6 +555,7 @@ def _attach_evidence_and_aliases(source_dir, inputs, models, aliases, excluded):
                 )
     for model in models.values():
         model["peptides"].sort(key=lambda p: (p["source"], p["sequence"], p["accession"]))
+    return models, excluded
 
 
 def _write_catalog_and_manifest(destination, inputs, models, excluded, *, all_orfs):
@@ -689,7 +693,7 @@ def build(source_dir, destination, *, all_orfs=True):
     ):
         verify(source_dir / name)
     models, aliases, excluded = _load_ncorf_workbook(source_dir, all_orfs=all_orfs)
-    _attach_evidence_and_aliases(source_dir, inputs, models, aliases, excluded)
+    models, excluded = _attach_evidence_and_aliases(source_dir, inputs, models, aliases, excluded)
     return _write_catalog_and_manifest(destination, inputs, models, excluded, all_orfs=all_orfs)
 
 

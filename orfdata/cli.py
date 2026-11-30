@@ -391,7 +391,7 @@ def _validate_query_args(args, parser):
 
 
 def _build_query_options(args):
-    """Build validated keyword options for :meth:`ORFCatalog.query`."""
+    """Build validated keyword options for `ORFCatalog.query`."""
     options = {
         "gene": args.gene,
         "transcript_id": args.transcript,
@@ -465,9 +465,20 @@ def _load_and_query(args, options, catalog_loader):
     return catalog, records, initiation_annotations
 
 
-def _format_query_table(args, _parser, catalog, records, options, initiation_annotations):
+@dataclass(frozen=True)
+class _QueryContext:
+    args: object
+    parser: ArgumentParser
+    catalog: object
+    records: tuple
+    position_start: int | None
+    initiation_annotations: list | None
+
+
+def _format_query_table(ctx: _QueryContext):
     from .cli_output import print_table
 
+    args, catalog, records = ctx.args, ctx.catalog, ctx.records
     print(f"{catalog.source}: {len(records)} matching ORFs ({catalog.genome_build})")
     print_table(
         ("ORF", "GENE", "TRANSCRIPT", "CLASS", "AA"),
@@ -481,7 +492,7 @@ def _format_query_table(args, _parser, catalog, records, options, initiation_ann
     if args.position:
         print("\nPosition annotations")
         positions = [
-            r.map_genomic_position(options["start"], genome_build=args.genome_build) or {}
+            r.map_genomic_position(ctx.position_start, genome_build=args.genome_build) or {}
             for r in records
         ]
         print_table(
@@ -498,7 +509,7 @@ def _format_query_table(args, _parser, catalog, records, options, initiation_ann
             ],
             limit=args.limit,
         )
-        if any(a is not None for a in initiation_annotations):
+        if any(a is not None for a in ctx.initiation_annotations):
             print("\nInitiation context (sequence assessment; translation change is not measured)")
             print_table(
                 ("ORF", "CONTEXT POSITION", "REFERENCE", "ALTERNATE"),
@@ -509,7 +520,7 @@ def _format_query_table(args, _parser, catalog, records, options, initiation_ann
                         (a.get("initiation_assessment") or {}).get("display"),
                         ((a.get("alternate_context") or {}).get("assessment") or {}).get("display"),
                     )
-                    for a in initiation_annotations
+                    for a in ctx.initiation_annotations
                     if a is not None
                 ],
                 limit=args.limit,
@@ -517,9 +528,10 @@ def _format_query_table(args, _parser, catalog, records, options, initiation_ann
     print("\nUse --json for evidence and provenance; --format fasta, tsv, or gtf for export.")
 
 
-def _format_query_json(args, _parser, catalog, records, options, initiation_annotations):
+def _format_query_json(ctx: _QueryContext):
     from .catalog import UORFCatalog
 
+    args, catalog, records = ctx.args, ctx.catalog, ctx.records
     output = {
         "schema": "isovar.uorf_query.v1" if isinstance(catalog, UORFCatalog) else "orfdata.query.v1",
         "metadata": catalog.metadata,
@@ -527,27 +539,28 @@ def _format_query_json(args, _parser, catalog, records, options, initiation_anno
     }
     if args.position:
         output["position_annotations"] = [
-            r.map_genomic_position(options["start"], genome_build=args.genome_build)
+            r.map_genomic_position(ctx.position_start, genome_build=args.genome_build)
             for r in records
         ]
-        output["initiation_annotations"] = initiation_annotations
+        output["initiation_annotations"] = ctx.initiation_annotations
     json.dump(output, sys.stdout, indent=2)
     sys.stdout.write("\n")
 
 
-def _format_query_gtf(_args, _parser, _catalog, records, _options, _initiation_annotations):
+def _format_query_gtf(ctx: _QueryContext):
     from .gtf import orf_gtf_lines
 
     # One transcript per ORF on its host gene: concatenate with the assembly's
     # reference GTF to annotate variants in ncORFs with PyEnsembl-based tools.
-    sys.stdout.writelines(orf_gtf_lines(records))
+    sys.stdout.writelines(orf_gtf_lines(ctx.records))
 
 
-def _format_query_fasta(_args, _parser, catalog, records, _options, _initiation_annotations):
+def _format_query_fasta(ctx: _QueryContext):
     from .catalog import UORFCatalog
 
+    catalog = ctx.catalog
     legacy = isinstance(catalog, UORFCatalog)
-    for r in records:
+    for r in ctx.records:
         reference = "" if r.reference_context is None else " reference=" + r.reference_context.key
         scope = "" if legacy else f" taxon={r.taxon_id}{reference}"
         sys.stdout.write(
@@ -557,20 +570,20 @@ def _format_query_fasta(_args, _parser, catalog, records, _options, _initiation_
         )
 
 
-def _format_query_tsv(_args, parser, catalog, records, _options, _initiation_annotations):
+def _format_query_tsv(ctx: _QueryContext):
     from .catalog import UORFCatalog
 
-    scoped = not isinstance(catalog, UORFCatalog)
+    scoped = not isinstance(ctx.catalog, UORFCatalog)
     fields = _TSV_BASE_FIELDS
     if scoped:
         fields += ("start_codon", "reference_context_json", "summaries_json") + tuple(
             f + "_json" for f in _TSV_PROVENANCE_FIELDS
         )
     else:
-        _check_legacy_tsv_records(records, parser)
+        _check_legacy_tsv_records(ctx.records, ctx.parser)
     writer = csv.DictWriter(sys.stdout, fieldnames=fields, delimiter="\t", lineterminator="\n")
     writer.writeheader()
-    for r in records:
+    for r in ctx.records:
         row = r.to_dict()
         for field in ("coding_blocks", "ribosome_studies", "peptides", "initiation_context"):
             row[field + "_json"] = json.dumps(row.pop(field), separators=(",", ":"))
@@ -614,8 +627,16 @@ def _query(args, parser, catalog_loader):
         catalog, records, initiation_annotations = _load_and_query(args, options, catalog_loader)
     except (ValueError, OSError, ImportError, RuntimeError) as exc:
         parser.fail(exc)
+    ctx = _QueryContext(
+        args=args,
+        parser=parser,
+        catalog=catalog,
+        records=records,
+        position_start=options.get("start"),
+        initiation_annotations=initiation_annotations,
+    )
     formatter = _QUERY_FORMATTERS.get(args.format, _format_query_tsv)
-    formatter(args, parser, catalog, records, options, initiation_annotations)
+    formatter(ctx)
 
 
 if __name__ == "__main__":

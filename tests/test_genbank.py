@@ -160,3 +160,18 @@ def test_a_feature_outside_the_sequence_is_refused():
     # Without a sequence there is nothing to check against.
     assert parse(text.split("ORIGIN")[0] + "//\n").features[2].location == Range(
         1, 600, before=True, after=True)
+
+
+def test_version_immediately_after_definition_does_not_leak_into_definition():
+    text = (
+        "LOCUS       X 4 bp DNA linear VRL 01-JAN-2020\n"
+        "DEFINITION  Synthetic test virus, complete genome.\n"
+        "VERSION     X.1\n"
+        "ORIGIN\n"
+        "        1 acgt\n"
+        "//\n"
+    )
+    record = parse(text)
+    assert record.accession_version == "X.1"
+    assert record.definition == "Synthetic test virus, complete genome"
+    assert "VERSION" not in record.definition

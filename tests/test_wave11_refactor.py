@@ -64,6 +64,38 @@ def test_build_module_defaults_to_full_orf_evidence_catalog():
     assert inspect.signature(build_mod.prepare_sources).parameters["all_orfs"].default is True
 
 
+def test_build_returns_stats_without_printing_and_main_prints_json(tmp_path, monkeypatch, capsys):
+    import sys
+
+    from orfdata import build as build_mod
+
+    expected_stats = {"records": 2, "peptides": 3, "ms_orfs": 1}
+    monkeypatch.setattr(build_mod, "verify", lambda path: None)
+    monkeypatch.setattr(build_mod, "_load_ncorf_workbook", lambda source_dir, *, all_orfs: ({}, {}, []))
+    monkeypatch.setattr(
+        build_mod,
+        "_attach_evidence_and_aliases",
+        lambda source_dir, inputs, models, aliases, excluded: (models, excluded),
+    )
+    monkeypatch.setattr(
+        build_mod,
+        "_write_catalog_and_manifest",
+        lambda destination, inputs, models, excluded, *, all_orfs: expected_stats,
+    )
+
+    stats = build_mod.build(tmp_path / "src", tmp_path / "out")
+    assert stats == expected_stats
+    assert capsys.readouterr().out == ""
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["orfdata.build", "--source-dir", str(tmp_path / "src"), "--output", str(tmp_path / "out")],
+    )
+    build_mod.main()
+    assert json.loads(capsys.readouterr().out) == expected_stats
+
+
 # --- #145: Immutable nested Proteome.layers & identity consistency ---
 
 
@@ -413,6 +445,23 @@ def test_source_store_seeds_from_pyensembl_cache_only_when_sha256_matches(tmp_pa
     # ORFdata owns its own verified copy even if PyEnsembl's file is later removed.
     good.unlink()
     assert store.lookup(digest, size=len(payload)).read_bytes() == payload
+
+
+@pytest.mark.parametrize("exc_type", [TypeError, ImportError, OSError])
+def test_pyensembl_cache_dirs_falls_back_when_datacache_resolver_raises(tmp_path, monkeypatch, exc_type):
+    import datacache
+
+    from orfdata.source_store import pyensembl_cache_dirs
+
+    pyensembl_dir = tmp_path / "pyensembl-fallback"
+    pyensembl_dir.mkdir()
+    monkeypatch.setenv("PYENSEMBL_CACHE_DIR", str(pyensembl_dir))
+
+    def boom(*args, **kwargs):
+        raise exc_type("simulated resolver failure")
+
+    monkeypatch.setattr(datacache, "resolve_cache_dir", boom)
+    assert pyensembl_cache_dirs() == (pyensembl_dir,)
 
 
 def test_catalog_build_reuses_source_store_across_rebuilds(tmp_path):

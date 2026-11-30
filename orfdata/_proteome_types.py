@@ -1,4 +1,4 @@
-"""Core data-model types for :mod:`orfdata.proteome`."""
+"""Core data-model types for `orfdata.proteome`."""
 
 import gzip
 import hashlib

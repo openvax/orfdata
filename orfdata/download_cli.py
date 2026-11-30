@@ -4,6 +4,7 @@ import os
 import sys
 from contextlib import contextmanager, redirect_stdout
 
+from . import data_resources
 from .cli_output import manifest_summary, print_fields, print_json, print_table
 from .cli_parser import UsageError, parse_source_paths
 from .command_parsers import data_parser
@@ -255,7 +256,6 @@ def _show_prune(cache_root, keep, apply, sources, json_output):
 
 def _fetch_chains(args):
     """Compatibility helper shared by ``data chains`` and ``chains download``."""
-    from .data_resources import fetch_data
     from .liftover import find_pinned_chain, pinned_chains
 
     paths = parse_source_paths(args.source_path)
@@ -275,7 +275,7 @@ def _fetch_chains(args):
                     f"{chain.provider}'s terms need accept_terms=True (--accept-terms): {chain.terms}"
                 )
                 continue
-            result = fetch_data(
+            result = data_resources.fetch_data(
                 chain.name,
                 kind="chain",
                 cache_root=args.cache_root,
@@ -289,7 +289,7 @@ def _fetch_chains(args):
     if args.target_build is None:
         raise UsageError("Name both assemblies, FROM and TO, or neither")
     chain = find_pinned_chain(args.source_build, args.target_build, species=args.species)
-    result = fetch_data(
+    result = data_resources.fetch_data(
         chain.name,
         kind="chain",
         cache_root=args.cache_root,
@@ -314,7 +314,6 @@ def _fetch_chains(args):
 
 def _fetch_reference(args, *, registry=None):
     """Compatibility helper shared by ``data reference`` and ``datasets download-reference``."""
-    from .data_resources import fetch_data
     from .dataset_cli import validate_search_reference_options
     from .datasets import DatasetRegistry
 
@@ -334,7 +333,7 @@ def _fetch_reference(args, *, registry=None):
         raise ValueError("Select an exact reference context and source asset")
     spec = specs[0]
     paths = parse_source_paths(args.source_path)
-    return fetch_data(
+    return data_resources.fetch_data(
         f"{dataset_name}:{spec.source.asset_id}",
         kind="reference",
         version=args.version,
@@ -372,9 +371,7 @@ def _handle_list(args):
 
 
 def _handle_info(args):
-    from .data_resources import data_info
-
-    result = data_info(
+    result = data_resources.data_info(
         args.names,
         verify_files=args.verify,
         kind=args.kind,
@@ -385,10 +382,8 @@ def _handle_info(args):
 
 
 def _handle_path(args):
-    from .data_resources import data_path
-
     path = str(
-        data_path(
+        data_resources.data_path(
             args.names,
             verify_files=args.verify,
             kind=args.kind,
@@ -400,8 +395,6 @@ def _handle_path(args):
 
 
 def _handle_fetch(args):
-    from .data_resources import check_fetch, fetch_data
-
     names = list(dict.fromkeys(args.names))
     if len(names) > 1 and (args.source_path or args.version):
         raise UsageError("--source-path and --version require exactly one resource")
@@ -415,7 +408,7 @@ def _handle_fetch(args):
     )
     # Check every name, restricted terms, source overrides and permissions before downloading.
     for name in names:
-        check_fetch(
+        data_resources.check_fetch(
             name,
             **options,
             force=args.force,
@@ -426,7 +419,7 @@ def _handle_fetch(args):
     # Source processors may print progress; keep stdout machine-readable.
     with redirect_stdout(sys.stderr):
         output = [
-            fetch_data(
+            data_resources.fetch_data(
                 name,
                 **options,
                 force=args.force,
@@ -449,11 +442,10 @@ def _handle_fetch(args):
 
 
 def _handle_viral(args):
-    from .data_resources import fetch_data
     from .viral_panel import open_viral_references, select_viral_references
 
     paths = parse_source_paths(args.source_path)
-    fetched = fetch_data(
+    fetched = data_resources.fetch_data(
         args.collection,
         kind="viral",
         cache_root=args.cache_root,
@@ -495,9 +487,7 @@ def _handle_viral(args):
 
 
 def _handle_catalog(args):
-    from .data_resources import fetch_data
-
-    return fetch_data(
+    return data_resources.fetch_data(
         args.name,
         kind="catalog",
         version=args.version,
@@ -510,9 +500,7 @@ def _handle_catalog(args):
 
 
 def _handle_dataset(args):
-    from .data_resources import fetch_data
-
-    return fetch_data(
+    return data_resources.fetch_data(
         args.name,
         kind="dataset",
         version=args.version,
@@ -526,9 +514,7 @@ def _handle_dataset(args):
 
 
 def _handle_genome(args):
-    from .data_resources import fetch_data
-
-    return fetch_data(
+    return data_resources.fetch_data(
         args.name,
         kind="genome",
         cache_root=args.cache_root,

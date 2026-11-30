@@ -21,70 +21,24 @@ from urllib.parse import quote
 
 from . import _structure
 from ._proteome_types import (
-    _EVIDENCE_LABELS as _EVIDENCE_LABELS,
-)
-from ._proteome_types import (
-    _OCCURRENCE_FIELDS as _OCCURRENCE_FIELDS,
-)
-from ._proteome_types import (
-    BindingFailure as BindingFailure,
-)
-from ._proteome_types import (
-    DerivedProtein as DerivedProtein,
-)
-from ._proteome_types import (
-    Occurrence as Occurrence,
-)
-from ._proteome_types import (
-    ProducerInfo as ProducerInfo,
-)
-from ._proteome_types import (
-    ProducerLink as ProducerLink,
-)
-from ._proteome_types import (
-    ProducerRecord as ProducerRecord,
-)
-from ._proteome_types import (
-    ProteinDerivation as ProteinDerivation,
-)
-from ._proteome_types import (
-    ProteinSequence as ProteinSequence,
-)
-from ._proteome_types import (
-    ProteinSet as ProteinSet,
-)
-from ._proteome_types import (
-    _evidence_labels as _evidence_labels,
-)
-from ._proteome_types import (
-    _fasta_description_value as _fasta_description_value,
-)
-from ._proteome_types import (
-    _freeze_json as _freeze_json,
-)
-from ._proteome_types import (
-    _json as _json,
-)
-from ._proteome_types import (
-    _known as _known,
-)
-from ._proteome_types import (
-    _merge_producer_record as _merge_producer_record,
-)
-from ._proteome_types import (
-    _merge_protein as _merge_protein,
-)
-from ._proteome_types import (
-    _producer_accession as _producer_accession,
-)
-from ._proteome_types import (
-    _record_key as _record_key,
-)
-from ._proteome_types import (
-    _thaw_json as _thaw_json,
-)
-from ._proteome_types import (
-    _ViralInput as _ViralInput,
+    BindingFailure,
+    DerivedProtein,
+    Occurrence,
+    ProducerInfo,
+    ProducerLink,
+    ProducerRecord,
+    ProteinDerivation,
+    ProteinSequence,
+    ProteinSet,
+    _evidence_labels,
+    _fasta_description_value,
+    _freeze_json,
+    _json,
+    _merge_producer_record,
+    _merge_protein,
+    _producer_accession,
+    _thaw_json,
+    _ViralInput,
 )
 from .cache import content_digest, file_sha256, get_data_dir
 from .catalog import ORFCatalog, _positive_integer, load_catalog, merge_catalogs

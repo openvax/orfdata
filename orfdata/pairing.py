@@ -318,9 +318,9 @@ class OrthologyMapping(Record):
 
 @dataclass(frozen=True)
 class OrthologyComparison(Record):
-    """Cross-species comparison pairing original observations under one :class:`OrthologyMapping`.
+    """Cross-species comparison pairing original observations under one `OrthologyMapping`.
 
-    Keeps each species' ``Measurement`` tuples tied to their native scoped
+    Keeps each species' `Measurement` tuples tied to their native scoped
     targets without transferring measurements or evidence across species.
     """
 

@@ -195,13 +195,13 @@ def _features(lines):
     return tuple(features)
 
 
-def _parse_locus(line):
-    """Return ``(circular, name, declared_length)`` parsed from a ``LOCUS`` line."""
-    circular = " circular " in f" {' '.join(line.split()[1:])} "
+def _parse_locus(line, state):
+    """Update ``state`` from a ``LOCUS`` header line."""
+    state["circular"] = " circular " in f" {' '.join(line.split()[1:])} "
     locus = _LOCUS.match(line)
-    if locus is None:
-        return circular, "", None
-    return circular, locus.group(1), int(locus.group(2))
+    if locus is not None:
+        state["name"] = locus.group(1)
+        state["declared"] = int(locus.group(2))
 
 
 def _append_sequence_line(line, state):
@@ -229,11 +229,13 @@ def _apply_section_transition(line, state):
     if line.startswith("//"):
         return "stop"
     if line.startswith("LOCUS"):
-        state["circular"], state["name"], state["declared"] = _parse_locus(line)
-        return "body"
+        state["section"] = None
+        _parse_locus(line, state)
+        return "skip"
     if line.startswith("VERSION"):
+        state["section"] = None
         state["accession_version"] = line.split()[1]
-        return "body"
+        return "skip"
     if line.startswith("DEFINITION"):
         state["section"] = "definition"
         state["definition"].append(line[len("DEFINITION"):].strip())

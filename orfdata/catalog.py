@@ -937,10 +937,10 @@ def _record(row, legacy=False):
 # that compatibility surface separate from the generic constructors and loader.
 @dataclass(frozen=True)
 class UORFRecord(ORFRecord):
-    """Legacy human GRCh38 upstream-ORF compatibility alias for :class:`ORFRecord`.
+    """Legacy human upstream-ORF compatibility subclass of `ORFRecord`.
 
-    Defaults ``taxon_id`` to ``9606``, ``species`` to ``"homo_sapiens"``, and
-    ``source`` to ``"gencode_phase1"`` for callers using the original Isovar
+    Defaults `taxon_id` to `9606`, `species` to `"homo_sapiens"`, and
+    `source` to `"gencode_phase1"` for callers using the original Isovar
     upstream-only record surface.
     """
 
@@ -950,10 +950,12 @@ class UORFRecord(ORFRecord):
 
 
 class UORFCatalog(ORFCatalog):
-    """Legacy human GRCh38 upstream-ORF compatibility subclass of :class:`ORFCatalog`.
+    """Legacy human upstream-ORF compatibility subclass of `ORFCatalog`.
 
-    Restricts records and biotype queries to ``"uORF"`` and ``"uoORF"`` for
-    callers migrating from the original Isovar upstream-only catalogue API.
+    Defaults `taxon_id` to `9606` and `species` to `"homo_sapiens"` in
+    `metadata` and restricts records and biotype queries to `"uORF"` and
+    `"uoORF"` for callers migrating from the original Isovar upstream-only
+    catalogue API.
     """
 
     def __init__(self, records, metadata):
