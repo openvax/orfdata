@@ -150,6 +150,14 @@ def _qualifier_value(name, raw, continuations):
     return text[1:-1].replace('""', '"')
 
 
+def _parse_qualifier_start(stripped):
+    """Parse a ``/name`` or ``/name=value`` qualifier opener line."""
+    qualifier = _QUALIFIER.match(stripped)
+    if qualifier is None:
+        raise ValueError(f"Unreadable GenBank qualifier: {stripped!r}")
+    return (qualifier.group(1), qualifier.group(2), [])
+
+
 def _features(lines):
     """Every feature in the table, with multi-line locations and qualifiers rejoined."""
     features, key, location, qualifiers, pending = [], None, None, [], None
@@ -177,16 +185,83 @@ def _features(lines):
         # happens to begin with the character that starts a qualifier.
         if stripped.startswith("/") and not (pending is not None and _is_open(*pending[1:])):
             close_qualifier()
-            qualifier = _QUALIFIER.match(stripped)
-            if qualifier is None:
-                raise ValueError(f"Unreadable GenBank qualifier: {stripped!r}")
-            pending = (qualifier.group(1), qualifier.group(2), [])
-        elif pending is not None:
+            pending = _parse_qualifier_start(stripped)
+            continue
+        if pending is not None:
             pending[2].append(stripped)
         else:  # A location continued onto the next line.
             location += stripped
     close_feature()
     return tuple(features)
+
+
+def _parse_locus(line):
+    """Return ``(circular, name, declared_length)`` parsed from a ``LOCUS`` line."""
+    circular = " circular " in f" {' '.join(line.split()[1:])} "
+    locus = _LOCUS.match(line)
+    if locus is None:
+        return circular, "", None
+    return circular, locus.group(1), int(locus.group(2))
+
+
+def _append_sequence_line(line, state):
+    match = _SEQUENCE_LINE.match(line)
+    if match is None:
+        raise ValueError(f"Unreadable GenBank sequence line: {line!r}")
+    state["sequence"].append("".join(match.group(1).split()))
+
+
+_SECTION_APPENDERS = {
+    "features": lambda line, state: state["feature_lines"].append(line),
+    "definition": lambda line, state: state["definition"].append(line.strip()),
+    "organism": lambda line, state: state["organism"].append(line.strip()),
+    "sequence": _append_sequence_line,
+}
+
+
+def _apply_section_transition(line, state):
+    """Apply a GenBank section/header transition.
+
+    Returns ``"stop"`` at ``//``, ``"skip"`` when the line itself was consumed
+    as a section header, or ``"body"`` when the line should be routed to the
+    active section appender.
+    """
+    if line.startswith("//"):
+        return "stop"
+    if line.startswith("LOCUS"):
+        state["circular"], state["name"], state["declared"] = _parse_locus(line)
+        return "body"
+    if line.startswith("VERSION"):
+        state["accession_version"] = line.split()[1]
+        return "body"
+    if line.startswith("DEFINITION"):
+        state["section"] = "definition"
+        state["definition"].append(line[len("DEFINITION"):].strip())
+        return "skip"
+    if line.startswith("  ORGANISM"):
+        state["section"] = "organism"
+        return "skip"
+    if line.startswith("FEATURES"):
+        state["section"] = "features"
+        return "skip"
+    if line.startswith(("ORIGIN", "CONTIG", "BASE COUNT")):
+        state["section"] = "sequence" if line.startswith("ORIGIN") else None
+        return "skip"
+    if line and not line.startswith(" "):
+        state["section"] = None
+    return "body"
+
+
+def _validate_feature_bounds(accession_version, features, bases):
+    """Verify every feature coordinate falls within ``1..len(bases)``."""
+    length = len(bases)
+    for feature in features:
+        outside = [value for value in positions(feature.location) if not 1 <= value <= length]
+        if outside:
+            raise ValueError(
+                f"GenBank record {accession_version} places its {feature.kind} feature at "
+                f"{outside[0]}, outside its {length} bases"
+            )
 
 
 def parse(text):
@@ -196,68 +271,52 @@ def parse(text):
     declares a length, and a sequence that does not match it is a truncated or
     damaged record rather than a shorter molecule.
     """
-    lines = text.splitlines()
-    accession_version, circular, name, declared = None, False, "", None
-    feature_lines, sequence, definition, organism, section = [], [], [], [], None
-    for line in lines:
-        if line.startswith("LOCUS"):
-            circular = " circular " in f" {' '.join(line.split()[1:])} "
-            locus = _LOCUS.match(line)
-            if locus is not None:
-                name, declared = locus.group(1), int(locus.group(2))
-        elif line.startswith("VERSION"):
-            accession_version = line.split()[1]
-        elif line.startswith("DEFINITION"):
-            section = "definition"
-            definition.append(line[len("DEFINITION"):].strip())
-            continue
-        elif line.startswith("  ORGANISM"):
-            section = "organism"
-            continue
-        elif line.startswith("FEATURES"):
-            section = "features"
-            continue
-        elif line.startswith(("ORIGIN", "CONTIG", "BASE COUNT")):
-            section = "sequence" if line.startswith("ORIGIN") else None
-            continue
-        elif line.startswith("//"):
+    state = {
+        "accession_version": None,
+        "circular": False,
+        "name": "",
+        "declared": None,
+        "feature_lines": [],
+        "sequence": [],
+        "definition": [],
+        "organism": [],
+        "section": None,
+    }
+    for line in text.splitlines():
+        action = _apply_section_transition(line, state)
+        if action == "stop":
             break
-        elif line and not line.startswith(" "):
-            section = None
-        if section == "features":
-            feature_lines.append(line)
-        elif section == "definition":
-            definition.append(line.strip())
-        elif section == "organism":
-            organism.append(line.strip())
-        elif section == "sequence":
-            match = _SEQUENCE_LINE.match(line)
-            if match is None:
-                raise ValueError(f"Unreadable GenBank sequence line: {line!r}")
-            sequence.append("".join(match.group(1).split()))
+        if action == "skip":
+            continue
+        appender = _SECTION_APPENDERS.get(state["section"])
+        if appender is not None:
+            appender(line, state)
+    accession_version = state["accession_version"]
     if accession_version is None:
         raise ValueError("GenBank record has no VERSION line")
-    bases = "".join(sequence).upper()
+    bases = "".join(state["sequence"]).upper()
+    declared = state["declared"]
     if bases and declared is not None and len(bases) != declared:
         raise ValueError(
             f"GenBank record {accession_version} declares {declared} bases but carries "
             f"{len(bases)}"
         )
-    features = _features(feature_lines)
+    features = _features(state["feature_lines"])
     if bases:
-        for feature in features:
-            outside = [value for value in positions(feature.location)
-                       if not 1 <= value <= len(bases)]
-            if outside:
-                raise ValueError(
-                    f"GenBank record {accession_version} places its {feature.kind} feature at "
-                    f"{outside[0]}, outside its {len(bases)} bases"
-                )
-    return Record(accession_version=accession_version, sequence=bases, circular=circular,
-                  features=features, name=name,
-                  # NCBI writes a record's one-line description as a sentence; its
-                  # own titles elsewhere drop the full stop, and so does this.
-                  definition=" ".join(definition).strip().rstrip("."),
-                  # ORGANISM's continuation lines: "Viruses; ...; Genus."
-                  lineage=tuple(part.strip() for part in " ".join(organism).rstrip(".").split(";")
-                                if part.strip()))
+        _validate_feature_bounds(accession_version, features, bases)
+    return Record(
+        accession_version=accession_version,
+        sequence=bases,
+        circular=state["circular"],
+        features=features,
+        name=state["name"],
+        # NCBI writes a record's one-line description as a sentence; its
+        # own titles elsewhere drop the full stop, and so does this.
+        definition=" ".join(state["definition"]).strip().rstrip("."),
+        # ORGANISM's continuation lines: "Viruses; ...; Genus."
+        lineage=tuple(
+            part.strip()
+            for part in " ".join(state["organism"]).rstrip(".").split(";")
+            if part.strip()
+        ),
+    )
