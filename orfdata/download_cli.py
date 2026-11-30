@@ -348,157 +348,231 @@ def _fetch_reference(args, *, registry=None):
     )
 
 
+def _handle_dirs(args):
+    _show_dirs(args.cache_root, args.json)
+
+
+def _handle_prune(args):
+    _show_prune(args.cache_root, args.keep, args.yes, args.sources, args.json)
+
+
+def _handle_list(args):
+    rows = list_data(
+        kind=args.kind,
+        species=args.species,
+        contexts=args.context,
+        context_match=args.context_match,
+        installed=args.installed,
+        local=args.local,
+        all_versions=args.all_versions,
+        cache_root=args.cache_root,
+        verify_files=args.verify,
+    )
+    _show(rows, args.json, args.limit)
+
+
+def _handle_info(args):
+    from .data_resources import data_info
+
+    result = data_info(
+        args.names,
+        verify_files=args.verify,
+        kind=args.kind,
+        version=args.version,
+        cache_root=args.cache_root,
+    )
+    _show_result(result, args.json)
+
+
+def _handle_path(args):
+    from .data_resources import data_path
+
+    path = str(
+        data_path(
+            args.names,
+            verify_files=args.verify,
+            kind=args.kind,
+            version=args.version,
+            cache_root=args.cache_root,
+        )
+    )
+    print_json(dict(path=path)) if args.json else print(path)
+
+
+def _handle_fetch(args):
+    from .data_resources import check_fetch, fetch_data
+
+    names = list(dict.fromkeys(args.names))
+    if len(names) > 1 and (args.source_path or args.version):
+        raise UsageError("--source-path and --version require exactly one resource")
+    options = dict(kind=args.kind, version=args.version, cache_root=args.cache_root)
+    paths = parse_source_paths(args.source_path)
+    fetch_extras = dict(
+        genome_fasta_path_or_url=args.genome_fasta,
+        prefer_reference_molecule=args.prefer_reference_molecule,
+        annotate_from_alternate=args.annotate_from_alternate,
+        prefer_alternate_annotation=args.prefer_alternate_annotation,
+    )
+    # Check every name, restricted terms, source overrides and permissions before downloading.
+    for name in names:
+        check_fetch(
+            name,
+            **options,
+            force=args.force,
+            source_paths=paths,
+            accept_terms=args.accept_terms,
+            **fetch_extras,
+        )
+    # Source processors may print progress; keep stdout machine-readable.
+    with redirect_stdout(sys.stderr):
+        output = [
+            fetch_data(
+                name,
+                **options,
+                force=args.force,
+                source_paths=paths,
+                timeout=args.timeout,
+                show_progress=not args.quiet and not args.json,
+                accept_terms=args.accept_terms,
+                resume=args.resume,
+                **fetch_extras,
+            )
+            for name in names
+        ]
+    if args.json:
+        print_json(output)
+        return
+    for index, result in enumerate(output):
+        if index:
+            print()
+        _show_result(result, False)
+
+
+def _handle_viral(args):
+    from .data_resources import fetch_data
+    from .viral_panel import open_viral_references, select_viral_references
+
+    paths = parse_source_paths(args.source_path)
+    fetched = fetch_data(
+        args.collection,
+        kind="viral",
+        cache_root=args.cache_root,
+        force=args.force,
+        source_paths=paths,
+        timeout=args.timeout,
+        resume=args.resume,
+        prefer_reference_molecule=args.prefer_reference_molecule,
+        annotate_from_alternate=args.annotate_from_alternate,
+        prefer_alternate_annotation=args.prefer_alternate_annotation,
+        options={"species": args.species},
+    )
+    if args.context or args.exclude_context or args.subset:
+        indexed = select_viral_references(
+            contexts=args.context,
+            exclude_contexts=args.exclude_context,
+            context_match=args.context_match,
+            subsets=args.subset,
+            species=args.species,
+            collection=args.collection,
+            cache_root=args.cache_root,
+            force=args.force,
+            timeout=args.timeout,
+        )
+        output = dict(indexed.to_dict(), kind="viral-selection", status="available")
+    else:
+        try:
+            bundle = open_viral_references(
+                species=args.species,
+                collection=args.collection,
+                cache_root=args.cache_root,
+            )
+            output = dict(bundle.to_dict(), kind="viral", status=fetched["status"])
+        except Exception:
+            output = fetched
+    if not args.json and "collection" in output:
+        return {key: value for key, value in output.items() if key in _COLLECTION_FIELDS}
+    return output
+
+
+def _handle_catalog(args):
+    from .data_resources import fetch_data
+
+    return fetch_data(
+        args.name,
+        kind="catalog",
+        version=args.version,
+        cache_root=args.cache_root,
+        force=args.force,
+        source_paths=parse_source_paths(args.source_path),
+        timeout=args.timeout,
+        resume=args.resume,
+    )
+
+
+def _handle_dataset(args):
+    from .data_resources import fetch_data
+
+    return fetch_data(
+        args.name,
+        kind="dataset",
+        version=args.version,
+        cache_root=args.cache_root,
+        force=args.force,
+        source_paths=parse_source_paths(args.source_path),
+        timeout=args.timeout,
+        show_progress=not args.quiet,
+        resume=args.resume,
+    )
+
+
+def _handle_genome(args):
+    from .data_resources import fetch_data
+
+    return fetch_data(
+        args.name,
+        kind="genome",
+        cache_root=args.cache_root,
+        force=args.force,
+        source_paths=parse_source_paths(args.source_path),
+        timeout=args.timeout,
+        resume=args.resume,
+        genome_fasta_path_or_url=args.genome_fasta,
+    )
+
+
+_DIRECT_HANDLERS = {
+    "dirs": _handle_dirs,
+    "prune": _handle_prune,
+    "list": _handle_list,
+    "status": _handle_list,
+    "info": _handle_info,
+    "path": _handle_path,
+    "fetch": _handle_fetch,
+}
+
+_FETCH_HANDLERS = {
+    "viral": _handle_viral,
+    "catalog": _handle_catalog,
+    "dataset": _handle_dataset,
+    "reference": _fetch_reference,
+    "genome": _handle_genome,
+    "chains": _fetch_chains,
+}
+
+
 def run(argv=None, prog="orfdata download"):
+    """Run the ``orfdata data`` (and ``download`` alias) command line."""
     parser = data_parser(prog)
     args = parser.parse_args(argv)
     try:
         with _offline_override(getattr(args, "offline", False)):
-            if args.command == "dirs":
-                _show_dirs(args.cache_root, args.json)
+            direct = _DIRECT_HANDLERS.get(args.command)
+            if direct is not None:
+                direct(args)
                 return
-            if args.command == "prune":
-                _show_prune(args.cache_root, args.keep, args.yes, args.sources, args.json)
-                return
-            if args.command in ("info", "path", "fetch"):
-                from .data_resources import check_fetch, data_info, data_path, fetch_data
-
-                options = dict(kind=args.kind, version=args.version, cache_root=args.cache_root)
-                if args.command == "info":
-                    _show_result(data_info(args.names, verify_files=args.verify, **options), args.json)
-                elif args.command == "path":
-                    path = str(data_path(args.names, verify_files=args.verify, **options))
-                    print_json(dict(path=path)) if args.json else print(path)
-                else:
-                    names = list(dict.fromkeys(args.names))
-                    if len(names) > 1 and (args.source_path or args.version):
-                        raise UsageError("--source-path and --version require exactly one resource")
-                    paths = parse_source_paths(args.source_path)
-                    fetch_extras = dict(
-                        genome_fasta_path_or_url=args.genome_fasta,
-                        prefer_reference_molecule=args.prefer_reference_molecule,
-                        annotate_from_alternate=args.annotate_from_alternate,
-                        prefer_alternate_annotation=args.prefer_alternate_annotation,
-                    )
-                    # Check every name, restricted terms, source overrides and permissions before downloading.
-                    for name in names:
-                        check_fetch(
-                            name,
-                            **options,
-                            force=args.force,
-                            source_paths=paths,
-                            accept_terms=args.accept_terms,
-                            **fetch_extras,
-                        )
-                    # Source processors may print progress; keep stdout machine-readable.
-                    with redirect_stdout(sys.stderr):
-                        output = [
-                            fetch_data(
-                                name,
-                                **options,
-                                force=args.force,
-                                source_paths=paths,
-                                timeout=args.timeout,
-                                show_progress=not args.quiet and not args.json,
-                                accept_terms=args.accept_terms,
-                                resume=args.resume,
-                                **fetch_extras,
-                            )
-                            for name in names
-                        ]
-                    if args.json:
-                        print_json(output)
-                    else:
-                        for index, result in enumerate(output):
-                            if index:
-                                print()
-                            _show_result(result, False)
-                return
-            if args.command in ("list", "status"):
-                rows = list_data(
-                    kind=args.kind, species=args.species, contexts=args.context,
-                    context_match=args.context_match, installed=args.installed, local=args.local,
-                    all_versions=args.all_versions,
-                    cache_root=args.cache_root, verify_files=args.verify)
-                _show(rows, args.json, args.limit)
-                return
-
-            from .data_resources import fetch_data
-
+            fetch_handler = _FETCH_HANDLERS.get(args.command, _fetch_chains)
             with redirect_stdout(sys.stderr):
-                if args.command == "viral":
-                    from .viral_panel import open_viral_references, select_viral_references
-
-                    paths = parse_source_paths(args.source_path)
-                    fetched = fetch_data(
-                        args.collection,
-                        kind="viral",
-                        cache_root=args.cache_root,
-                        force=args.force,
-                        source_paths=paths,
-                        timeout=args.timeout,
-                        resume=args.resume,
-                        prefer_reference_molecule=args.prefer_reference_molecule,
-                        annotate_from_alternate=args.annotate_from_alternate,
-                        prefer_alternate_annotation=args.prefer_alternate_annotation,
-                        options={"species": args.species},
-                    )
-                    if args.context or args.exclude_context or args.subset:
-                        indexed = select_viral_references(
-                            contexts=args.context, exclude_contexts=args.exclude_context,
-                            context_match=args.context_match, subsets=args.subset,
-                            species=args.species, collection=args.collection,
-                            cache_root=args.cache_root, force=args.force, timeout=args.timeout)
-                        output = dict(indexed.to_dict(), kind="viral-selection", status="available")
-                    else:
-                        try:
-                            bundle = open_viral_references(
-                                species=args.species,
-                                collection=args.collection,
-                                cache_root=args.cache_root,
-                            )
-                            output = dict(bundle.to_dict(), kind="viral", status=fetched["status"])
-                        except Exception:
-                            output = fetched
-                    if not args.json and "collection" in output:
-                        output = {key: value for key, value in output.items() if key in _COLLECTION_FIELDS}
-                elif args.command == "catalog":
-                    output = fetch_data(
-                        args.name,
-                        kind="catalog",
-                        version=args.version,
-                        cache_root=args.cache_root,
-                        force=args.force,
-                        source_paths=parse_source_paths(args.source_path),
-                        timeout=args.timeout,
-                        resume=args.resume,
-                    )
-                elif args.command == "dataset":
-                    output = fetch_data(
-                        args.name,
-                        kind="dataset",
-                        version=args.version,
-                        cache_root=args.cache_root,
-                        force=args.force,
-                        source_paths=parse_source_paths(args.source_path),
-                        timeout=args.timeout,
-                        show_progress=not args.quiet,
-                        resume=args.resume,
-                    )
-                elif args.command == "reference":
-                    output = _fetch_reference(args)
-                elif args.command == "genome":
-                    output = fetch_data(
-                        args.name,
-                        kind="genome",
-                        cache_root=args.cache_root,
-                        force=args.force,
-                        source_paths=parse_source_paths(args.source_path),
-                        timeout=args.timeout,
-                        resume=args.resume,
-                        genome_fasta_path_or_url=args.genome_fasta,
-                    )
-                else:
-                    output = _fetch_chains(args)
+                output = fetch_handler(args)
     except (ImportError, RuntimeError, ValueError, OSError) as error:
         parser.fail(error)
     _show_result(output, args.json)
