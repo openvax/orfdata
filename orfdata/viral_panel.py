@@ -1305,6 +1305,32 @@ def open_viral_references(
     return _verified_existing_bundle(path, species=species, collection=collection)
 
 
+def _check_existing_collection(collection, species, cache_root, store_path):
+    """Return an existing verified bundle if available, or raise on inaccessible/damaged stores."""
+    inspected = inspect_viral_collection(
+        collection, species=species, cache_root=cache_root, verify_files=True,
+    )
+    if inspected.status == "available":
+        return _existing_bundle(inspected.path, species=species, collection=collection)
+    if inspected.status == "inaccessible":
+        raise ValueError(
+            f"The {collection.name} viral references at {inspected.path} can't be read "
+            f"({inspected.error}); fix their permissions, or replace them with force=True "
+            "(--force on the command line)"
+        ) from inspected.error
+    if inspected.status == "damaged":
+        if _is_store_level_error(inspected, store_path):
+            raise ValueError(
+                f"The viral reference store {store_path} is damaged ({inspected.error}); "
+                f"{_collection_repair(collection)}"
+            ) from inspected.error
+        raise FileNotFoundError(
+            f"The {collection.name} viral references at {inspected.path} are incomplete or invalid; "
+            "rebuild them with force=True (--force on the command line)"
+        ) from inspected.error
+    return None
+
+
 def download_viral_references(
     *,
     species: str | int | None = None,
@@ -1359,34 +1385,14 @@ def download_viral_references(
         and annotate_from_alternate
         and not prefer_alternate_annotation
     )
-    use_download = collection.published and default_content
-
-    if use_download:
+    if collection.published and default_content:
         registry = viral_download_registry(collection, cache_root)
         version = bundle_version(collection)
         dl_store = viral_store_path(cache_root, species, collection, area=_DOWNLOADS)
         if not force:
-            inspected = inspect_viral_collection(
-                collection, species=species, cache_root=cache_root, verify_files=True,
-            )
-            if inspected.status == "available":
-                return _existing_bundle(inspected.path, species=species, collection=collection)
-            if inspected.status == "inaccessible":
-                raise ValueError(
-                    f"The {collection.name} viral references at {inspected.path} can't be read "
-                    f"({inspected.error}); fix their permissions, or replace them with force=True "
-                    "(--force on the command line)"
-                ) from inspected.error
-            if inspected.status == "damaged":
-                if _is_store_level_error(inspected, dl_store):
-                    raise ValueError(
-                        f"The viral reference store {dl_store} is damaged ({inspected.error}); "
-                        f"{_collection_repair(collection)}"
-                    ) from inspected.error
-                raise FileNotFoundError(
-                    f"The {collection.name} viral references at {inspected.path} are incomplete or invalid; "
-                    "rebuild them with force=True (--force on the command line)"
-                ) from inspected.error
+            existing = _check_existing_collection(collection, species, cache_root, dl_store)
+            if existing is not None:
+                return existing
         opts = dict(download_options or {})
         opts.setdefault("timeout", timeout)
         overrides = None if source_paths is None else {k: str(v) for k, v in source_paths.items()}
@@ -1398,27 +1404,9 @@ def download_viral_references(
     materialize_force = force
     if not force:
         if default_content:
-            inspected = inspect_viral_collection(
-                collection, species=species, cache_root=cache_root, verify_files=True,
-            )
-            if inspected.status == "available":
-                return _existing_bundle(inspected.path, species=species, collection=collection)
-            if inspected.status == "inaccessible":
-                raise ValueError(
-                    f"The {collection.name} viral references at {inspected.path} can't be read "
-                    f"({inspected.error}); fix their permissions, or replace them with force=True "
-                    "(--force on the command line)"
-                ) from inspected.error
-            if inspected.status == "damaged":
-                if _is_store_level_error(inspected, build_store):
-                    raise ValueError(
-                        f"The viral reference store {build_store} is damaged ({inspected.error}); "
-                        f"{_collection_repair(collection)}"
-                    ) from inspected.error
-                raise FileNotFoundError(
-                    f"The {collection.name} viral references at {inspected.path} are incomplete or invalid; "
-                    "rebuild them with force=True (--force on the command line)"
-                ) from inspected.error
+            existing = _check_existing_collection(collection, species, cache_root, build_store)
+            if existing is not None:
+                return existing
         else:
             import datacache
 

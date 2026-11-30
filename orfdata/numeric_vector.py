@@ -13,6 +13,14 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class NumericVector:
+    """Lossless little-endian numeric vector with independent per-element presence bits.
+
+    Stores fixed-width packed numbers (``int32``, ``int64``, or ``float64``)
+    alongside a bitmask ``present`` and a ``source_null`` flag so missing
+    elements, IEEE-754 nonfinite payloads, and null source vectors stay
+    distinguishable.
+    """
+
     value_type: str
     count: int
     values: bytes

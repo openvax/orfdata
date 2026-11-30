@@ -16,6 +16,7 @@ Cached build sources can be inspected and removed explicitly with
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import shutil
@@ -25,6 +26,8 @@ from pathlib import Path
 from typing import Mapping
 
 from .cache import file_sha256, get_data_dir, pinned_registry
+
+logger = logging.getLogger(__name__)
 
 SOURCE_STORE_AREA = "sources"
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
@@ -72,21 +75,21 @@ def pyensembl_cache_dirs() -> tuple[Path, ...]:
     tuple of pathlib.Path
         Deduplicated existing PyEnsembl cache directories.
     """
-    import datacache
-
     candidates: list[Path] = []
     env_dir = os.environ.get("PYENSEMBL_CACHE_DIR")
     if env_dir:
         candidates.append(Path(os.path.expanduser(env_dir)))
     try:
+        import datacache
+
         resolved = datacache.resolve_cache_dir(
             "pyensembl",
             "PYENSEMBL_CACHE_DIR",
             append_package_to_env=False,
         )
         candidates.append(Path(resolved.path))
-    except Exception:
-        pass
+    except (OSError, RuntimeError, ValueError, KeyError, AttributeError, TypeError, ImportError) as exc:
+        logger.debug("Could not resolve PyEnsembl cache directory via DataCache: %s", exc)
     seen: set[Path] = set()
     existing: list[Path] = []
     for path in candidates:

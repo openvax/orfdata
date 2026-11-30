@@ -208,7 +208,8 @@ def test_print_table_styles_header_and_status_on_tty_without_breaking_alignment(
 
 
 def test_subprocess_cli_help_is_plain_when_piped_and_respects_no_color():
-    env = dict(os.environ, PYTHONPATH=SOURCE, TERM="xterm-256color")
+    pythonpath = os.pathsep.join(filter(None, [SOURCE, os.environ.get("PYTHONPATH")]))
+    env = dict(os.environ, PYTHONPATH=pythonpath, TERM="xterm-256color")
     env.pop("NO_COLOR", None)
     result = subprocess.run(
         [sys.executable, "-c", "from orfdata.cli import run; run(['--help'])"],

@@ -1,3 +1,18 @@
+# 0.63.3
+
+- Decompose core monoliths and CLI dispatch tables cleanly without circular
+  imports:
+  - Extract acyclic core proteome data types into `orfdata._proteome_types`.
+  - Deduplicate viral collection cache lookup in `orfdata/viral_panel.py`.
+  - Flatten GenBank flat-file parsing in `orfdata/genbank.py` and prevent
+    `VERSION` headers following `DEFINITION` from leaking into
+    `Record.definition`.
+  - Replace deep CLI dispatch ladders with clean handler tables across
+    `orfdata/cli.py`, `orfdata/dataset_cli.py`, and `orfdata/download_cli.py`.
+  - Narrow and log `pyensembl_cache_dirs()` fallback errors in
+    `orfdata/source_store.py` and decompose `orfdata/build.py`.
+  - Add missing class/init docstrings and update `notes/README.md`.
+
 # 0.63.2
 
 - Tighten documentation walls in `docs/proteome.md`, `docs/catalogs.md`,

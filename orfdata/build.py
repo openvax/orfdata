@@ -393,84 +393,90 @@ def model_initiation_context(model, reference):
     )
 
 
-def build(source_dir, destination, *, all_orfs=True):
+def _load_ncorf_workbook(source_dir, *, all_orfs):
+    """Read GENCODE Phase I and single-study ORF sheets into model, alias and exclusion tables."""
     import openpyxl
 
-    inputs = {**ENSEMBL_INPUTS, **NCRNA_INPUTS} if all_orfs else ENSEMBL_INPUTS
-    for name in (
-        "ncorf_list.xlsx",
-        "author-hla-mappings.tsv",
-        "author-hla-counts.json",
-        "media-4_with_dot_products.csv",
-        *inputs,
-    ):
-        verify(source_dir / name)
     workbook = openpyxl.load_workbook(
         source_dir / "ncorf_list.xlsx", read_only=True, data_only=True
     )
     models, aliases, excluded = {}, {}, []
-    for sheet in ("S2. PHASE I Ribo-seq ORFs", "S3. Single-study Ribo-seq ORFs"):
-        rows = workbook[sheet].iter_rows(values_only=True)
-        header = next(rows)
-        for values in rows:
-            row = dict(zip(header, values))
-            if not all_orfs and row.get("orf_biotype") not in ("uORF", "uoORF"):
-                continue
-            protein = row["orf_sequence"]
-            if not protein.endswith("*") or "*" in protein[:-1]:
-                raise ValueError("Unexpected unterminated ORF: {}".format(row["orf_name"]))
-            model = {
-                "orf_id": row["orf_name"],
-                "gene_id": row["gene_id"],
-                "gene_name": row["gene_name"],
-                "transcript_id": row["transcript"],
-                "contig": str(row["chrm"]),
-                "strand": row["strand"],
-                "coding_blocks": [
-                    list(x)
-                    for x in zip(map(int, split(row["starts"])), map(int, split(row["ends"])))
-                ],
-                "protein_sequence": protein[:-1],
-                "biotype": row["orf_biotype"],
-                "genome_build": "GRCh38",
-                "ribosome_studies": [s for s in RIBOSOME if row[s] == 1],
-                "peptides": [],
-            }
-            if all_orfs:
-                model.update(
-                    taxon_id=9606,
-                    species="homo_sapiens",
-                    translation_table=1,
-                    source="gencode_phase1",
-                )
-            models[model["orf_id"]] = model
-            aliases[model["orf_id"]] = set(split(row["literature_ORF_names"])) | {model["orf_id"]}
-            datasets = sorted(set(split(row["MS_datasets"])))
-            method = (
-                "proteomics" if datasets and set(datasets) <= SHOTGUN_STUDIES else "ms_unclassified"
-            )
-            for peptide in sorted(set(split(row["MS_peptides"]))):
-                if not intervals(model["protein_sequence"], peptide):
-                    excluded.append(
-                        {
-                            "orf_id": model["orf_id"],
-                            "sequence": peptide,
-                            "source": "gencode_phase1",
-                            "reason": "sequence_not_in_exact_model",
-                        }
-                    )
+    try:
+        for sheet in ("S2. PHASE I Ribo-seq ORFs", "S3. Single-study Ribo-seq ORFs"):
+            rows = workbook[sheet].iter_rows(values_only=True)
+            header = next(rows)
+            for values in rows:
+                row = dict(zip(header, values))
+                if not all_orfs and row.get("orf_biotype") not in ("uORF", "uoORF"):
                     continue
-                model["peptides"].append(
-                    peptide_record(
-                        model,
-                        peptide,
-                        method=method,
+                protein = row["orf_sequence"]
+                if not protein.endswith("*") or "*" in protein[:-1]:
+                    raise ValueError("Unexpected unterminated ORF: {}".format(row["orf_name"]))
+                model = {
+                    "orf_id": row["orf_name"],
+                    "gene_id": row["gene_id"],
+                    "gene_name": row["gene_name"],
+                    "transcript_id": row["transcript"],
+                    "contig": str(row["chrm"]),
+                    "strand": row["strand"],
+                    "coding_blocks": [
+                        list(x)
+                        for x in zip(map(int, split(row["starts"])), map(int, split(row["ends"])))
+                    ],
+                    "protein_sequence": protein[:-1],
+                    "biotype": row["orf_biotype"],
+                    "genome_build": "GRCh38",
+                    "ribosome_studies": [s for s in RIBOSOME if row[s] == 1],
+                    "peptides": [],
+                }
+                if all_orfs:
+                    model.update(
+                        taxon_id=9606,
+                        species="homo_sapiens",
+                        translation_table=1,
                         source="gencode_phase1",
-                        accession=model["orf_id"],
-                        datasets=datasets,
                     )
+                models[model["orf_id"]] = model
+                aliases[model["orf_id"]] = set(split(row["literature_ORF_names"])) | {
+                    model["orf_id"]
+                }
+                datasets = sorted(set(split(row["MS_datasets"])))
+                method = (
+                    "proteomics"
+                    if datasets and set(datasets) <= SHOTGUN_STUDIES
+                    else "ms_unclassified"
                 )
-    workbook.close()
+                for peptide in sorted(set(split(row["MS_peptides"]))):
+                    if not intervals(model["protein_sequence"], peptide):
+                        excluded.append(
+                            {
+                                "orf_id": model["orf_id"],
+                                "sequence": peptide,
+                                "source": "gencode_phase1",
+                                "reason": "sequence_not_in_exact_model",
+                            }
+                        )
+                        continue
+                    model["peptides"].append(
+                        peptide_record(
+                            model,
+                            peptide,
+                            method=method,
+                            source="gencode_phase1",
+                            accession=model["orf_id"],
+                            datasets=datasets,
+                        )
+                    )
+    finally:
+        workbook.close()
+    return models, aliases, excluded
+
+
+def _attach_evidence_and_aliases(source_dir, inputs, models, aliases, excluded):
+    """Attach Ensembl initiation contexts, author HLA mappings, and benchmark spectrum reviews.
+
+    Mutates ``models`` and ``excluded`` in place and returns ``(models, excluded)``.
+    """
     references = load_transcript_reference(
         source_dir / "ensembl101.gtf.gz",
         [source_dir / name for name in inputs if name.endswith(".fa.gz")],
@@ -549,6 +555,11 @@ def build(source_dir, destination, *, all_orfs=True):
                 )
     for model in models.values():
         model["peptides"].sort(key=lambda p: (p["source"], p["sequence"], p["accession"]))
+    return models, excluded
+
+
+def _write_catalog_and_manifest(destination, inputs, models, excluded, *, all_orfs):
+    """Write ``catalog.json.gz`` and ``manifest.json`` under ``destination`` and return summary stats."""
     metadata = {
         "dataset_version": "2026-10-08.2",
         "genome_build": "GRCh38",
@@ -661,7 +672,29 @@ def build(source_dir, destination, *, all_orfs=True):
     (destination / "manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n"
     )
-    print(json.dumps(stats, sort_keys=True))
+    return stats
+
+
+def build(source_dir, destination, *, all_orfs=True):
+    """Build the bundled GENCODE ORF catalogue and manifest from verified inputs.
+
+    Verifies all checksum-pinned source files in ``source_dir``, attaches
+    Ensembl initiation contexts and MS/immunopeptidomics evidence, writes
+    ``catalog.json.gz`` and ``manifest.json`` into ``destination``, and returns
+    the manifest's summary statistics dictionary.
+    """
+    inputs = {**ENSEMBL_INPUTS, **NCRNA_INPUTS} if all_orfs else ENSEMBL_INPUTS
+    for name in (
+        "ncorf_list.xlsx",
+        "author-hla-mappings.tsv",
+        "author-hla-counts.json",
+        "media-4_with_dot_products.csv",
+        *inputs,
+    ):
+        verify(source_dir / name)
+    models, aliases, excluded = _load_ncorf_workbook(source_dir, all_orfs=all_orfs)
+    models, excluded = _attach_evidence_and_aliases(source_dir, inputs, models, aliases, excluded)
+    return _write_catalog_and_manifest(destination, inputs, models, excluded, all_orfs=all_orfs)
 
 
 def main():
@@ -684,7 +717,8 @@ def main():
     args = parser.parse_args()
     if args.prepare_sources:
         prepare_sources(args.source_dir, all_orfs=args.all_orfs)
-    build(args.source_dir, args.output, all_orfs=args.all_orfs)
+    stats = build(args.source_dir, args.output, all_orfs=args.all_orfs)
+    print(json.dumps(stats, sort_keys=True))
 
 
 if __name__ == "__main__":

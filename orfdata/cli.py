@@ -348,10 +348,30 @@ def _rule(args, method, flag, *, default=None):
     return rules[0] | rules[1] if args.either else rules[0] & rules[1]
 
 
-def _query(args, parser, catalog_loader):
-    from .catalog import UORFCatalog, load_catalog, merge_catalogs
-    from .cli_output import print_table
+_TSV_BASE_FIELDS = (
+    "orf_id",
+    "gene_id",
+    "gene_name",
+    "transcript_id",
+    "genome_build",
+    "taxon_id",
+    "species",
+    "translation_table",
+    "source",
+    "contig",
+    "strand",
+    "biotype",
+    "protein_sequence",
+    "coding_blocks_json",
+    "ribosome_studies_json",
+    "peptides_json",
+    "initiation_context_json",
+)
+_TSV_PROVENANCE_FIELDS = ("members", "liftover", "lifted_from", "reference_mapping")
 
+
+def _validate_query_args(args, parser):
+    """Validate mutually constrained CLI options for ``orfdata query``."""
     if args.region and args.position:
         parser.error("Choose --region or --position")
     if args.position and args.format not in ("table", "json"):
@@ -368,161 +388,255 @@ def _query(args, parser, catalog_loader):
         or args.ref == args.alt
     ):
         parser.error("Provide distinct single-base forward-genomic REF and ALT")
+
+
+def _build_query_options(args):
+    """Build validated keyword options for `ORFCatalog.query`."""
+    options = {
+        "gene": args.gene,
+        "transcript_id": args.transcript,
+        "evidence": _rule(args, args.evidence, "--evidence"),
+        "biotype": args.biotype,
+        "min_protein_length": args.min_protein_length,
+        "genome_build": args.genome_build,
+        "include_initiation_context": args.include_initiation_context or bool(args.ref),
+    }
+    locus = args.region or args.position
+    if locus:
+        pattern = r"([^:]+):([0-9]+)-([0-9]+)" if args.region else r"([^:]+):([0-9]+)"
+        match = re.fullmatch(pattern, locus)
+        if match is None:
+            raise UsageError(
+                f"Invalid locus {locus!r}; use CONTIG:START-END for --region, CONTIG:POSITION "
+                "for --position"
+            )
+        start = int(match.group(2))
+        end = int(match.group(3)) if args.region else start
+        if start < 1 or end < start:
+            raise UsageError(
+                f"Invalid locus {locus!r}; positions are 1-based and END must be at least START"
+            )
+        options.update(contig=match.group(1), start=start, end=end)
+    if args.min_protein_length is not None and args.min_protein_length < 1:
+        raise UsageError("--min-protein-length must be a positive number of amino acids")
+    return options
+
+
+def _annotate_position_initiation(args, options, records):
+    """Return initiation-context annotations (and optional SNV effects) for ``--position``."""
+    annotations = []
+    for record in records:
+        annotation = record.map_initiation_position(
+            options["start"], genome_build=args.genome_build
+        )
+        if args.ref and annotation is not None:
+            annotation = record.annotate_initiation_snv(
+                options["start"], args.ref, args.alt, genome_build=args.genome_build
+            )
+        annotations.append(annotation)
+    if args.ref and not any(a is not None for a in annotations):
+        raise ValueError(
+            "No mapped initiation context covers the SNV; coding consequences require full transcript reconstruction"
+        )
+    return annotations
+
+
+def _load_and_query(args, options, catalog_loader):
+    """Load requested catalogues, run the ORF query, and compute optional position annotations."""
+    from .catalog import load_catalog, merge_catalogs
+
+    paths = args.catalog or [None]
+    if args.species or (args.genome_build and not args.catalog and catalog_loader is load_catalog):
+        # The assembly picks the catalogue too, not only checks it.
+        catalogs = [catalog_loader(p, species=args.species, genome_build=args.genome_build) for p in paths]
+    else:
+        catalogs = [catalog_loader(p) for p in paths]
+    catalog = catalogs[0] if len(catalogs) == 1 else merge_catalogs(catalogs)
+    records = catalog.query(**options)
+    if args.orf_id:
+        try:
+            orf_id = catalog.get(args.orf_id).orf_id  # Any source's ID; a misspelled one is an error.
+        except KeyError:
+            raise ValueError(f"No ORF {args.orf_id!r} in {catalog.source}") from None
+        records = tuple(r for r in records if r.orf_id == orf_id)
+    initiation_annotations = (
+        _annotate_position_initiation(args, options, records) if args.position else None
+    )
+    return catalog, records, initiation_annotations
+
+
+@dataclass(frozen=True)
+class _QueryContext:
+    args: object
+    parser: ArgumentParser
+    catalog: object
+    records: tuple
+    position_start: int | None
+    initiation_annotations: list | None
+
+
+def _format_query_table(ctx: _QueryContext):
+    from .cli_output import print_table
+
+    args, catalog, records = ctx.args, ctx.catalog, ctx.records
+    print(f"{catalog.source}: {len(records)} matching ORFs ({catalog.genome_build})")
+    print_table(
+        ("ORF", "GENE", "TRANSCRIPT", "CLASS", "AA"),
+        [
+            (r.orf_id, r.gene_name or r.gene_id, r.transcript_id, r.biotype, len(r.protein_sequence))
+            for r in records
+        ],
+        limit=args.limit,
+        empty="No matching ORFs",
+    )
+    if args.position:
+        print("\nPosition annotations")
+        positions = [
+            r.map_genomic_position(ctx.position_start, genome_build=args.genome_build) or {}
+            for r in records
+        ]
+        print_table(
+            ("ORF", "ROLE", "AA POSITION", "REF AA", "REFERENCE MS"),
+            [
+                (
+                    r.orf_id,
+                    a.get("role"),
+                    a.get("amino_acid_position"),
+                    a.get("reference_amino_acid"),
+                    a.get("reference_ms_support"),
+                )
+                for r, a in zip(records, positions, strict=True)
+            ],
+            limit=args.limit,
+        )
+        if any(a is not None for a in ctx.initiation_annotations):
+            print("\nInitiation context (sequence assessment; translation change is not measured)")
+            print_table(
+                ("ORF", "CONTEXT POSITION", "REFERENCE", "ALTERNATE"),
+                [
+                    (
+                        a["orf_id"],
+                        a.get("context_position"),
+                        (a.get("initiation_assessment") or {}).get("display"),
+                        ((a.get("alternate_context") or {}).get("assessment") or {}).get("display"),
+                    )
+                    for a in ctx.initiation_annotations
+                    if a is not None
+                ],
+                limit=args.limit,
+            )
+    print("\nUse --json for evidence and provenance; --format fasta, tsv, or gtf for export.")
+
+
+def _format_query_json(ctx: _QueryContext):
+    from .catalog import UORFCatalog
+
+    args, catalog, records = ctx.args, ctx.catalog, ctx.records
+    output = {
+        "schema": "isovar.uorf_query.v1" if isinstance(catalog, UORFCatalog) else "orfdata.query.v1",
+        "metadata": catalog.metadata,
+        "records": [r.to_dict() for r in records],
+    }
+    if args.position:
+        output["position_annotations"] = [
+            r.map_genomic_position(ctx.position_start, genome_build=args.genome_build)
+            for r in records
+        ]
+        output["initiation_annotations"] = ctx.initiation_annotations
+    json.dump(output, sys.stdout, indent=2)
+    sys.stdout.write("\n")
+
+
+def _format_query_gtf(ctx: _QueryContext):
+    from .gtf import orf_gtf_lines
+
+    # One transcript per ORF on its host gene: concatenate with the assembly's
+    # reference GTF to annotate variants in ncORFs with PyEnsembl-based tools.
+    sys.stdout.writelines(orf_gtf_lines(ctx.records))
+
+
+def _format_query_fasta(ctx: _QueryContext):
+    from .catalog import UORFCatalog
+
+    catalog = ctx.catalog
+    legacy = isinstance(catalog, UORFCatalog)
+    for r in ctx.records:
+        reference = "" if r.reference_context is None else " reference=" + r.reference_context.key
+        scope = "" if legacy else f" taxon={r.taxon_id}{reference}"
+        sys.stdout.write(
+            f">{r.orf_id} gene={r.gene_name} transcript={r.transcript_id} assembly={r.genome_build} "
+            f"biotype={r.biotype}{scope} kind=extra_orf source={catalog.source} gene_id={r.gene_id}\n"
+            f"{r.protein_sequence}\n"
+        )
+
+
+def _format_query_tsv(ctx: _QueryContext):
+    from .catalog import UORFCatalog
+
+    scoped = not isinstance(ctx.catalog, UORFCatalog)
+    fields = _TSV_BASE_FIELDS
+    if scoped:
+        fields += ("start_codon", "reference_context_json", "summaries_json") + tuple(
+            f + "_json" for f in _TSV_PROVENANCE_FIELDS
+        )
+    else:
+        _check_legacy_tsv_records(ctx.records, ctx.parser)
+    writer = csv.DictWriter(sys.stdout, fieldnames=fields, delimiter="\t", lineterminator="\n")
+    writer.writeheader()
+    for r in ctx.records:
+        row = r.to_dict()
+        for field in ("coding_blocks", "ribosome_studies", "peptides", "initiation_context"):
+            row[field + "_json"] = json.dumps(row.pop(field), separators=(",", ":"))
+        if scoped:
+            row["reference_context_json"] = json.dumps(
+                row.pop("reference_context", None), separators=(",", ":")
+            )
+            # Full native records keep source, metric definition, None/0 and shared keys.
+            row["summaries_json"] = json.dumps(row.pop("summaries", []), separators=(",", ":"))
+            for field in _TSV_PROVENANCE_FIELDS:  # Present only on merged or lifted records.
+                row[field + "_json"] = json.dumps(row.pop(field, None), separators=(",", ":"))
+        writer.writerow(row)
+
+
+def _check_legacy_tsv_records(records, parser):
+    """Reject fields that cannot be represented in the legacy upstream-ORF TSV schema."""
+    if any(r.summaries for r in records):
+        # The released upstream-only columns have no place for aggregate counts.
+        parser.error("The legacy upstream-ORF TSV cannot export aggregate evidence; use --format json")
+    if any(r.members or r.lifted_from for r in records):
+        parser.error("The legacy upstream-ORF TSV cannot export merged or lifted records; use --format json")
+    if any(getattr(r, "start_codon", None) for r in records):
+        parser.error("The legacy upstream-ORF TSV cannot export declared start codons; use --format json")
+
+
+_QUERY_FORMATTERS = {
+    "table": _format_query_table,
+    "json": _format_query_json,
+    "gtf": _format_query_gtf,
+    "fasta": _format_query_fasta,
+    "tsv": _format_query_tsv,
+}
+
+
+def _query(args, parser, catalog_loader):
+    _validate_query_args(args, parser)
     try:
         # The whole command line is checked before any catalogue is read, so a mistake in it exits 2
         # whatever is installed.
-        options = {
-            "gene": args.gene,
-            "transcript_id": args.transcript,
-            "evidence": _rule(args, args.evidence, "--evidence"),
-            "biotype": args.biotype,
-            "min_protein_length": args.min_protein_length,
-            "genome_build": args.genome_build,
-            "include_initiation_context": args.include_initiation_context or bool(args.ref),
-        }
-        locus = args.region or args.position
-        if locus:
-            pattern = r"([^:]+):([0-9]+)-([0-9]+)" if args.region else r"([^:]+):([0-9]+)"
-            match = re.fullmatch(pattern, locus)
-            if match is None:
-                raise UsageError(f"Invalid locus {locus!r}; use CONTIG:START-END for --region, CONTIG:POSITION "
-                                 "for --position")
-            start = int(match.group(2))
-            end = int(match.group(3)) if args.region else start
-            if start < 1 or end < start:
-                raise UsageError(f"Invalid locus {locus!r}; positions are 1-based and END must be at least START")
-            options.update(contig=match.group(1), start=start, end=end)
-        if args.min_protein_length is not None and args.min_protein_length < 1:
-            raise UsageError("--min-protein-length must be a positive number of amino acids")
-        paths = args.catalog or [None]
-        if args.species or (args.genome_build and not args.catalog and catalog_loader is load_catalog):
-            # The assembly picks the catalogue too, not only checks it.
-            catalogs = [catalog_loader(p, species=args.species, genome_build=args.genome_build) for p in paths]
-        else:
-            catalogs = [catalog_loader(p) for p in paths]
-        catalog = catalogs[0] if len(catalogs) == 1 else merge_catalogs(catalogs)
-        records = catalog.query(**options)
-        if args.orf_id:
-            try:
-                orf_id = catalog.get(args.orf_id).orf_id  # Any source's ID; a misspelled one is an error.
-            except KeyError:
-                raise ValueError(f"No ORF {args.orf_id!r} in {catalog.source}") from None
-            records = tuple(r for r in records if r.orf_id == orf_id)
-        initiation_annotations = None
-        if args.position:
-            initiation_annotations = []
-            for r in records:
-                annotation = r.map_initiation_position(
-                    options["start"], genome_build=args.genome_build
-                )
-                if args.ref and annotation is not None:
-                    annotation = r.annotate_initiation_snv(
-                        options["start"], args.ref, args.alt, genome_build=args.genome_build
-                    )
-                initiation_annotations.append(annotation)
-            if args.ref and not any(a is not None for a in initiation_annotations):
-                raise ValueError(
-                    "No mapped initiation context covers the SNV; coding consequences require full transcript reconstruction"
-                )
+        options = _build_query_options(args)
+        catalog, records, initiation_annotations = _load_and_query(args, options, catalog_loader)
     except (ValueError, OSError, ImportError, RuntimeError) as exc:
         parser.fail(exc)
-    if args.format == "table":
-        print(f"{catalog.source}: {len(records)} matching ORFs ({catalog.genome_build})")
-        print_table(("ORF", "GENE", "TRANSCRIPT", "CLASS", "AA"),
-                    [(r.orf_id, r.gene_name or r.gene_id, r.transcript_id, r.biotype,
-                      len(r.protein_sequence)) for r in records], limit=args.limit, empty="No matching ORFs")
-        if args.position:
-            print("\nPosition annotations")
-            positions = [r.map_genomic_position(options["start"], genome_build=args.genome_build) or {}
-                         for r in records]
-            print_table(("ORF", "ROLE", "AA POSITION", "REF AA", "REFERENCE MS"),
-                        [(r.orf_id, a.get("role"), a.get("amino_acid_position"),
-                          a.get("reference_amino_acid"), a.get("reference_ms_support"))
-                         for r, a in zip(records, positions, strict=True)], limit=args.limit)
-            if any(a is not None for a in initiation_annotations):
-                print("\nInitiation context (sequence assessment; translation change is not measured)")
-                print_table(("ORF", "CONTEXT POSITION", "REFERENCE", "ALTERNATE"),
-                            [(a["orf_id"], a.get("context_position"),
-                              (a.get("initiation_assessment") or {}).get("display"),
-                              ((a.get("alternate_context") or {}).get("assessment") or {}).get("display"))
-                             for a in initiation_annotations if a is not None], limit=args.limit)
-        print("\nUse --json for evidence and provenance; --format fasta, tsv, or gtf for export.")
-    elif args.format == "json":
-        output = {
-            "schema": "isovar.uorf_query.v1"
-            if isinstance(catalog, UORFCatalog)
-            else "orfdata.query.v1",
-            "metadata": catalog.metadata,
-            "records": [r.to_dict() for r in records],
-        }
-        if args.position:
-            output["position_annotations"] = [
-                r.map_genomic_position(options["start"], genome_build=args.genome_build)
-                for r in records
-            ]
-            output["initiation_annotations"] = initiation_annotations
-        json.dump(output, sys.stdout, indent=2)
-        sys.stdout.write("\n")
-    elif args.format == "gtf":
-        from .gtf import orf_gtf_lines
-
-        # One transcript per ORF on its host gene: concatenate with the assembly's
-        # reference GTF to annotate variants in ncORFs with PyEnsembl-based tools.
-        sys.stdout.writelines(orf_gtf_lines(records))
-    elif args.format == "fasta":
-        for r in records:
-            reference = "" if r.reference_context is None else " reference=" + r.reference_context.key
-            scope = "" if isinstance(catalog, UORFCatalog) else f" taxon={r.taxon_id}{reference}"
-            sys.stdout.write(
-                f">{r.orf_id} gene={r.gene_name} transcript={r.transcript_id} assembly={r.genome_build} "
-                f"biotype={r.biotype}{scope} kind=extra_orf source={catalog.source} gene_id={r.gene_id}\n"
-                f"{r.protein_sequence}\n"
-            )
-    else:
-        fields = (
-            "orf_id",
-            "gene_id",
-            "gene_name",
-            "transcript_id",
-            "genome_build",
-            "taxon_id",
-            "species",
-            "translation_table",
-            "source",
-            "contig",
-            "strand",
-            "biotype",
-            "protein_sequence",
-            "coding_blocks_json",
-            "ribosome_studies_json",
-            "peptides_json",
-            "initiation_context_json",
-        )
-        scoped = not isinstance(catalog, UORFCatalog)
-        provenance = ("members", "liftover", "lifted_from", "reference_mapping")
-        if scoped:
-            fields += ("start_codon", "reference_context_json", "summaries_json") + tuple(
-                f + "_json" for f in provenance)
-        elif any(r.summaries for r in records):
-            # The released upstream-only columns have no place for aggregate counts.
-            parser.error("The legacy upstream-ORF TSV cannot export aggregate evidence; use --format json")
-        elif any(r.members or r.lifted_from for r in records):
-            parser.error("The legacy upstream-ORF TSV cannot export merged or lifted records; use --format json")
-        elif any(getattr(r, "start_codon", None) for r in records):
-            parser.error("The legacy upstream-ORF TSV cannot export declared start codons; use --format json")
-        writer = csv.DictWriter(sys.stdout, fieldnames=fields, delimiter="\t", lineterminator="\n")
-        writer.writeheader()
-        for r in records:
-            row = r.to_dict()
-            for field in ("coding_blocks", "ribosome_studies", "peptides", "initiation_context"):
-                row[field + "_json"] = json.dumps(row.pop(field), separators=(",", ":"))
-            if scoped:
-                row["reference_context_json"] = json.dumps(row.pop("reference_context", None), separators=(",", ":"))
-                # Full native records keep source, metric definition, None/0 and shared keys.
-                row["summaries_json"] = json.dumps(row.pop("summaries", []), separators=(",", ":"))
-                for field in provenance:  # Present only on merged or lifted records.
-                    row[field + "_json"] = json.dumps(row.pop(field, None), separators=(",", ":"))
-            writer.writerow(row)
+    ctx = _QueryContext(
+        args=args,
+        parser=parser,
+        catalog=catalog,
+        records=records,
+        position_start=options.get("start"),
+        initiation_annotations=initiation_annotations,
+    )
+    formatter = _QUERY_FORMATTERS.get(args.format, _format_query_tsv)
+    formatter(ctx)
 
 
 if __name__ == "__main__":
