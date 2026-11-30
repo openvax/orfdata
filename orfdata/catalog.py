@@ -395,6 +395,16 @@ class ORFCatalog:
     """Offline ORF records for one explicitly identified species and assembly."""
 
     def __init__(self, records, metadata):
+        """Validate ``records`` and ``metadata`` and index IDs, aliases and source keys.
+
+        Parameters
+        ----------
+        records : iterable of ORFRecord
+            ORF records belonging to one species and genome build.
+        metadata : mapping
+            Catalogue metadata carrying ``genome_build``, ``taxon_id``,
+            ``species`` and optional provenance/unresolved records.
+        """
         self.records = _qualify_colliding_ids(records)
         self._metadata = deepcopy(metadata)
         self.genome_build = metadata["genome_build"]
@@ -927,12 +937,25 @@ def _record(row, legacy=False):
 # that compatibility surface separate from the generic constructors and loader.
 @dataclass(frozen=True)
 class UORFRecord(ORFRecord):
+    """Legacy human GRCh38 upstream-ORF compatibility alias for :class:`ORFRecord`.
+
+    Defaults ``taxon_id`` to ``9606``, ``species`` to ``"homo_sapiens"``, and
+    ``source`` to ``"gencode_phase1"`` for callers using the original Isovar
+    upstream-only record surface.
+    """
+
     taxon_id: int = 9606
     species: str = "homo_sapiens"
     source: str = "gencode_phase1"
 
 
 class UORFCatalog(ORFCatalog):
+    """Legacy human GRCh38 upstream-ORF compatibility subclass of :class:`ORFCatalog`.
+
+    Restricts records and biotype queries to ``"uORF"`` and ``"uoORF"`` for
+    callers migrating from the original Isovar upstream-only catalogue API.
+    """
+
     def __init__(self, records, metadata):
         records = tuple(records)
         if any(r.biotype not in ("uORF", "uoORF") for r in records):
