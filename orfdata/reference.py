@@ -237,7 +237,11 @@ class ReferenceContext:
                            ("annotation_version", self.annotation_version)))
         for attribute, expected in fields:
             actual = getattr(genome, attribute, None)
-            if actual is not None and (expected is None or str(actual) != str(expected)):
+            if actual is None:
+                continue
+            if attribute == "assembly_accession" and expected is None:
+                continue
+            if expected is None or str(actual) != str(expected):
                 raise ValueError(f"Genome {attribute} mismatch")
 
 

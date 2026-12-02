@@ -48,6 +48,7 @@ from .model import (
     TranscriptORF,
     layout_offset,
     normalize_contig,
+    same_annotation,
     same_assembly,
     transcript_id_forms,
     versioned_id,
@@ -1558,7 +1559,7 @@ def extra_orfs(genome, evidence=None, *, catalog=None, context=None, require_res
         source = transcript_by_id(source_id) if source_id in layouts else None
         pinned = record.reference_context
         # A record from another release of this assembly is placed by path and protein, even on its own transcript.
-        elsewhere = pinned is not None and pinned.key != reference.key and same_assembly(pinned, reference)
+        elsewhere = pinned is not None and not same_annotation(pinned, reference) and same_assembly(pinned, reference)
         if source is None:
             reason = "Transcript absent from this annotation"
         else:

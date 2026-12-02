@@ -154,6 +154,39 @@ def same_assembly(a, b):
     return None in (a.assembly_accession, b.assembly_accession) or a.assembly_accession == b.assembly_accession
 
 
+def same_annotation(a, b):
+    """Return whether two reference contexts share assembly and annotation release.
+
+    Checks :func:`same_assembly` plus ``annotation_name`` and
+    ``annotation_version``.  Optional pins (``assembly_accession``,
+    ``sequence_sha256``, ``source_sha256``) must match whenever both contexts
+    supply them, while an omitted ``assembly_accession`` on one side does not
+    conflict with an explicit accession on the same ``genome_build``.
+
+    Parameters
+    ----------
+    a : ReferenceContext
+        First reference context.
+    b : ReferenceContext
+        Second reference context.
+
+    Returns
+    -------
+    bool
+        ``True`` if both contexts refer to the same genome assembly and
+        annotation release.
+    """
+    if not same_assembly(a, b):
+        return False
+    if a.annotation_name != b.annotation_name or a.annotation_version != b.annotation_version:
+        return False
+    for field in ("sequence_sha256", "source_sha256"):
+        first, second = getattr(a, field), getattr(b, field)
+        if first is not None and second is not None and first != second:
+            return False
+    return True
+
+
 def match_transcript_id(identifier, transcript):
     """Classify how a source transcript identifier matches ``transcript``.
 
@@ -418,7 +451,7 @@ class TranscriptORF:
         if resolved_context.taxon_id != model.taxon_id:
             raise ValueError("ORF transcript taxon mismatch")
         pinned = model.reference_context
-        if pinned is not None and pinned.key != resolved_context.key and not (
+        if pinned is not None and not same_annotation(pinned, resolved_context) and not (
                 any_transcript and same_assembly(pinned, resolved_context)):
             # Placement by exact coding path and protein may cross annotation releases; binding may not.
             raise ValueError("ORF transcript reference context mismatch (annotation, strain or assembly)")
