@@ -281,3 +281,84 @@ def test_real_reference_slices_bind_to_pyensembl(tmp_path, species):
             replace(record, translation_table=4).bind(parent)
     finally:
         genome.close()
+
+
+def test_omitted_catalog_assembly_accession_binds_to_versioned_ensembl_genome(tmp_path):
+    """Regression test for #230: catalog records with assembly_accession=None
+    must bind cleanly to a PyEnsembl genome on the same assembly & release that
+    exposes an explicit assembly_accession (e.g. GCA_000001405.28), while
+    conflicting explicit accessions or annotation releases must still fail.
+    """
+    from orfdata import ORFCatalog, extra_orfs
+
+    pinned_without_acc = ReferenceContext(
+        9606, "homo_sapiens", "GRCh38", "ensembl", "107", assembly_accession=None,
+    )
+    genome_with_acc = ReferenceContext(
+        9606, "homo_sapiens", "GRCh38", "ensembl", "107", assembly_accession="GCA_000001405.28",
+    )
+    rec = ORFRecord.from_model(model(pinned_without_acc))
+    tx = transcript(genome_with_acc)
+    tx.genome.assembly_accession = "GCA_000001405.28"
+
+    # 1. Direct record.bind(tx) succeeds and preserves genome's resolved context
+    bound = rec.bind(tx)
+    assert bound.protein_sequence == "MK"
+    assert bound.context == genome_with_acc
+
+    # 2. validate_genome allows omitted assembly_accession on matching genome_build
+    pinned_without_acc.validate_genome(tx.genome)
+    bound_explicit = rec.bind(tx, context=pinned_without_acc)
+    assert bound_explicit.context == pinned_without_acc
+
+    # 3. ORFCatalog.for_transcript() binds cleanly
+    catalog = ORFCatalog([rec], dict(
+        taxon_id=9606, species="homo_sapiens", genome_build="GRCh38",
+        coordinates="1-based-inclusive", dataset_version="test:230",
+        sources=[{"id": "synthetic"}],
+    ))
+    found = catalog.for_transcript(tx)
+    assert len(found) == 1 and found[0].protein_sequence == "MK"
+
+    # 4. extra_orfs() on a real PyEnsembl Genome still enforces strict transcript
+    #    version on the same annotation release (must NOT silently treat omitted
+    #    assembly_accession as a cross-release placement).
+    gtf = tmp_path / "t1.gtf"
+    attrs = 'gene_id "G1"; gene_name "G1"; transcript_id "T1"; transcript_version "2"; gene_biotype "lncRNA"; transcript_biotype "lncRNA";'
+    gtf.write_text(
+        f'1\tfixture\tgene\t1\t9\t.\t+\t.\t{attrs}\n'
+        f'1\tfixture\ttranscript\t1\t9\t.\t+\t.\t{attrs}\n'
+        f'1\tfixture\texon\t1\t9\t.\t+\t.\t{attrs} exon_id "e1"; exon_number "1";\n'
+    )
+    fasta = tmp_path / "t1.fa"
+    fasta.write_text(">T1\nATGAAATAG\n")
+    real_genome = Genome("GRCh38", "ensembl", "107", gtf_path_or_url=str(gtf),
+                         transcript_fasta_paths_or_urls=[str(fasta)], cache_directory_path=str(tmp_path))
+    real_genome.species = find_species_by_name("homo_sapiens")
+    real_genome.assembly_accession = "GCA_000001405.28"
+    try:
+        real_genome.index()
+        rec_v1 = ORFRecord.from_model(replace(model(pinned_without_acc), transcript_id="T1.1"))
+        cat_v1 = ORFCatalog([rec_v1], catalog.metadata)
+        placed = extra_orfs(real_genome, catalog=cat_v1)
+        assert len(placed) == 1
+        assert not placed.orfs[0].on_source_transcript
+        assert placed.source_failures[0].reason == "ORF transcript version mismatch"
+        rec_v2 = ORFRecord.from_model(replace(model(pinned_without_acc), transcript_id="T1.2"))
+        placed_v2 = extra_orfs(real_genome, catalog=ORFCatalog([rec_v2], catalog.metadata))
+        assert len(placed_v2) == 1 and placed_v2.orfs[0].on_source_transcript and not placed_v2.source_failures
+    finally:
+        real_genome.close()
+
+    # 5. Conflicting explicit assembly_accession MUST still fail in both bind() and validate_genome()
+    pinned_other_acc = replace(pinned_without_acc, assembly_accession="GCA_000001405.29")
+    with pytest.raises(ValueError, match="reference context mismatch"):
+        ORFRecord.from_model(model(pinned_other_acc)).bind(tx)
+    with pytest.raises(ValueError, match="assembly_accession mismatch"):
+        pinned_other_acc.validate_genome(tx.genome)
+
+    # 6. Different annotation release MUST still fail strict bind()
+    tx_rel110 = transcript(replace(genome_with_acc, annotation_version="110"))
+    tx_rel110.genome.assembly_accession = "GCA_000001405.28"
+    with pytest.raises(ValueError, match="reference context mismatch"):
+        rec.bind(tx_rel110)

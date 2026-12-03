@@ -1,3 +1,21 @@
+# 0.63.4
+
+- Fix `ORFRecord.bind()`, `ORFCatalog.for_transcript()`, `extra_orfs()`, and
+  `ReferenceContext.validate_genome()` rejecting catalog records whose
+  `reference_context.assembly_accession` is `None` (such as
+  `ncorf-mammals-human`, `ncorf-mammals-mouse`, `openprot-mouse`, and
+  `riborf-*`) when bound to PyEnsembl genomes that expose an explicit
+  `assembly_accession` (e.g. `GCA_000001405.28`) on the exact same
+  `genome_build` and annotation release (#230):
+  - Add `orfdata.model.same_annotation()` alongside `same_assembly()` so
+    strict binding requires matching assembly and annotation release while
+    treating an omitted `assembly_accession` on one side as compatible with
+    an explicit accession on the same build (still rejecting conflicting
+    explicit accessions, differing annotation versions, or differing strains).
+  - Use `same_annotation()` in `TranscriptORF.__init__()` and
+    `orfdata.proteome.extra_orfs()` so same-release binding no longer falls
+    back to cross-release placement (`elsewhere=True`).
+
 # 0.63.3
 
 - Decompose core monoliths and CLI dispatch tables cleanly without circular
