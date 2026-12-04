@@ -106,6 +106,8 @@ class ChainFile:
                 t, q = int(fields[5]), int(fields[10])
                 continue
             size = int(fields[0])
+            if header is None:
+                raise ValueError(f"{self.liftover.chain} has alignment data before any chain header")
             source, contig, strand, length = header
             blocks.setdefault(source, set()).add((t, t + size, contig, strand, q, length))
             if len(fields) == 3:
@@ -200,7 +202,8 @@ def chain_routes(species, source_build):
     Each route has the fewest hops, for example GRCm39 to NCBIM37 through
     GRCm38; among equally short routes the first by chain name is used.
     """
-    routes, frontier = {source_build: ()}, [source_build]
+    routes: dict[str, tuple[PinnedChain, ...]] = {source_build: ()}
+    frontier = [source_build]
     pins = pinned_chains(species=species)
     while frontier:
         reached = []
@@ -361,8 +364,9 @@ def lift_catalog(catalog, chain):
         except ValueError as error:
             # The record itself is kept, so placements can report it under the rule that selects it.
             entry = dict(orf_id=record.orf_id, reason=str(error), record=record.to_dict())
-            if getattr(error, "contigs", ()):
-                entry["contigs"] = list(error.contigs)
+            contigs = getattr(error, "contigs", ())
+            if contigs:
+                entry["contigs"] = list(contigs)
             unmapped.append(entry)
     original = catalog.metadata
     metadata = dict(species=original["species"], taxon_id=original["taxon_id"],

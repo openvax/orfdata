@@ -174,6 +174,7 @@ class ORFRecord:
         if mapping is not None:
             if not isinstance(mapping, ReferenceMapping):
                 raise TypeError("ORF reference placements require a ReferenceMapping")
+            assert original is not None
             if original.reference_context is None or self.reference_context is None:
                 raise ValueError("ORF reference placements require both reference identities")
             source = ScopedTarget(original.reference_context, "orf", original.orf_id, original.source)
@@ -212,6 +213,8 @@ class ORFRecord:
     @property
     def model(self):
         """Source-defined ORF identity, independent of its supporting evidence."""
+        if self.taxon_id is None or self.species is None:
+            raise ValueError("An explicit species and positive NCBI taxon_id are required")
         return ORFModel(
             orf_id=self.orf_id,
             transcript_id=self.transcript_id,

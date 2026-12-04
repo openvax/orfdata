@@ -12,6 +12,7 @@ import json
 from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 import datacache
 
@@ -267,7 +268,7 @@ class ReleaseRegistry:
     CACHE_AREA = ""
     BUILD_AREA = ""
     OUTPUT_ASSET = ""
-    MANIFEST_TYPE = None
+    MANIFEST_TYPE: Any = None
     MANIFEST_ID_ATTR = ""
     METADATA_KEYS = ("distribution", "assets")
     DEFAULT_VERSION_ERROR = "A release default must be a pinned version"

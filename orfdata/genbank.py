@@ -50,7 +50,7 @@ class Join:
         object.__setattr__(self, "locations", tuple(locations))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class Order(Join):
     """Spans the file does not promise are joined; read in the given order."""
 
@@ -95,7 +95,7 @@ def parse_location(text):
             inner = text[len(name) + 1:-1]
             if kind is Complement:
                 return Complement(parse_location(inner))
-            return kind([parse_location(part) for part in _split_parts(inner)])
+            return kind(tuple(parse_location(part) for part in _split_parts(inner)))
     match = _RANGE.fullmatch(text)
     if match is None:
         raise ValueError(f"Unsupported GenBank location: {text!r}")

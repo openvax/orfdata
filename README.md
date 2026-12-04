@@ -114,7 +114,7 @@ species and sources.
 
 ```sh
 ./develop.sh # python -m pip install -e '.[dev,docs]'
-./lint.sh    # ruff
+./lint.sh    # ruff + ty
 ./test.sh    # pytest
 ./docs.sh    # mkdocs build --strict
 ```

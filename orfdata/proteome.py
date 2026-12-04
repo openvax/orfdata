@@ -16,7 +16,7 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 from urllib.parse import quote
 
 from . import _structure
@@ -78,11 +78,11 @@ class ExtraORFs:
 
     orfs: tuple
     excluded: tuple
-    catalog: object = field(repr=False)
+    catalog: Any = field(repr=False)
     reference: ReferenceContext
     evidence: Optional[EvidenceRule] = None
     source_failures: tuple = ()
-    genome: object = field(default=None, repr=False, compare=False)
+    genome: Any = field(default=None, repr=False, compare=False)
     unlifted: tuple = ()
     min_protein_length: Optional[int] = None
     length_filtered: int = 0
@@ -157,7 +157,7 @@ class ExtraORFs:
             raise ValueError(f"Expected genome build {self.reference.genome_build}, got {genome_build}")
         if type(start) is not int or type(end) is not int or start < 1 or end < start:
             raise ValueError("start and end must be positive integers with end >= start")
-        starts, widest, items = self._index.get(normalize_contig(contig, genome_build), ((), 0, ()))
+        starts, widest, items = self.__dict__["_index"].get(normalize_contig(contig, genome_build), ((), 0, ()))
         found = []
         for _, _, orf in items[bisect_left(starts, start - widest) : bisect_right(starts, end)]:
             context = orf.initiation_context if include_initiation_context else None
@@ -318,7 +318,7 @@ def _viral_inputs(selection, host_taxon_id, *, host_taxon_ids=None, host_source=
     resolved = []
     for item in selection:
         if isinstance(item, ProteinSet):
-            if supplied_hosts is None:
+            if supplied_hosts is None or host_source is None:
                 raise ValueError("A ProteinSet passed to with_viral requires sourced host taxa")
             resolved.append(_ViralInput(item, supplied_hosts, host_source))
         elif isinstance(item, ViralReference):
@@ -586,7 +586,8 @@ class Proteome:
         layers = self.layers
         if added:
             layer = dict(kind="external", role="external", source="producer",
-                         producers=sorted({entry.producer.tool for entry in added}), added=len(added),
+                         producers=sorted({entry.producer.tool for entry in added if entry.producer is not None}),
+                         added=len(added),
                          reference=None if self.reference is None else self.reference.key)
             layers += (layer,)
         return Proteome(self.reference, combined, layers,
@@ -799,7 +800,7 @@ class Proteome:
                     raise ValueError(f"isoforms='longest' requires a gene ID for {entry.accession}")
                 by_gene.setdefault(entry.gene_id, entry)
             entries = list(by_gene.values())
-        entries.sort(key=lambda e: e.source_transcript_id)
+        entries.sort(key=lambda e: e.source_transcript_id or "")
         layer = dict(kind="annotated", role="host", source=source, reference=reference.key,
                      isoforms=isoforms, available=available, added=len(entries))
         return cls(reference, entries, (layer,), genome=genome)
@@ -1352,29 +1353,29 @@ class Proteome:
 
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
-        entries = [e for e in self.proteins if e.kind == "extra_orf" and e.orf is not None]
+        orf_entries = [(e, e.orf) for e in self.proteins if e.kind == "extra_orf" and e.orf is not None]
         paths = {name: directory / f"{name}" for name in
                  ("annotation.gtf", "transcripts.fasta", "proteins.fasta")}
         (paths["annotation.gtf"]).write_text(
             f"#!genome-build {self.reference.genome_build if self.reference else 'unknown'}\n"
             f"#!annotation-source orfdata noncanonical ORFs\n"
-            + "".join(orf_gtf_lines(entry.orf.record for entry in entries)), encoding="utf-8")
+            + "".join(orf_gtf_lines(orf.record for _, orf in orf_entries)), encoding="utf-8")
         with paths["transcripts.fasta"].open("w") as transcripts, \
              paths["proteins.fasta"].open("w") as proteins:
-            for entry in entries:
-                description = (f"gene={entry.orf.record.gene_name or ''} "
+            for entry, orf in orf_entries:
+                description = (f"gene={orf.record.gene_name or ''} "
                                f"orf_biotype={entry.orf_type or ''} "
                                f"host_transcript={entry.source_transcript_id or ''}").rstrip()
-                write_fasta(transcripts, entry.accession, entry.orf.coding_sequence,
+                write_fasta(transcripts, entry.accession, orf.coding_sequence,
                             description=description)
                 write_fasta(proteins, f"{entry.accession}.p", entry.sequence,
                             description=description)
         return {"annotation_gtf": str(paths["annotation.gtf"]),
                 "transcript_fasta": str(paths["transcripts.fasta"]),
                 "protein_fasta": str(paths["proteins.fasta"]),
-                "transcript_count": len(entries),
-                "protein_count": len(entries),
-                "omitted_entries": len(self.proteins) - len(entries)}
+                "transcript_count": len(orf_entries),
+                "protein_count": len(orf_entries),
+                "omitted_entries": len(self.proteins) - len(orf_entries)}
 
 
 def _nc_orf_inputs(reference, sources, cache_root):
@@ -1426,6 +1427,8 @@ def _nc_orf_inputs(reference, sources, cache_root):
     for selected in ([named] if named is not None else []) + supplied:
         records = list(selected.records) + [r for r, _, _ in unlifted(selected.metadata)]
         complete_sources.update(m.source for r in records for m in (r.members or (r,)))
+
+    assert rule is not None
 
     def accepts(record):
         return (any(m.source in complete_sources for m in (record.members or (record,)))

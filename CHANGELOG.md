@@ -1,3 +1,20 @@
+# 0.63.5
+
+- Add `ty` static type checking (`ty>=1.1,<2`, `pandas-stubs>=3,<4`) to
+  `[project.optional-dependencies].dev`, `[tool.ty]` in `pyproject.toml`, and
+  `./lint.sh` (`ty check --error-on-warning`), resolving all static type
+  diagnostics across `orfdata` without suppression comments:
+  - Annotate `Occurrence.start`/`end` as `Optional[int]`, tighten `open_viral_references()`
+    and `download_viral_references()` return annotations to `DownloadedViralReferences`,
+    and narrow optional archive streams, records, and targets before attribute access.
+  - Replace heterogeneous dict-unpacking constructor calls with explicit keyword
+    arguments and typed containers across `dataset.py`, `evidence.py`, `genomes.py`,
+    `pairing.py`, `viral_installed.py`, and `sources/`.
+  - Use `self.__dict__` lookups for dynamically attached private fields on
+    `TranscriptORF` and `ExtraORFs`, and load the version-tagged `ahocorasick`
+    extension via `importlib.import_module()` so type checking stays clean across
+    Python 3.11–3.14.
+
 # 0.63.4
 
 - Fix `ORFRecord.bind()`, `ORFCatalog.for_transcript()`, `extra_orfs()`, and

@@ -5,6 +5,7 @@ acquisition occurs here. This module does not infer protein attribution or turn
 an absent reporter into a measured zero.
 """
 
+import importlib
 import math
 import re
 import struct
@@ -144,7 +145,8 @@ def peptide_candidates(peptides, search_reference, *, max_residues=250000, equat
             sequences.add(peptide)
     if not sequences:
         return
-    import ahocorasick
+    # pyahocorasick ships an unstubbed version-tagged C extension module.
+    ahocorasick = importlib.import_module("ahocorasick")
 
     normalized = {}
     for peptide in sorted(sequences):

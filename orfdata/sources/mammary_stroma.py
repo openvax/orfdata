@@ -12,6 +12,7 @@ import math
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter
+from typing import Any
 
 from ..dataset import QuantitativeDataset
 from ..measurements import Assay, Measurement, Sample, TargetMapping
@@ -72,7 +73,8 @@ def clinical_cases(path):
 
 
 def geo_samples(path):
-    samples, current = {}, None
+    samples: dict[str, dict[str, Any]] = {}
+    current: dict[str, Any] | None = None
     with gzip.open(path, "rt", encoding="utf-8") as handle:
         for line, text in enumerate(handle, 1):
             key, separator, value = text.rstrip("\r\n").partition(" = ")

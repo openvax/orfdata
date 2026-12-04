@@ -16,6 +16,7 @@ from collections.abc import Callable
 from contextlib import redirect_stdout
 from dataclasses import dataclass
 from importlib import import_module
+from typing import Any
 
 import argcomplete
 
@@ -254,6 +255,7 @@ def run(argv=None, prog=None, *, catalog_loader=None):
     command = COMMAND_TABLE.get(COMMAND_ALIASES.get(name, name))
     if command is None or command.function is None:
         command_guide(prog).error(f"Unknown command {name!r}")  # Exits with status 2.
+        raise SystemExit(2)
     return command.load()(arguments, prog=f"{prog} {name}")
 
 
@@ -335,7 +337,9 @@ def _rule(args, method, flag, *, default=None):
     if not ms and (args.require_unique or args.require_reviewed):
         raise UsageError("--require-unique and --require-reviewed need an MS requirement")
     try:  # Values the rules reject, such as an unknown MS kind, are command-line mistakes.
-        rules = [RiboSeq(args.min_ribo_seq_studies, resolved=args.require_resolved)] if ribo else []
+        rules: list[RiboSeq | MS] = (
+            [RiboSeq(args.min_ribo_seq_studies, resolved=args.require_resolved)] if ribo else []
+        )
         if ms:
             rules.append(MS(1 if args.min_ms_peptides is None else args.min_ms_peptides,
                             unique=args.require_unique, reviewed=args.require_reviewed,
@@ -467,9 +471,9 @@ def _load_and_query(args, options, catalog_loader):
 
 @dataclass(frozen=True)
 class _QueryContext:
-    args: object
+    args: Any
     parser: ArgumentParser
-    catalog: object
+    catalog: Any
     records: tuple
     position_start: int | None
     initiation_annotations: list | None
@@ -509,7 +513,7 @@ def _format_query_table(ctx: _QueryContext):
             ],
             limit=args.limit,
         )
-        if any(a is not None for a in ctx.initiation_annotations):
+        if ctx.initiation_annotations and any(a is not None for a in ctx.initiation_annotations):
             print("\nInitiation context (sequence assessment; translation change is not measured)")
             print_table(
                 ("ORF", "CONTEXT POSITION", "REFERENCE", "ALTERNATE"),

@@ -63,8 +63,27 @@ def pinned_genomes(*, species=None):
     """The pinned annotations, without downloading any."""
     from .reference import canonical_species
 
-    found = tuple(PinnedGenome(name, **dict(entry, contigs=tuple(entry.get("contigs", ()))))
-                  for name, entry in sorted(_pins().items()))
+    found = tuple(
+        PinnedGenome(
+            name=name,
+            species=entry["species"],
+            reference_name=entry["reference_name"],
+            annotation_name=entry["annotation_name"],
+            annotation_version=entry["annotation_version"],
+            title=entry["title"],
+            assets=entry["assets"],
+            provider=entry["provider"],
+            terms=entry["terms"],
+            terms_url=entry["terms_url"],
+            assembly_accession=entry.get("assembly_accession"),
+            names=entry.get("names", {}),
+            other_versions=entry.get("other_versions", {}),
+            contigs=tuple(entry.get("contigs", ())),
+            contigs_source=entry.get("contigs_source", {}),
+            mitochondria=entry.get("mitochondria", {}),
+        )
+        for name, entry in sorted(_pins().items())
+    )
     return found if species is None else tuple(g for g in found if g.species == canonical_species(species))
 
 

@@ -93,7 +93,7 @@ def iter_fasta_records(source, *, upper=False, gzipped=False, source_name=None, 
         return
 
     label = getattr(source, "name", "<stream>") if source_name is None else source_name
-    header, parts, start_line = None, [], None
+    header, parts, start_line = None, [], 0
     for number, line in enumerate(source, 1):
         text = line.rstrip("\r\n")
         if text.startswith(">"):

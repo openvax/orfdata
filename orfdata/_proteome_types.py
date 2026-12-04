@@ -62,8 +62,8 @@ class Occurrence:
     transcript_biotype: Optional[str]
     contig: str
     strand: str
-    start: int
-    end: int
+    start: Optional[int]
+    end: Optional[int]
     coding_blocks: tuple
     on_source_transcript: bool
 
@@ -509,7 +509,7 @@ class ProteinSequence:
         """The protein source, using names independent of annotation status."""
         if self.producer is not None:
             return self.producer.origin
-        if self.kind == "derived":
+        if self.kind == "derived" and self.derivation is not None:
             sources = set(self.derivation.parent_sources)
             return next(iter(sources)) if len(sources) == 1 else "mixed"
         return {"annotated": "reference_cds", "extra_orf": "nc_orf",
@@ -642,10 +642,24 @@ class ProteinSequence:
             if producer.get("reference") is not None:
                 producer["reference"] = ReferenceContext(**producer["reference"])
             record["producer"] = ProducerInfo(**producer)
-        blocks = _OCCURRENCE_FIELDS.index("coding_blocks")
-        record["occurrences"] = tuple(
-            Occurrence(*values[:blocks], tuple(map(tuple, values[blocks])), *values[blocks + 1 :])
-            for values in record.get("occurrences", ()))
+        occurrences = []
+        for values in record.get("occurrences", ()):
+            row = dict(zip(_OCCURRENCE_FIELDS, values, strict=True))
+            occurrences.append(
+                Occurrence(
+                    transcript_id=row["transcript_id"],
+                    gene_id=row["gene_id"],
+                    gene_name=row["gene_name"],
+                    transcript_biotype=row["transcript_biotype"],
+                    contig=row["contig"],
+                    strand=row["strand"],
+                    start=row["start"],
+                    end=row["end"],
+                    coding_blocks=tuple(map(tuple, row["coding_blocks"])),
+                    on_source_transcript=row["on_source_transcript"],
+                )
+            )
+        record["occurrences"] = tuple(occurrences)
         return cls(**record)
 
 

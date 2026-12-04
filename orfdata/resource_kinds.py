@@ -237,7 +237,10 @@ class ViralResourceKind:
         from .viral_registry import viral_collection
 
         cleaned = _reject_extra_options(self.kind, row.name, options, self._ALLOWED_OPTIONS)
-        collection = viral_collection(row.name, species=cleaned.get("species"))
+        species = cleaned.get("species")
+        if species is not None and not isinstance(species, (str, int)):
+            raise TypeError(f"Expected species str or int, got {type(species).__name__}")
+        collection = viral_collection(row.name, species=species)
         prefer_ref = cleaned.get("prefer_reference_molecule", True)
         fill_alt = cleaned.get("annotate_from_alternate", True)
         prefer_alt = cleaned.get("prefer_alternate_annotation", False)
@@ -410,8 +413,9 @@ class CatalogResourceKind:
         resource_name = bundled_catalogs()[item.species, item.genome_build]
         bundled_resource = files("orfdata").joinpath(f"data/{resource_name}/catalog.json.gz")
         try:
-            installed_size = bundled_resource.stat().st_size
-        except (AttributeError, OSError):
+            stat = getattr(bundled_resource, "stat", None)
+            installed_size = stat().st_size if stat is not None else len(bundled_resource.read_bytes())
+        except OSError:
             installed_size = len(bundled_resource.read_bytes())
         return DataStatus(
             kind=self.kind,

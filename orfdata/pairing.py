@@ -188,8 +188,9 @@ class MatchedMeasurements(Record):
             raise TypeError("A match requires an AssayPair and TargetRelation")
         if (pair.dataset_id, pair.dataset_version) != (relation.dataset_id, relation.dataset_version):
             raise ValueError("Pairing and target relation belong to different dataset releases")
+        right_reference = pair.right_reference or pair.reference
         if (pair.reference.key != relation.left.reference.key
-                or pair.right_reference.key != relation.right.reference.key):
+                or right_reference.key != relation.right.reference.key):
             raise ValueError("Pairing and target relation have different references")
         for side in ("left", "right"):
             values = tuple(getattr(self, side))
@@ -260,10 +261,12 @@ class MatchedMeasurements(Record):
                           pairing=self.pairing.to_dict(), target_relation=self.relation.to_dict(),
                           uncertainty="not_propagated", unresolved_reason=reason)
         if numerator.target.reference.key == denominator.target.reference.key:
-            inputs = dict(input_measurements=(numerator.measurement_id, denominator.measurement_id))
+            input_measurements = (numerator.measurement_id, denominator.measurement_id)
+            input_references = ()
         else:
-            inputs = dict(input_references=(MeasurementReference.from_measurement(numerator),
-                                            MeasurementReference.from_measurement(denominator)))
+            input_measurements = ()
+            input_references = (MeasurementReference.from_measurement(numerator),
+                                MeasurementReference.from_measurement(denominator))
         return Measurement(
             measurement_id=measurement_id, target=numerator.target,
             sample_id=numerator.sample_id, assay_id=numerator.assay_id, quantity=quantity,
@@ -271,7 +274,8 @@ class MatchedMeasurements(Record):
             unit=f"({numerator.unit})/({denominator.unit})",
             dataset_id=numerator.dataset_id, dataset_version=numerator.dataset_version,
             status="not_measured" if reason else "measured", origin="derived",
-            derivation=derivation, **inputs,
+            derivation=derivation, input_measurements=input_measurements,
+            input_references=input_references,
         )
 
 
