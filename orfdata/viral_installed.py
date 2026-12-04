@@ -75,14 +75,13 @@ def _tables(files):
     from . import viral_panel
 
     viral_panel._verify_checksums(files.path)
-    read = {"dtype": str, "sep": "\t", "keep_default_na": False}
-    genomes = pd.read_csv(files.genome_table, **read)
-    transcripts = pd.read_csv(files.transcript_table, **read)
+    genomes = pd.read_csv(files.genome_table, dtype=str, sep="\t", keep_default_na=False)
+    transcripts = pd.read_csv(files.transcript_table, dtype=str, sep="\t", keep_default_na=False)
     exons = read_exons(files.annotation_gtf)
     sequences = read_fasta(files.genome_fasta, upper=True)
     for row in genomes.itertuples():
         found = sequences.get(row.genome_id, "")
-        if (len(found) != int(row.length_nt)
+        if (len(found) != int(str(row.length_nt))
                 or hashlib.sha256(found.encode("ascii")).hexdigest() != row.genome_sha256):
             raise ValueError(f"Viral genome {row.genome_id} does not match its table: {files.path}")
     return genomes, transcripts, exons, sequences, read_fasta(files.protein_fasta, upper=True)

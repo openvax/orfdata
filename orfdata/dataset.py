@@ -9,6 +9,7 @@ from contextlib import closing
 from dataclasses import MISSING, fields
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from .measurements import (
     MEASUREMENT_STATUSES,
@@ -234,19 +235,20 @@ class QuantitativeDataset:
         os.close(descriptor)
         connection = None
         try:
-            connection = sqlite3.connect(path)
+            conn = sqlite3.connect(path)
+            connection = conn
             if max_bytes is not None:
-                connection.execute("PRAGMA page_size=4096")
-                connection.execute(f"PRAGMA max_page_count={max_bytes // 4096}")
-            connection.execute("PRAGMA foreign_keys=ON")
-            connection.executescript(_SCHEMA)
-            connection.execute("PRAGMA user_version=5")
-            connection.execute("INSERT INTO metadata VALUES ('manifest', ?)",
-                               (_json(manifest.to_dict()),))
+                conn.execute("PRAGMA page_size=4096")
+                conn.execute(f"PRAGMA max_page_count={max_bytes // 4096}")
+            conn.execute("PRAGMA foreign_keys=ON")
+            conn.executescript(_SCHEMA)
+            conn.execute("PRAGMA user_version=5")
+            conn.execute("INSERT INTO metadata VALUES ('manifest', ?)",
+                         (_json(manifest.to_dict()),))
             reference_ids = {}
             for reference in manifest.references:
-                cursor = connection.execute("INSERT INTO reference (key, record) VALUES (?, ?)",
-                                            (reference.key, _json(reference.to_dict())))
+                cursor = conn.execute("INSERT INTO reference (key, record) VALUES (?, ?)",
+                                      (reference.key, _json(reference.to_dict())))
                 reference_ids[reference.key] = cursor.lastrowid
 
             @lru_cache(maxsize=131072)
@@ -256,12 +258,12 @@ class QuantitativeDataset:
                     raise sqlite3.IntegrityError("Target reference absent from dataset")
                 reference_i = reference_ids[reference_key]
                 key = _target_key(target)
-                connection.execute("INSERT OR IGNORE INTO target "
-                                   "(reference_i, reference_key, key, kind, namespace, identifier) "
-                                   "VALUES (?, ?, ?, ?, ?, ?)",
-                                   (reference_i, reference_key, key, target.kind, target.namespace, target.identifier))
-                target_i = connection.execute("SELECT i FROM target WHERE reference_key=? AND key=?",
-                                              (reference_key, key)).fetchone()[0]
+                conn.execute("INSERT OR IGNORE INTO target "
+                             "(reference_i, reference_key, key, kind, namespace, identifier) "
+                             "VALUES (?, ?, ?, ?, ?, ?)",
+                             (reference_i, reference_key, key, target.kind, target.namespace, target.identifier))
+                target_i = conn.execute("SELECT i FROM target WHERE reference_key=? AND key=?",
+                                        (reference_key, key)).fetchone()[0]
                 return reference_i, target_i, key
             for sample in samples:
                 if not isinstance(sample, Sample):
@@ -702,9 +704,10 @@ class QuantitativeDataset:
         query += " ORDER BY m.reference_key, m.id"
         with closing(self._connect()) as connection:
             for row in connection.execute(query, parameters):
-                values = json.loads(row[0])
+                raw: dict[str, Any] = json.loads(row[0])
+                values: dict[str, Any] = dict(_V4_DEFAULTS) if self._storage_version >= 4 else {}
+                values.update(raw)
                 if self._storage_version >= 4:
-                    values = dict(_V4_DEFAULTS, **values)
                     values.update(measurement_id=row[5], sample_id=row[6], assay_id=row[7],
                                   quantity=row[8], status=row[9], dataset_id=self.manifest.dataset_id,
                                   dataset_version=self.manifest.version)

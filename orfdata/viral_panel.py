@@ -31,6 +31,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from os import PathLike
 from pathlib import Path
+from typing import Any
 
 from .cache import DOWNLOAD_TIMEOUT, file_sha256, get_data_dir, pinned_registry
 from .errors import NotInstalledError
@@ -1276,7 +1277,7 @@ def open_viral_references(
     cache_root: str | PathLike[str] | None = None,
     force: bool = False,
     timeout: float | None = DOWNLOAD_TIMEOUT,
-) -> ViralReferenceFiles:
+) -> DownloadedViralReferences:
     """Open, or explicitly download and open, a viral source-reference collection.
 
     ``download_if_missing=True`` calls :func:`download_viral_references` when
@@ -1343,7 +1344,7 @@ def download_viral_references(
     prefer_alternate_annotation: bool = False,
     source_paths: dict[str, str | PathLike[str]] | None = None,
     download_options: dict[str, object] | None = None,
-) -> ViralReferenceFiles:
+) -> DownloadedViralReferences:
     """Install a viral genome, transcript and protein collection for an analysis target.
 
     Downloads a pinned release artifact through DataCache's
@@ -1860,7 +1861,7 @@ def viral_annotation_survey(*, contexts=None, exclude_contexts=None, context_mat
         if row["genome_id"] in carried:
             transcripts[row["abbreviation"]].append(row)
 
-    surveyed = []
+    surveyed: list[dict[str, Any]] = []
     for genome in genomes:
         rows = transcripts.get(genome["abbreviation"], [])
         alternate = ledger_row(ledger, genome["abbreviation"])

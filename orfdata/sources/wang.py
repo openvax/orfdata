@@ -3,6 +3,7 @@
 import math
 import re
 import zipfile
+from typing import Any
 
 from ..gtf import read_gtf_rows
 from ..reference import ScopedTarget
@@ -199,7 +200,7 @@ def import_tissue(inputs, output, manifest):
                               provenance=provenance))
         for name in series:
             rna = name.startswith("rna_")
-            calibration = dict(absolute_standard_measurement=False)
+            calibration: dict[str, Any] = dict(absolute_standard_measurement=False)
             if name == "rna_transcripts":
                 calibration.update(copies_method="source RNA copies from FPKM and estimated cellular RNA",
                                    assumed_mrna_fraction_of_total_rna_mass=0.02,
@@ -321,10 +322,6 @@ def import_tissue(inputs, output, manifest):
                     if value == 0 and name != "rna_transcripts":
                         status = "below_detection" if rna else "not_measured"
                     sid = sample_ids[tissue]
-                    kwargs = {}
-                    if derivation is not None:
-                        kwargs.update(origin="derived", derivation=derivation,
-                                      input_measurements=(inputs_by_tissue[tissue],) if inputs_by_tissue else ())
                     provenance = dict(source_asset=asset, member=member, sheet=sheet, row=line,
                                       column=column, native_value=native,
                                       zero_semantics="source censored/unquantified value" if status != "measured" else "native quantitative estimate")
@@ -336,8 +333,14 @@ def import_tissue(inputs, output, manifest):
                                       "rna_abundance" if rna else "protein_abundance",
                                       value if status == "measured" else None, unit,
                                       manifest.dataset_id, manifest.version, status=status,
-                                      provenance=provenance,
-                                      **kwargs)
+                                      origin="derived" if derivation is not None else "observed",
+                                      derivation=derivation if derivation is not None else {},
+                                      input_measurements=(
+                                          (inputs_by_tissue[tissue],)
+                                          if derivation is not None and inputs_by_tissue
+                                          else ()
+                                      ),
+                                      provenance=provenance)
             expected = manifest.coverage["series"][name]
             if (count != expected["rows"] * len(metadata) or zeros != expected["zero_cells"]
                     or numeric_text != expected["numeric_text_cells"]):

@@ -48,15 +48,25 @@ def lineage_records(lineage, reference):
                             source_channel=channel, donor_id=None, sex=None, biological_strain=None,
                             individual_positive_dogs="not identifiable from a tissue pool"),
             provenance=provenance))
-        common = dict(sample_id=identifier, kind="digest_ms", reference=reference,
-                      channel=channel["channel"], plex=channel["plex"], bridge="131C",
-                      search_reference=reference.key,
-                      normalization=dict(method="native PD column; see each observation's unit and provenance",
-                                         transformed_by_importer=False, absolute_molecule_counts=False),
-                      calibration=dict(method="none to copies/cell"), provenance=provenance)
+        normalization = dict(
+            method="native PD column; see each observation's unit and provenance",
+            transformed_by_importer=False,
+            absolute_molecule_counts=False,
+        )
+        calibration = dict(method="none to copies/cell")
         summary = channel["summary_sample"]
         assays.append(Assay(
-            assay_id=native_assay_id(channel), **common,
+            assay_id=native_assay_id(channel),
+            sample_id=identifier,
+            kind="digest_ms",
+            reference=reference,
+            channel=channel["channel"],
+            plex=channel["plex"],
+            bridge="131C",
+            search_reference=reference.key,
+            normalization=normalization,
+            calibration=calibration,
+            provenance=provenance,
             attributes=dict(role=channel["role"], aggregation="source peptide-group channel across fractions",
                             file_set_number=channel["file_set_number"], source_sample_id=channel["sample_id"],
                             protein_summary_sample_id=channel["summary_sample_id"],
@@ -66,7 +76,17 @@ def lineage_records(lineage, reference):
             if run["file_set_id"] != channel["file_set_id"]:
                 continue
             assays.append(Assay(
-                assay_id=native_assay_id(channel, run), **common,
+                assay_id=native_assay_id(channel, run),
+                sample_id=identifier,
+                kind="digest_ms",
+                reference=reference,
+                channel=channel["channel"],
+                plex=channel["plex"],
+                bridge="131C",
+                search_reference=reference.key,
+                normalization=normalization,
+                calibration=calibration,
+                provenance=provenance,
                 run_id=f"{ACCESSION}:pd:run:{run['workflow_id']}:{run['file_id']}", fraction=str(run["fraction"]),
                 attributes=dict(role=channel["role"], workflow_id=run["workflow_id"], file_id=run["file_id"],
                                 study_file_id=run["study_file_id"], file_name=run["file_name"],

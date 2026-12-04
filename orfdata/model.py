@@ -3,7 +3,7 @@
 import hashlib
 import json
 from dataclasses import asdict, dataclass, replace
-from typing import Optional
+from typing import Any, Optional
 
 from .initiation_context import (
     annotate_initiation_context,
@@ -426,8 +426,8 @@ class TranscriptORF:
     several ORFs. No downloads occur.
     """
 
-    record: object
-    transcript: object
+    record: Any
+    transcript: Any
     start: int
     end: int
     coding_sequence: str
@@ -695,7 +695,7 @@ class TranscriptORF:
                 context = replace(context, genomic_positions=positions, start_offset=self.start,
                                   source_transcript_id=versioned_id(self.transcript))
             object.__setattr__(self, "_initiation", context)
-        return self._initiation
+        return self.__dict__["_initiation"]
 
     @property
     def segments(self):
@@ -712,7 +712,7 @@ class TranscriptORF:
     @property
     def source(self):
         """The ORF's source: catalogue, annotation release or the declared source."""
-        return self.model.source if self.record is not None else self._source
+        return self.model.source if self.record is not None else self.__dict__["_source"]
 
     @property
     def start_codon(self):
@@ -755,7 +755,7 @@ class TranscriptORF:
         Ensembl translates as ``X``; None when the frame is unknown.
         """
         if "_coding_origin" in self.__dict__:
-            return self._coding_origin
+            return self.__dict__["_coding_origin"]
         if self.start_complete or self.kind != "annotated":
             return self.__dict__.get("_phase", 0)
         if not self.stop_complete:
@@ -800,7 +800,7 @@ class TranscriptORF:
         if declared is not None:
             return declared
         if "_effective_table" in self.__dict__:
-            return self._effective_table
+            return self.__dict__["_effective_table"]
         return getattr(self.transcript, "translation_table", None)
 
     @property
@@ -840,13 +840,13 @@ class TranscriptORF:
         codon = None if index is None else origin + 3 * index
         complete = codon is not None and 0 <= codon and codon + 3 <= len(positions)
         stop = bool(complete and self.stop_complete and index == len(self.protein_sequence))
-        amino = "*" if stop else (self.protein_sequence[index] if complete and
+        amino = "*" if stop else (self.protein_sequence[index] if complete and index is not None and
                                   0 <= index < len(self.protein_sequence) else None)
-        covered = [p for p in self.evidence.peptides if amino is not None and any(
+        covered = [p for p in self.evidence.peptides if amino is not None and index is not None and any(
             a <= index + 1 <= b for a, b in p.protein_intervals)]
         return dict(orf_id=self.orf_id, genome_build=self.genome_build,
                     coding_nucleotide_offset=offset,
-                    amino_acid_position=None if amino is None else index + 1,
+                    amino_acid_position=None if amino is None or index is None else index + 1,
                     reference_amino_acid=amino,
                     role=("frame_unknown" if origin is None else "partial_codon" if not complete
                           else "stop_codon" if stop else "start_codon" if index == 0 and self.start_complete
@@ -901,7 +901,7 @@ class TranscriptORF:
         source's own category.
         """
         if "_relation" in self.__dict__:
-            return self._relation
+            return self.__dict__["_relation"]
         relation = None
         if not self.transcript.protein_id:
             relation = "no_cds"
@@ -936,7 +936,7 @@ class TranscriptORF:
 
     @property
     def protein_sequence(self):
-        return self._protein if self.record is None else self.model.protein_sequence
+        return self.__dict__["_protein"] if self.record is None else self.model.protein_sequence
 
     @property
     def genetic_code(self):
@@ -976,7 +976,7 @@ class TranscriptORF:
     @property
     def coding_blocks(self):
         """1-based inclusive genomic blocks of the coding path, in ascending order."""
-        return self._blocks
+        return self.__dict__["_blocks"]
 
     @property
     def on_source_transcript(self):
@@ -1010,11 +1010,11 @@ class TranscriptORF:
 
     @property
     def source_gene_id(self):
-        return self._source_gene[0] if self.record is None else self.model.gene_id
+        return self.__dict__["_source_gene"][0] if self.record is None else self.model.gene_id
 
     @property
     def source_gene_name(self):
-        return self._source_gene[1] if self.record is None else self.model.gene_name
+        return self.__dict__["_source_gene"][1] if self.record is None else self.model.gene_name
 
     def to_dict(self):
         """Export this placement, including the carrier RNA's contig and strand.
@@ -1145,8 +1145,9 @@ class TranscriptORF:
             if coding != restored.coding_sequence:
                 raise ValueError("Transcript ORF snapshot coding sequence differs from its RNA")
             offsets = [i for a, b in restored.segments for i in range(a, b)]
-            blocks = (layout_blocks(restored._layout, transcript.strand, offsets)
-                      if restored._layout[0] else ())
+            restored_layout = restored.__dict__["_layout"]
+            blocks = (layout_blocks(restored_layout, transcript.strand, offsets)
+                      if restored_layout[0] else ())
             if blocks != restored.coding_blocks:
                 raise ValueError("Transcript ORF snapshot coding path differs from its RNA")
             if restored.kind == "extra_orf":

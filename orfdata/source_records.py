@@ -89,5 +89,11 @@ def read_records(name, *, cache_root=None):
             f"orfdata data fetch {name} --kind records")
     path = registry.local_path(pin.name, "1", asset=pin.filename)
     with tarfile.open(path, "r:gz") as archive:
-        return {member.name.removeprefix("./"): archive.extractfile(member).read()
-                for member in archive if member.isfile()}
+        records = {}
+        for member in archive:
+            if not member.isfile():
+                continue
+            extracted = archive.extractfile(member)
+            if extracted is not None:
+                records[member.name.removeprefix("./")] = extracted.read()
+        return records

@@ -383,7 +383,7 @@ class Measurement(Record):
             raise ValueError("Scale must be linear or log")
         if self.scale == "log":
             require_finite_number(self.log_base, "log_base")
-            if self.log_base <= 0 or self.log_base == 1:
+            if self.log_base is None or self.log_base <= 0 or self.log_base == 1:
                 raise ValueError("Logarithm base must be positive and not one")
         elif self.log_base is not None:
             raise ValueError("Linear values cannot have a log base")

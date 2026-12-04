@@ -77,7 +77,14 @@ class EvidenceRule:
             return RiboSeq(**value)
         if kind == "ms":
             methods = value["methods"]
-            return MS(**dict(value, methods=None if methods is None else tuple(stored_method(m) for m in methods)))
+            return MS(
+                min_peptides=value.get("min_peptides", 1),
+                unique=value.get("unique", False),
+                reviewed=value.get("reviewed", False),
+                resolved=value.get("resolved", False),
+                methods=None if methods is None else tuple(stored_method(m) for m in methods),
+                mhc=value.get("mhc"),
+            )
         if kind in ("all", "any"):
             # Combined with & or |, so parts that 0.28.0's names make equal, such as hla and mhc, are one.
             rules = [EvidenceRule.from_dict(r) for r in value]

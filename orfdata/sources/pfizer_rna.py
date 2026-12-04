@@ -4,6 +4,7 @@ import csv
 import gzip
 import re
 from collections import Counter
+from typing import Any
 
 from ..dataset import QuantitativeDataset
 from ..measurements import Assay, Measurement, Sample
@@ -38,9 +39,9 @@ def build_rna(species, *, cache_root=None, source_paths=None, force=False, downl
 
 
 def _geo_samples(inputs, assets):
-    samples = {}
+    samples: dict[str, dict[str, Any]] = {}
     for asset in assets:
-        current = None
+        current: dict[str, Any] | None = None
         with gzip.open(inputs[asset], "rt", encoding="utf-8") as handle:
             for line, text in enumerate(handle, 1):
                 key, separator, value = text.rstrip("\r\n").partition(" = ")

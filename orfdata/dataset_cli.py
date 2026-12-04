@@ -293,6 +293,7 @@ def _handle_query(registry, args, parser):
         log_base=args.log_base,
     )
     if args.mapped:
+        assert target is not None
         measurements = dataset.mapped_measurements(
             target,
             mapping_statuses=args.mapping_status or ["unique"],

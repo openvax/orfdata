@@ -218,11 +218,14 @@ def prepare_sources(directory, *, all_orfs=True, timeout=120):
                 rdata = Path(scratch) / "filtered_peptides.Rdata"
                 with (
                     tarfile.open(directory / "filtered_peptides.tar.bz2", "r:bz2") as archive,
-                    archive.extractfile("filtered_peptides.Rdata") as source,
                     rdata.open("wb") as out,
                 ):
-                    while block := source.read(1024 * 1024):
-                        out.write(block)
+                    source = archive.extractfile("filtered_peptides.Rdata")
+                    if source is None:
+                        raise FileNotFoundError("filtered_peptides.Rdata missing from archive")
+                    with source:
+                        while block := source.read(1024 * 1024):
+                            out.write(block)
                 script = (
                     "e<-new.env();load(commandArgs(TRUE)[1],envir=e);"
                     'write.table(e$pep_nonc_long,commandArgs(TRUE)[2],sep="\\t",'
@@ -242,7 +245,10 @@ def prepare_sources(directory, *, all_orfs=True, timeout=120):
             with tarfile.open(directory / "peptide_sample_msrun_counts.tar.bz2", "r|bz2") as archive:
                 for member in archive:
                     if member.name.endswith("peptide_sample_msrun_counts.tsv"):
-                        for raw in archive.extractfile(member):
+                        extracted = archive.extractfile(member)
+                        if extracted is None:
+                            continue
+                        for raw in extracted:
                             peptide, sample, count, dataset, _tag, run = (
                                 raw.decode().rstrip("\n").split("\t")
                             )

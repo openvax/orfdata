@@ -39,7 +39,7 @@ canine-extraction = ["apsw>=3.54,<4"]
 # gb-io, and tools/verify_riborf_native.py independently audits native mouse
 # RibORF translations with Biopython. Neither is imported by orfdata itself.
 dev = [
-    "pytest", "ruff", "build", "twine", "gb-io>=0.4,<0.5", "apsw>=3.54,<4",
+    "pytest", "ruff", "ty>=1.1,<2", "pandas-stubs>=3,<4", "build", "twine", "gb-io>=0.4,<0.5", "apsw>=3.54,<4",
     "biopython>=1.88,<2",
 ]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10"]
@@ -63,6 +63,16 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 ignore = ["E501"]
+
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
+include = ["orfdata"]
+
+[tool.ty.rules]
+unused-ignore-comment = "error"
+unused-type-ignore-comment = "error"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

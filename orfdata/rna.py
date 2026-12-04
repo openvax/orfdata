@@ -9,7 +9,7 @@ import json
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib.resources import files
-from typing import Optional
+from typing import Any, Optional
 
 from .reference import ReferenceContext
 
@@ -144,7 +144,7 @@ class RNAFeature:
     feature_id: str
     kind: str
     so_term: Optional[str]
-    rna: object
+    rna: Any
     start: int
     end: int
     source: str
