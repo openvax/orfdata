@@ -94,11 +94,13 @@ def fetch(url, *, timeout, params=None, attempts=MAX_ATTEMPTS, description=None)
         Response body bytes.
     """
     import datacache
+    from datacache.provenance import redact_url
     from requests import HTTPError
 
     # Check before adding query parameters, which can contain an API key.
-    datacache.require_online(url)
-    label = description or url
+    public_url = redact_url(url)
+    datacache.require_online(public_url)
+    label = description or public_url
     if params:
         url = f"{url}?{urlencode(params)}"
     try:
@@ -107,13 +109,16 @@ def fetch(url, *, timeout, params=None, attempts=MAX_ATTEMPTS, description=None)
             max_retries=attempts - 1, retry_statuses=_RETRYABLE_STATUS, allow_empty=True,
         )
     except datacache.OfflineError:
-        raise
+        raise datacache.OfflineError(f"Offline mode prevents fetching {label}") from None
     except HTTPError as error:
         response = error.response
-        if response is not None and response.status_code not in _RETRYABLE_STATUS:
-            raise SourceUnavailable(
-                f"{label} was refused: HTTP {response.status_code} {response.reason}"
-            ) from error
-        raise RuntimeError(f"Could not read {label}") from error
+        # Requests includes the full URL in its errors. Only display the source
+        # label and numeric status, including when a traceback is formatted.
+        if response is not None:
+            status = response.status_code
+            if status not in _RETRYABLE_STATUS:
+                raise SourceUnavailable(f"{label} was refused: HTTP {status}") from None
+            raise RuntimeError(f"Could not read {label}: HTTP {status}") from None
+        raise RuntimeError(f"Could not read {label}: HTTP error") from None
     except OSError as error:
-        raise RuntimeError(f"Could not read {label}") from error
+        raise RuntimeError(f"Could not read {label}: {type(error).__name__}") from None

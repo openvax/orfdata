@@ -71,25 +71,26 @@ def test_parse_retry_after_handles_seconds_dates_and_invalid_values():
     assert parse_retry_after("not-a-date", now=now) is None
 
 
-def test_net_fetch_honours_retry_after_header(monkeypatch):
+@pytest.mark.parametrize("header, expected", [("4", 4.0), ("2.5", 2.5)])
+def test_net_fetch_honours_retry_after_header(monkeypatch, header, expected):
     sleeps = []
     calls = []
 
-    def get(url, *, headers, timeout, stream):
+    def get(self, url, *, headers, timeout, stream):
         assert url.endswith("?name=a+b")
         assert timeout == 5
         calls.append(headers["User-Agent"])
         response = requests.Response()
         response.status_code = 429 if len(calls) == 1 else 200
-        response.headers["Retry-After"] = "4"
+        response.headers["Retry-After"] = header
         response._content = b""
         response._content_consumed = True
         return response
 
-    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(requests.Session, "get", get)
     monkeypatch.setattr(time, "sleep", sleeps.append)
     assert fetch("https://example.invalid/item", timeout=5, params={"name": "a b"}) == b""
-    assert sleeps == [4.0]
+    assert sleeps == [expected]
     assert calls == [USER_AGENT, USER_AGENT]
 
 
