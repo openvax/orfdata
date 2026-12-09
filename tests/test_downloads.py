@@ -222,6 +222,7 @@ def test_collection_failures_are_reported_including_missing_required_dependencie
 @pytest.mark.parametrize("status, attempts", [(404, 1), (429, 3), (503, 3), (501, 3)])
 def test_source_refusals_and_exhausted_http_failures(monkeypatch, status, attempts):
     import time
+    import traceback
 
     import requests
 
@@ -229,7 +230,7 @@ def test_source_refusals_and_exhausted_http_failures(monkeypatch, status, attemp
 
     calls = []
 
-    def refuse(url, **kwargs):
+    def refuse(self, url, **kwargs):
         calls.append(url)
         response = requests.Response()
         response.status_code = status
@@ -238,17 +239,23 @@ def test_source_refusals_and_exhausted_http_failures(monkeypatch, status, attemp
         response._content_consumed = True
         return response
 
-    monkeypatch.setattr(requests, "get", refuse)
+    monkeypatch.setattr(requests.Session, "get", refuse)
     monkeypatch.setattr(time, "sleep", lambda seconds: None)
+    params = {"api_key": "private-marker"}
     expected = net.SourceUnavailable if status == 404 else RuntimeError
     with pytest.raises(expected, match="a record") as caught:
-        net.fetch("https://example.invalid/record", timeout=5, description="a record", attempts=3)
+        net.fetch("https://example.invalid/record", timeout=5, description="a record", attempts=3,
+                  params=params)
     assert type(caught.value) is expected
+    diagnostic = "".join(traceback.format_exception(caught.value))
+    assert "private-marker" not in diagnostic
+    assert f"HTTP {status}" in str(caught.value)
     assert len(calls) == attempts
 
 
 def test_a_transport_failure_is_retried(monkeypatch):
     import time
+    import traceback
 
     import requests
 
@@ -256,13 +263,16 @@ def test_a_transport_failure_is_retried(monkeypatch):
 
     calls = []
 
-    def reset(url, **kwargs):
+    def reset(self, url, **kwargs):
         calls.append(url)
-        raise requests.ConnectionError("connection reset by peer")
+        raise requests.ConnectionError(f"connection reset: {url}")
 
-    monkeypatch.setattr(requests, "get", reset)
+    monkeypatch.setattr(requests.Session, "get", reset)
     monkeypatch.setattr(time, "sleep", lambda seconds: None)
+    url = "https://example.invalid/record?key=private-marker"
     with pytest.raises(RuntimeError, match="Could not read a record") as caught:
-        net.fetch("https://example.invalid/record", timeout=5, description="a record")
+        net.fetch(url, timeout=5, description="a record")
     assert type(caught.value) is RuntimeError
+    assert "private-marker" not in "".join(traceback.format_exception(caught.value))
+    assert "ConnectionError" in str(caught.value)
     assert len(calls) == net.MAX_ATTEMPTS
