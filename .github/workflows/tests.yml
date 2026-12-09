@@ -12,10 +12,26 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install '.[dev]'
+      - name: Install pytest-cov for coverage reporting
+        if: matrix.python == '3.12'
+        run: python -m pip install pytest-cov
       - run: ./lint.sh
-      - run: ./test.sh
+      - name: Run tests
+        run: |
+          if [ "${{ matrix.python }}" = "3.12" ]; then
+            ./test.sh --cov=orfdata --cov-report=xml
+          else
+            ./test.sh
+          fi
         env:
           ORFDATA_CLI_AUDIT_DIR: ${{ runner.temp }}/orfdata-cli-audit
+      - name: Upload coverage to Coveralls
+        if: matrix.python == '3.12'
+        continue-on-error: true
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: coverage.xml
       - name: Save command help and output audit
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,4 +1,5 @@
 [![Tests](https://github.com/openvax/orfdata/actions/workflows/tests.yml/badge.svg)](https://github.com/openvax/orfdata/actions/workflows/tests.yml)
+[![Coverage Status](https://coveralls.io/repos/github/openvax/orfdata/badge.svg?branch=main&service=github)](https://coveralls.io/github/openvax/orfdata?branch=main)
 [![Documentation](https://github.com/openvax/orfdata/actions/workflows/docs.yml/badge.svg)](https://openvax.github.io/orfdata/)
 [![PyPI](https://img.shields.io/pypi/v/orfdata.svg)](https://pypi.org/project/orfdata/)
 
