@@ -170,6 +170,9 @@ def test_gtf_attribute_parser_round_trips_and_handles_quotes_and_strict_mode():
         ("exon_number", "2"),
         ("transcript_id", "T1"),
     )
+    assert parse_attribute_pairs("""note 'one; two'; tag ""; note three words;""") == (
+        ("note", "one; two"), ("tag", ""), ("note", "three words"),
+    )
     # Repeated tag allowed in strict mode, conflicting non-repeated key rejected:
     strict_ok = 'gene_id "G1"; tag "basic"; tag "CCDS";'
     assert parse_attributes(strict_ok, strict=True, repeated_keys=("tag",)) == {

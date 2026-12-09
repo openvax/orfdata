@@ -1,6 +1,6 @@
 # 0.63.7
 
-- Stream ordered GTF attributes with the shared GTFparse tokenizer.
+- Stream ordered GTF attributes with the shared GTFparse tokenizer. Single-quoted values and unquoted values containing spaces now follow the same grammar as GTFparse.
 
 # 0.63.6
 
