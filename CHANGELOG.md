@@ -1,3 +1,7 @@
+# 0.63.7
+
+- Stream ordered GTF attributes with the shared GTFparse tokenizer.
+
 # 0.63.6
 
 - Use DataCache for metadata HTTP requests with the ORFdata User-Agent, bounded retries and offline handling.

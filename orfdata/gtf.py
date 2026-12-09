@@ -21,9 +21,6 @@ GTF_SOURCE = "orfdata"
 _CODING = "protein_coding"
 
 
-_PAIR = re.compile(r'([^\s;"]+)\s+(?:"([^"]*)"|([^;\s"]+))')
-
-
 def _safe(value):
     """A value as one quoted GTF token.
 
@@ -57,10 +54,9 @@ def parse_attribute_pairs(column):
     tuple of (str, str)
         Attribute ``(key, value)`` pairs in the order they appear in ``column``.
     """
-    return tuple(
-        (match.group(1), match.group(2) if match.group(2) is not None else match.group(3))
-        for match in _PAIR.finditer(column)
-    )
+    from gtfparse import iter_attribute_pairs
+
+    return tuple(iter_attribute_pairs(column))
 
 
 def parse_attributes(column, *, strict=False, repeated_keys=()):
@@ -89,11 +85,13 @@ def parse_attributes(column, *, strict=False, repeated_keys=()):
         If ``strict=True`` and a non-repeated key appears with conflicting
         values.
     """
+    from gtfparse import iter_attribute_pairs
+
     if not strict:
-        return dict(parse_attribute_pairs(column))
+        return dict(iter_attribute_pairs(column))
     allowed = set(repeated_keys)
     parsed = {}
-    for key, value in parse_attribute_pairs(column):
+    for key, value in iter_attribute_pairs(column):
         if key not in allowed and key in parsed and parsed[key] != value:
             raise ValueError(f"Conflicting GTF attribute: {key}")
         parsed[key] = value
