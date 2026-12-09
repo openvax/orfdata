@@ -13,7 +13,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install '.[dev]'
         env:
-          PIP_CONSTRAINT: ${{ (github.head_ref || github.ref_name) == 'feat/shared-deps-dec09' && format('{0}/.github/review-constraints.txt', github.workspace) || '' }}
+          PIP_CONSTRAINT: ${{ (github.head_ref || github.ref_name) == 'feat/shared-gtf-attributes' && format('{0}/.github/review-constraints.txt', github.workspace) || '' }}
       - name: Install pytest-cov for coverage reporting
         if: matrix.python == '3.12'
         run: python -m pip install pytest-cov
