@@ -1,13 +1,9 @@
 """One retrying HTTP read, shared by the source-record downloads."""
 
 import math
-import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from http.client import HTTPException
-from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 # Defined in orfdata.cache with the rest of ORFdata's download settings; still importable from here.
 from .cache import DOWNLOAD_TIMEOUT  # noqa: F401
@@ -15,9 +11,8 @@ from .version import __version__
 
 USER_AGENT = f"orfdata/{__version__} (https://github.com/openvax/orfdata)"
 MAX_ATTEMPTS = 5
-# A request the server rejects will be rejected again; only a timeout or a rate
-# limit is worth repeating.
-_RETRYABLE_STATUS = (408, 429)
+# Record sources treat timeouts, rate limits, and server errors as transient.
+_RETRYABLE_STATUS = frozenset((408, 429, *range(500, 600)))
 
 
 class SourceUnavailable(RuntimeError):
@@ -76,12 +71,9 @@ def parse_retry_after(value, *, now=None):
 def fetch(url, *, timeout, params=None, attempts=MAX_ATTEMPTS, description=None):
     """Read one URL, retrying transport failures and rate limits with backoff.
 
-    A reset connection or a body that stops early is an ``OSError`` or an
-    ``HTTPException``, not only a ``URLError``, and every one of them is worth
-    retrying rather than losing the whole download. A response the server
-    refuses outright, such as a missing record, is not retried. Retryable HTTP
-    responses (408, 429, and 5xx) honour a ``Retry-After`` header when present,
-    falling back to exponential backoff.
+    DataCache applies its bounded HTTP retry and Retry-After policy. A
+    permanent client refusal raises SourceUnavailable. Transient HTTP and
+    transport failures raise RuntimeError when the transfer cannot complete.
 
     Parameters
     ----------
@@ -102,28 +94,26 @@ def fetch(url, *, timeout, params=None, attempts=MAX_ATTEMPTS, description=None)
         Response body bytes.
     """
     import datacache
+    from requests import HTTPError
 
-    datacache.require_online(description or url)
+    # Check before adding query parameters, which can contain an API key.
+    datacache.require_online(url)
+    label = description or url
     if params:
         url = f"{url}?{urlencode(params)}"
-    request = Request(url, headers={"User-Agent": USER_AGENT})
-    for attempt in range(1, attempts + 1):
-        try:
-            with urlopen(request, timeout=timeout) as response:
-                return response.read()
-        except HTTPError as error:
-            if error.code < 500 and error.code not in _RETRYABLE_STATUS:
-                raise SourceUnavailable(
-                    f"{description or url} was refused: HTTP {error.code} {error.reason}"
-                ) from error
-            if attempt == attempts:
-                raise RuntimeError(f"Could not read {description or url}") from error
-            retry_after = parse_retry_after(
-                error.headers.get("Retry-After") if error.headers else None
-            )
-            time.sleep(retry_after if retry_after is not None else 2 ** (attempt - 1))
-        except (OSError, HTTPException) as error:
-            if attempt == attempts:
-                raise RuntimeError(f"Could not read {description or url}") from error
-            time.sleep(2 ** (attempt - 1))
-    raise AssertionError("unreachable")
+    try:
+        return datacache.fetch_bytes(
+            url, headers={"User-Agent": USER_AGENT}, timeout=timeout,
+            max_retries=attempts - 1, retry_statuses=_RETRYABLE_STATUS, allow_empty=True,
+        )
+    except datacache.OfflineError:
+        raise
+    except HTTPError as error:
+        response = error.response
+        if response is not None and response.status_code not in _RETRYABLE_STATUS:
+            raise SourceUnavailable(
+                f"{label} was refused: HTTP {response.status_code} {response.reason}"
+            ) from error
+        raise RuntimeError(f"Could not read {label}") from error
+    except OSError as error:
+        raise RuntimeError(f"Could not read {label}") from error
