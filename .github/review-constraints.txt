@@ -1,2 +1,0 @@
-# Review build of openvax/datacache#174 (1.41.0).
-datacache @ https://github.com/openvax/datacache/archive/6dbed17fdee5ffee50f5f9e6c92e17dcb51ae219.tar.gz
