@@ -1,3 +1,7 @@
+# 0.63.7
+
+- Synchronize `AGENTS.md` and `CLAUDE.md` (`@AGENTS.md` pointer) with OpenVax ecosystem standards (Python 3.11+, NumPy 2+, Pandas 3+, `datacache`/`mhcgnomes` reuse, pre-LLM code/testing conventions, living Technical Report and preprint snapshot policy).
+
 # 0.63.6
 
 - Use DataCache for metadata HTTP requests with the ORFdata User-Agent, bounded retries and offline handling.
