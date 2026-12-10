@@ -3,11 +3,11 @@ unified status/action vocabulary (#164), and CLI/exit-status cleanups (#173)."""
 
 import hashlib
 import json
+import time
 from datetime import datetime, timezone
-from email.message import Message
-from urllib.error import HTTPError
 
 import pytest
+import requests
 
 from orfdata import (
     ACQUISITION_ACTIONS,
@@ -71,34 +71,26 @@ def test_parse_retry_after_handles_seconds_dates_and_invalid_values():
     assert parse_retry_after("not-a-date", now=now) is None
 
 
-def test_net_fetch_honours_retry_after_header(monkeypatch):
-    from orfdata import net
-
+@pytest.mark.parametrize("header, expected", [("4", 4.0), ("2.5", 2.5)])
+def test_net_fetch_honours_retry_after_header(monkeypatch, header, expected):
     sleeps = []
     calls = []
 
-    class _Response:
-        def __enter__(self):
-            return self
+    def get(self, url, *, headers, timeout, stream):
+        assert url.endswith("?name=a+b")
+        assert timeout == 5
+        calls.append(headers["User-Agent"])
+        response = requests.Response()
+        response.status_code = 429 if len(calls) == 1 else 200
+        response.headers["Retry-After"] = header
+        response._content = b""
+        response._content_consumed = True
+        return response
 
-        def __exit__(self, *args):
-            return False
-
-        def read(self):
-            return b"ok"
-
-    def fake_urlopen(request, timeout=None):
-        calls.append(request.headers.get("User-agent"))
-        if len(calls) == 1:
-            headers = Message()
-            headers["Retry-After"] = "4"
-            raise HTTPError(request.full_url, 429, "Too Many Requests", headers, None)
-        return _Response()
-
-    monkeypatch.setattr(net, "urlopen", fake_urlopen)
-    monkeypatch.setattr(net.time, "sleep", sleeps.append)
-    assert fetch("https://example.invalid/item", timeout=5) == b"ok"
-    assert sleeps == [4.0]
+    monkeypatch.setattr(requests.Session, "get", get)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+    assert fetch("https://example.invalid/item", timeout=5, params={"name": "a b"}) == b""
+    assert sleeps == [expected]
     assert calls == [USER_AGENT, USER_AGENT]
 
 

@@ -1,3 +1,7 @@
+# 0.63.6
+
+- Use DataCache for metadata HTTP requests with the ORFdata User-Agent, bounded retries and offline handling.
+
 # 0.63.5
 
 - Add `ty` static type checking (`ty>=1.1,<2`, `pandas-stubs>=3,<4`) to
