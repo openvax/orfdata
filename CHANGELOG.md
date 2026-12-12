@@ -1,3 +1,7 @@
+# 0.63.8
+
+- Preserve IDs starting with `#` and quoted multiline fields when reading reference tables (#238).
+
 # 0.63.7
 
 - Synchronize `AGENTS.md` and `CLAUDE.md` (`@AGENTS.md` pointer) with OpenVax ecosystem standards (Python 3.11+, NumPy 2+, Pandas 3+, `datacache`/`mhcgnomes` reuse, pre-LLM code/testing conventions, living Technical Report and preprint snapshot policy).

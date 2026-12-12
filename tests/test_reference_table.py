@@ -28,6 +28,14 @@ def test_a_table_round_trips_through_its_own_format():
     assert str(frame["index"].dtype) == "Int64"
 
 
+def test_hashes_after_the_header_are_data_even_in_multiline_cells():
+    rows = pd.DataFrame({"id": ["A", "#2", "B"], "note": ["x", "y", "first\n# second\nlast"]})
+    raw = write_table(rows, schema=SCHEMA, metadata={"panel": "TEST"})
+    frame = read_table(raw, schema=SCHEMA, columns=rows.columns)
+    assert frame.attrs["panel"] == "TEST"
+    pd.testing.assert_frame_equal(frame, rows)
+
+
 def test_a_table_that_is_not_what_it_claims_is_refused():
     with pytest.raises(ValueError, match="schema"):
         read_table(_content(schema="orfdata.something_else.v1"), schema=SCHEMA, columns=COLUMNS)

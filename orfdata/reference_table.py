@@ -85,18 +85,21 @@ def read_table(raw, *, schema, columns, numeric=(), name="reference table"):
     """
     text = raw.decode("utf-8")
     metadata = {}
-    for line in text.splitlines():
+    body = io.StringIO(text, newline="")
+    while True:
+        offset = body.tell()
+        line = body.readline()
         if not line.startswith("#"):
+            body.seek(offset)
             break
         key, _, value = line[1:].partition(":")
         metadata[key.strip()] = value.strip()
     if metadata.get(SCHEMA_KEY) != schema:
         raise ValueError(f"Unsupported {name} schema {metadata.get(SCHEMA_KEY)!r}; "
                          f"this ORFdata reads {schema!r}")
-    body = "\n".join(line for line in text.splitlines() if not line.startswith("#"))
     # Everything arrives as text, so a blank is a blank and nothing is guessed
     # at; the declared numeric columns are then converted deliberately.
-    frame = pd.read_csv(io.StringIO(body), sep="\t", dtype="str", keep_default_na=False)
+    frame = pd.read_csv(body, sep="\t", dtype="str", keep_default_na=False)
     if tuple(frame.columns) != tuple(columns):
         raise ValueError(f"Unsupported {name} columns: {list(frame.columns)}")
     for column in numeric:
