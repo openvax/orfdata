@@ -8,15 +8,10 @@ from . import data_resources
 from .cli_output import manifest_summary, print_fields, print_record_stream, print_result
 from .cli_parser import UsageError, parse_source_paths
 from .command_parsers import datasets_parser
-from .datasets import DATASET_ASSET, DatasetRegistry
+from .datasets import DATASET_ASSET, DatasetRegistry, SearchReferenceSelectionError
 from .downloads import normalize_status
 from .reference import ScopedTarget
 from .registry import load_registry
-
-
-def _download_options(args):
-    """What the download, download-reference and build commands pass on to DataCache."""
-    return dict(show_progress=not args.quiet, timeout=args.timeout)
 
 
 def _reference(references, key, option):
@@ -25,48 +20,6 @@ def _reference(references, key, option):
         raise UsageError(f"{option} {key!r} is not a reference of this dataset; choose from "
                          f"{', '.join(references)}")
     return references[key]
-
-
-def validate_search_reference_options(registry, name, version=None, *, reference=None, asset_id=None):
-    """Validate ``--reference`` and ``--asset`` individually and as a pair against a dataset's search references.
-
-    Raises :class:`~orfdata.cli_parser.UsageError` (CLI exit status 2) when
-    either value is unknown or when both are supplied and do not match the same
-    declared search reference.
-
-    Parameters
-    ----------
-    registry : DatasetRegistry
-        Dataset registry containing ``name``.
-    name : str
-        Dataset identifier.
-    version : str, optional
-        Dataset release version (defaults to the registered default).
-    reference : str, optional
-        Exact native reference context key supplied via ``--reference``.
-    asset_id : str, optional
-        Declared source asset ID supplied via ``--asset``.
-    """
-    specs = registry.search_references(name, version)
-    for option, value, choices in (("--reference", reference, [s.reference.key for s in specs]),
-                                   ("--asset", asset_id, [s.source.asset_id for s in specs])):
-        if value is not None and value not in choices:
-            raise UsageError(f"{option} {value!r} is not a search reference of this dataset; choose from "
-                             f"{', '.join(dict.fromkeys(choices)) or 'none'}")
-    if reference is not None and asset_id is not None:
-        if not any(s.reference.key == reference and s.source.asset_id == asset_id for s in specs):
-            pairs = ", ".join(f"{s.reference.key} ({s.source.asset_id})" for s in specs) or "none"
-            raise UsageError(
-                f"--reference {reference!r} and --asset {asset_id!r} do not match the same search reference "
-                f"of this dataset; available pairs: {pairs}"
-            )
-
-
-def _check_search_reference(registry, args):
-    """A usage error for an unknown or mismatched --reference / --asset pair."""
-    validate_search_reference_options(
-        registry, args.name, args.version, reference=args.reference, asset_id=args.asset,
-    )
 
 
 def _check_query(registry, args, parser):
@@ -97,7 +50,6 @@ def _check_query(registry, args, parser):
     return references
 
 
-_REFERENCE_COMMANDS = frozenset(("inspect-reference", "download-reference", "query-reference"))
 _PAIR_COLUMNS = (
     ("PAIR", "pairing.pair_id"),
     ("BASIS", "pairing.basis"),
@@ -150,12 +102,11 @@ def _handle_inspect_reference(registry, args):
 
 
 def _handle_download_reference(registry, args):
-    from .download_cli import _fetch_reference
+    from .download_cli import fetch_dataset_reference
 
     with redirect_stdout(sys.stderr):
-        fetched = _fetch_reference(args, registry=registry)
-    spec = registry._search_reference(args.name, args.version, args.reference, args.asset)
-    return {spec.source.asset_id: fetched["path"]}
+        asset_id, fetched = fetch_dataset_reference(args, registry=registry)
+    return {asset_id: fetched["path"]}
 
 
 def _handle_query_reference(registry, args):
@@ -362,13 +313,13 @@ def run(argv=None, prog=None):
     args = parser.parse_args(argv)
     try:
         registry = load_registry(DatasetRegistry, args.registry, cache_root=args.cache_root)
-        if args.command in _REFERENCE_COMMANDS:
-            _check_search_reference(registry, args)
         result_handler = _RESULT_HANDLERS.get(args.command)
         if result_handler is not None:
             _emit_result(args, result_handler(registry, args))
         else:
             stream_handler = _STREAM_HANDLERS.get(args.command, _handle_query)
             stream_handler(registry, args, parser)
+    except SearchReferenceSelectionError as exc:
+        parser.fail(UsageError(str(exc)))
     except (ValueError, OSError, ImportError, RuntimeError, sqlite3.Error) as exc:
         parser.fail(exc)

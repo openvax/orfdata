@@ -13,6 +13,7 @@ Another source, another panel or another species is a :class:`CheckedTSV`
 on a registry entry, not another loader.
 """
 
+import csv
 import hashlib
 import io
 from dataclasses import dataclass
@@ -97,16 +98,44 @@ def read_table(raw, *, schema, columns, numeric=(), name="reference table"):
     if metadata.get(SCHEMA_KEY) != schema:
         raise ValueError(f"Unsupported {name} schema {metadata.get(SCHEMA_KEY)!r}; "
                          f"this ORFdata reads {schema!r}")
-    # Everything arrives as text, so a blank is a blank and nothing is guessed
-    # at; the declared numeric columns are then converted deliberately.
-    frame = pd.read_csv(body, sep="\t", dtype="str", keep_default_na=False)
-    if tuple(frame.columns) != tuple(columns):
-        raise ValueError(f"Unsupported {name} columns: {list(frame.columns)}")
-    for column in numeric:
-        try:
-            frame[column] = pd.to_numeric(frame[column].replace("", None)).astype("Int64")
-        except (ValueError, TypeError) as error:
-            raise ValueError(f"Unreadable {name} column {column!r}: {error}") from error
+    # Parse logical TSV records with csv.reader before constructing the DataFrame
+    # so quoted tabs/newlines stay intact and over-wide or truncated rows fail
+    # loudly instead of letting pandas infer an implicit index (#241).
+    expected_columns = tuple(columns)
+    try:
+        reader = csv.reader(body, delimiter="\t")
+        header = next(reader, None)
+        if header is None or tuple(header) != expected_columns:
+            raise ValueError(f"Unsupported {name} columns: {header or []}")
+        expected_width = len(expected_columns)
+        rows = []
+        for row_number, values in enumerate(reader, start=2):
+            if len(values) != expected_width:
+                raise ValueError(
+                    f"Malformed {name} row {row_number}: expected {expected_width} "
+                    f"column(s), got {len(values)}"
+                )
+            rows.append(values)
+    except csv.Error as error:
+        raise ValueError(f"Unreadable {name} TSV: {error}") from error
+
+    numeric_set = set(numeric)
+    data = {}
+    for col_idx, column in enumerate(expected_columns):
+        col_values = [row[col_idx] for row in rows]
+        if column in numeric_set:
+            # Parse nullable integers directly in Python without a float64
+            # intermediate so values above 2**53 round-trip losslessly (#242).
+            parsed = []
+            try:
+                for cell in col_values:
+                    parsed.append(pd.NA if cell == "" else int(cell))
+                data[column] = pd.Series(parsed, dtype="Int64")
+            except (ValueError, TypeError, OverflowError) as error:
+                raise ValueError(f"Unreadable {name} column {column!r}: {error}") from error
+        else:
+            data[column] = pd.Series(col_values, dtype="str")
+    frame = pd.DataFrame(data, columns=list(expected_columns))
     frame.attrs.update(metadata)
     return frame
 

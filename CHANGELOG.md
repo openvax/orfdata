@@ -1,3 +1,9 @@
+# 0.63.9
+
+- Resolve dataset search references in one place (`DatasetRegistry.resolve_search_reference`), carry the selected asset ID through `fetch_dataset_reference`, translate selection errors to CLI `UsageError`, and remove unused `_download_options` (#240).
+- Parse reference TSVs with `csv.reader` to reject over-wide or truncated rows before DataFrame construction while preserving quoted tabs and multiline cells (#241).
+- Parse nullable `Int64` reference table columns directly via Python `int` without a lossy `float64` intermediate, preserving integers above `2**53` alongside missing cells (#242).
+
 # 0.63.8
 
 - Preserve IDs starting with `#` and quoted multiline fields when reading reference tables (#238).

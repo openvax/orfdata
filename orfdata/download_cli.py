@@ -312,28 +312,20 @@ def _fetch_chains(args):
     return dict(result, path=file_path)
 
 
-def _fetch_reference(args, *, registry=None):
-    """Compatibility helper shared by ``data reference`` and ``datasets download-reference``."""
-    from .dataset_cli import validate_search_reference_options
-    from .datasets import DatasetRegistry
+def fetch_dataset_reference(args, *, registry=None):
+    """Resolve and fetch one declared dataset search reference, returning ``(asset_id, result)``."""
+    from .datasets import DatasetRegistry, SearchReferenceSelectionError
 
     reg = DatasetRegistry(cache_root=args.cache_root) if registry is None else registry
     dataset_name = getattr(args, "dataset", None) or args.name
-    validate_search_reference_options(
-        reg, dataset_name, args.version, reference=args.reference, asset_id=args.asset,
-    )
-    specs = [
-        spec for spec in reg.search_references(dataset_name, args.version)
-        if (args.reference is None or spec.reference.key == args.reference)
-        and (args.asset is None or spec.source.asset_id == args.asset)
-    ]
-    if not specs:
-        raise ValueError("No declared native search reference matches this dataset/context/asset")
-    if len(specs) != 1:
-        raise ValueError("Select an exact reference context and source asset")
-    spec = specs[0]
+    try:
+        spec = reg.resolve_search_reference(
+            dataset_name, args.version, reference=args.reference, asset_id=args.asset,
+        )
+    except SearchReferenceSelectionError as error:
+        raise UsageError(str(error)) from error
     paths = parse_source_paths(args.source_path)
-    return data_resources.fetch_data(
+    fetched = data_resources.fetch_data(
         f"{dataset_name}:{spec.source.asset_id}",
         kind="reference",
         version=args.version,
@@ -345,6 +337,13 @@ def _fetch_reference(args, *, registry=None):
         resume=args.resume,
         options={"registry": reg} if registry is not None else None,
     )
+    return spec.source.asset_id, fetched
+
+
+def _fetch_reference(args, *, registry=None):
+    """Compatibility handler for ``orfdata data reference``."""
+    _, fetched = fetch_dataset_reference(args, registry=registry)
+    return fetched
 
 
 def _handle_dirs(args):
