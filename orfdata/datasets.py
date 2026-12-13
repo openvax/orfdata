@@ -18,6 +18,10 @@ DATASET_BUILD_INTEGRITY_ERROR = "Built source integrity pins disagree with the r
 DATASET_BUILD_TRANSFORM_ERROR = "Built transform/manifest disagrees with the registered release"
 
 
+class SearchReferenceSelectionError(ValueError):
+    """Raised when ``reference`` / ``asset_id`` selectors are unknown, mismatched, or ambiguous."""
+
+
 class DatasetRegistry(ReleaseRegistry):
     """Discover manifests offline; explicitly download before opening data.
 
@@ -89,25 +93,53 @@ class DatasetRegistry(ReleaseRegistry):
 
         return search_references(self.info(name, version))
 
-    def _search_reference(self, name, version, reference, asset_id):
+    def resolve_search_reference(self, name, version=None, *, reference=None, asset_id=None):
+        """Resolve one declared native search reference for ``name``.
+
+        Raises :class:`SearchReferenceSelectionError` when ``reference`` or
+        ``asset_id`` is unknown, mismatched, or ambiguous.
+        """
         key = getattr(reference, "key", reference)
-        choices = [
+        specs = self.search_references(name, version)
+        ref_choices = [s.reference.key for s in specs]
+        asset_choices = [s.source.asset_id for s in specs]
+        for option, value, choices in (
+            ("--reference", key, ref_choices),
+            ("--asset", asset_id, asset_choices),
+        ):
+            if value is not None and value not in choices:
+                raise SearchReferenceSelectionError(
+                    f"No declared native search reference: {option} {value!r} is not a search reference "
+                    f"of this dataset; choose from {', '.join(dict.fromkeys(choices)) or 'none'}"
+                )
+        if not specs:
+            raise SearchReferenceSelectionError(
+                "No declared native search reference matches this dataset/context/asset"
+            )
+        matches = [
             spec
-            for spec in self.search_references(name, version)
+            for spec in specs
             if (key is None or spec.reference.key == key)
             and (asset_id is None or spec.source.asset_id == asset_id)
         ]
-        if not choices:
-            raise ValueError("No declared native search reference matches this dataset/context/asset")
-        if len(choices) != 1:
-            raise ValueError("Select an exact reference context and source asset")
-        return choices[0]
+        if not matches:
+            pairs = ", ".join(f"{s.reference.key} ({s.source.asset_id})" for s in specs)
+            raise SearchReferenceSelectionError(
+                f"--reference {key!r} and --asset {asset_id!r} do not match the same search reference "
+                f"of this dataset; available pairs: {pairs}"
+            )
+        if len(matches) != 1:
+            pairs = ", ".join(f"{s.reference.key} ({s.source.asset_id})" for s in matches)
+            raise SearchReferenceSelectionError(
+                f"Select an exact reference context and source asset; matching references: {pairs}"
+            )
+        return matches[0]
 
     def inspect_reference(self, name, version=None, *, reference=None, asset_id=None, verify_files=True):
         """Inspect the separate reference cache offline; never repair or download."""
         from .search_reference import reference_registry
 
-        spec = self._search_reference(name, version, reference, asset_id)
+        spec = self.resolve_search_reference(name, version, reference=reference, asset_id=asset_id)
         return reference_registry(spec, self._cache_root).inspect(
             spec.dataset_id, spec.dataset_version, verify_files=verify_files
         )
@@ -126,7 +158,7 @@ class DatasetRegistry(ReleaseRegistry):
         """Explicitly acquire a complete pinned search FASTA without rebuilding abundance."""
         from .search_reference import reference_registry
 
-        spec = self._search_reference(name, version, reference, asset_id)
+        spec = self.resolve_search_reference(name, version, reference=reference, asset_id=asset_id)
         overrides = {spec.source.asset_id: source_path} if source_path is not None else None
         return reference_registry(spec, self._cache_root).download(
             spec.dataset_id, spec.dataset_version, force=force, source_paths=overrides, **options
@@ -136,7 +168,7 @@ class DatasetRegistry(ReleaseRegistry):
         """Open and validate an installed native search set, without network access."""
         from .search_reference import SearchReference, reference_registry
 
-        spec = self._search_reference(name, version, reference, asset_id)
+        spec = self.resolve_search_reference(name, version, reference=reference, asset_id=asset_id)
         asset, version = spec.source.asset_id, spec.dataset_version
         hint = (
             f"The {name} {version} search reference {asset} is not installed; download it with "
