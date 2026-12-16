@@ -68,9 +68,14 @@ GSE325522, GSE325523 and GSE325525 each carry the same decompressed count matrix
 ORFdata pins one input and records the equivalent mirrors instead of counting
 the data three times. The full matrix contains 2,183 nonhuman libraries. Although
 the metadata lists 44 human libraries, neither the native CSV nor the deposited
-human-ortholog RDS contains their counts. That [source gap](https://github.com/openvax/orfdata/issues/37)
-remains explicit. Rat, pig and macaque rows are present in the original matrix
-and remain candidates for separate releases through the same importer.
+human-ortholog RDS (`GSE325522_meta.mat.human.egid1.rds`, 14,775 × 2,183,
+matching the study's `filter(species != "human")` projection) contains human
+counts; re-verification of GEO FTP deposits and Crossref on 2026-12-16 confirmed
+no processed human table has been added. Query the structured six-species
+coverage manifest offline via `pfizer_atlas_coverage()` in
+`orfdata.sources.pfizer_rna`. Rat, pig and macaque rows are present in the
+original matrix and remain candidates for separate releases through the same
+importer.
 
 `registry.build(name, source_paths=...)` or `orfdata datasets build NAME` rebuilds
 from pinned counts, GEO metadata, factual Table S5 sample records and the

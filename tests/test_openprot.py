@@ -233,3 +233,155 @@ def test_a_build_only_default_leaves_published_releases_working(tmp_path):
     assert registry.inspect("openprot-mouse", "2.2-0").status == "missing"
     assert registry.inspect("openprot-mouse").status == "missing"  # The build-only default, not yet built.
     assert {s.version for s in catalog_status(registry=registry) if s.name == "openprot-mouse"} == {"2.2-0", "2.2-1"}
+
+
+def _species_fixture_registry(tmp_path, catalog_id, stem, coverage, *, processing_override=None):
+    paths = {kind: FIXTURES / f"{stem}.{kind}.zip" for kind in ("tsv", "bed", "fasta")}
+    packaged = CatalogRegistry().info(catalog_id)
+    sources = tuple(replace(s, url=f"https://example.invalid/{stem}.{s.asset_id}.zip",
+                            sha256=hashlib.sha256(paths[s.asset_id].read_bytes()).hexdigest(),
+                            size=paths[s.asset_id].stat().st_size) for s in packaged.sources)
+    processing = dict(packaged.processing, **(processing_override or {}))
+    manifest = replace(packaged, sources=sources, coverage=coverage, processing=processing)
+    release = dict(manifest=manifest.to_dict(), distribution=dict(access_terms="fixture", redistributable=False),
+                   assets={})
+    registry = CatalogRegistry({manifest.catalog_id: dict(default_version=manifest.version,
+                                                          versions={manifest.version: release},
+                                                          priority=CatalogRegistry().priority(manifest.catalog_id),
+                                                          optional=CatalogRegistry().optional(manifest.catalog_id))},
+                               cache_root=tmp_path / "cache")
+    return registry, {k: str(v) for k, v in paths.items()}
+
+
+def test_openprot_yeast_builds_and_binds_to_ensembl_106_s288c(tmp_path):
+    from pyensembl import Genome
+    from pyensembl.species import find_species_by_name
+
+    stem = "yeast_s288c-openprot-2_2-altprots+isoforms-min_2_pep-R64-1-1.106"
+    coverage = dict(records=3, distinct_protein_sequences=3, evidence_summaries=6, source_rows=6,
+                    resolved_rows=3, unresolved_rows=3, accessions=3, resolved_accessions=3)
+    registry, paths = _species_fixture_registry(tmp_path, "openprot-yeast", stem, coverage)
+    registry.build("openprot-yeast", source_paths=paths)
+    yeast_catalog = registry.open("openprot-yeast")
+    assert sorted(r.orf_id for r in yeast_catalog.records) == ["IP_003019", "IP_010839", "IP_015446"]
+    assert len(yeast_catalog.metadata["unresolved"]) == 3
+    ip = yeast_catalog.get("IP_003019")
+    assert ip.coding_blocks == ((816206, 816322),)
+    assert ip.reference_context.strain == "S288c" and ip.reference_context.strain_taxon_id == 559292
+
+    gtf, fasta = tmp_path / "y106.gtf", tmp_path / "y106.fa"
+    gtf.write_bytes(gzip.decompress((FIXTURES / "yeast-ensembl106.gtf.gz").read_bytes()))
+    fasta.write_bytes(gzip.decompress((FIXTURES / "yeast-ensembl106.cdna.fa.gz").read_bytes()))
+    genome = Genome("R64-1-1", "ensembl", "106", gtf_path_or_url=str(gtf),
+                    transcript_fasta_paths_or_urls=[str(fasta)], cache_directory_path=str(tmp_path / "pyensembl"))
+    genome.species = find_species_by_name("saccharomyces_cerevisiae")
+    genome.index()
+    try:
+        for record in yeast_catalog.records:
+            transcript = genome.transcript_by_id(record.transcript_id)
+            bound = record.bind(transcript, context=record.reference_context)
+            assert bound.protein_sequence == record.protein_sequence and bound.on_source_transcript
+    finally:
+        genome.close()
+
+
+def test_openprot_human_builds_with_mitochondrial_table_and_binds_ensembl_106(tmp_path):
+    from pyensembl import Genome
+    from pyensembl.species import find_species_by_name
+
+    stem = "human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106"
+    coverage = dict(records=5, distinct_protein_sequences=4, evidence_summaries=8, source_rows=14,
+                    resolved_rows=6, unresolved_rows=8, accessions=5, resolved_accessions=4)
+    registry, paths = _species_fixture_registry(tmp_path, "openprot-human", stem, coverage)
+    registry.build("openprot-human", source_paths=paths)
+    human_catalog = registry.open("openprot-human")
+    assert sorted(r.orf_id for r in human_catalog.records) == [
+        "IP_057533",
+        "IP_059854",
+        "IP_063140@ENST00000327582.5",
+        "IP_063140@ENST00000447263.1",
+        "IP_306399",
+    ]
+    assert len(human_catalog.metadata["unresolved"]) == 8
+    assert any(u["protein"] == "IP_306399" and u["transcript"] == "ND4" for u in human_catalog.metadata["unresolved"])
+    mt = human_catalog.get("IP_306399")
+    assert (mt.contig, mt.transcript_id, mt.translation_table) == ("MT", "ENST00000361381.2", 2)
+
+    # Without an explicit mitochondrial translation table, the Ensembl MT row must fail closed.
+    bad_registry, bad_paths = _species_fixture_registry(
+        tmp_path / "no-mt", "openprot-human", stem, coverage, processing_override={"translation_tables": {}},
+    )
+    with pytest.raises(ValueError, match="IP_306399.*is mitochondrial"):
+        bad_registry.build("openprot-human", source_paths=bad_paths)
+
+    gtf, fasta = tmp_path / "h106.gtf", tmp_path / "h106.fa"
+    gtf.write_bytes(gzip.decompress((FIXTURES / "human-ensembl106.gtf.gz").read_bytes()))
+    fasta.write_bytes(gzip.decompress((FIXTURES / "human-ensembl106.cdna.fa.gz").read_bytes()))
+    genome = Genome("GRCh38", "ensembl", "106", gtf_path_or_url=str(gtf),
+                    transcript_fasta_paths_or_urls=[str(fasta)], cache_directory_path=str(tmp_path / "pyensembl"))
+    genome.species = find_species_by_name("human")
+    genome.index()
+    try:
+        for record in human_catalog.records:
+            transcript = genome.transcript_by_id(record.transcript_id.split(".")[0])
+            bound = record.bind(transcript)
+            assert bound.protein_sequence == record.protein_sequence and bound.on_source_transcript
+        mt_bound = mt.bind(genome.transcript_by_id("ENST00000361381"))
+        assert (mt_bound.start_codon, mt_bound.stop_codon, mt_bound.translation_table) == ("ATA", "AGG", 2)
+    finally:
+        genome.close()
+
+
+def test_openprot_disambiguates_multiple_paths_on_same_transcript(tmp_path):
+    # Regression test for tandem-repeat proteins (e.g. human IP_2280416 on ENST00000184956.11)
+    # placed at two distinct genomic spans on the same transcript.
+    paths = {kind: FIXTURES / f"{STEM}.{kind}.zip" for kind in ("tsv", "bed", "fasta")}
+    with zipfile.ZipFile(paths["tsv"]) as z:
+        tsv_lines = z.read(f"{STEM}.tsv").decode().splitlines()
+    with zipfile.ZipFile(paths["bed"]) as z:
+        bed_lines = [line for line in z.read(f"{STEM}.bed").decode().splitlines() if line.strip()]
+    # Duplicate row 2 (single-exon or multi-exon II_085990) shifted +1000 bp on the same transcript.
+    row_cols = tsv_lines[1].split("\t")
+    bed_cols = bed_lines[0].split("\t")
+    row_cols[9] = str(int(row_cols[9]) + 1000)
+    row_cols[10] = str(int(row_cols[10]) + 1000)
+    bed_cols[1] = str(int(bed_cols[1]) + 1000)
+    bed_cols[2] = str(int(bed_cols[2]) + 1000)
+    bed_cols[6] = bed_cols[1]
+    bed_cols[7] = bed_cols[2]
+    dup_tsv = rewrite(tmp_path, "tsv", lambda text: text.rstrip("\n") + "\n" + "\t".join(row_cols) + "\n")
+    dup_bed = rewrite(tmp_path, "bed", lambda text: text.rstrip("\n") + "\n" + "\t".join(bed_cols) + "\n")
+    registry, sources = fixture_registry(
+        tmp_path, dict(paths, tsv=dup_tsv, bed=dup_bed),
+        records=9, source_rows=17, resolved_rows=11,
+    )
+    registry.build("openprot-mouse", source_paths=sources)
+    built = registry.open("openprot-mouse")
+    repeat_ids = sorted(r.orf_id for r in built.records if r.orf_id.startswith("II_085990@"))
+    assert repeat_ids == [
+        "II_085990@ENSMUST00000109601.8:20151630-20174845",
+        "II_085990@ENSMUST00000109601.8:20152630-20175845",
+    ]
+    with pytest.raises(ValueError, match="II_085990 names several ORFs"):
+        built.get("II_085990")
+
+
+def test_openprot_species_coverage_and_packaged_human_yeast_releases():
+    from orfdata.sources.openprot import openprot_species_coverage
+
+    coverage = openprot_species_coverage()
+    assert coverage["release"] == "2.2" and coverage["redistributable"] is False
+    species = coverage["species"]
+    assert species["homo_sapiens"]["status"] == "available_build_only"
+    assert species["mus_musculus"]["status"] == "available_build_only"
+    assert species["saccharomyces_cerevisiae"]["status"] == "available_build_only"
+    assert species["canis_lupus_familiaris"]["status"] == "unavailable_in_source"
+    assert species["felis_catus"]["status"] == "unavailable_in_source"
+    registry = CatalogRegistry()
+    assert registry.optional("openprot-human") is True
+    assert registry.optional("openprot-yeast") is False
+    assert registry.info("openprot-human").coverage["records"] == 113055
+    assert registry.info("openprot-yeast").coverage["records"] == 3
+    for name in ("openprot-human", "openprot-yeast"):
+        with pytest.raises(ValueError, match="no published artifact; build it"):
+            registry.download(name)

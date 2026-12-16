@@ -35,7 +35,17 @@ with its original FPKM input and calibration assumption.
 
 The QconCAT FASTA contains 93 synthetic calibration standards, not native yeast
 proteins. Four reported peptides do not match their assigned standard; their
-measurements retain an explicit validation flag. See [source reconciliation #34](https://github.com/openvax/orfdata/issues/34).
+measurements retain an explicit validation flag. Auditing the deposited
+`qconcat.fasta` and PRIDE `PXD002694` exports (`copy_source_reconciliation()` in
+`orfdata.sources.copy`; no published erratum on Crossref as of December 2026)
+accounts for all five workbook anomalies without altering author values:
+
+- Row 813 (`CopyCat022`, `YDR179C`/`CSN9`): `EECQIEDDGIIESHLIQLQNIFK` aligns to `CopyCat022` pos 19 (`EECQIEDDGIIEHLIQLQNIFK`, 1-aa `S` deletion in the FASTA).
+- Row 842 (`CopyCat022`, `YLR293C_YOR185C`/`GSP1_GSP2`): `FDVWDTAGQEK` aligns to `CopyCat022` pos 513 (`FDVWDTAGQEG`, C-terminal `K` replaced by the glu-fibrinopeptide tag junction `G`).
+- Row 1397 (`CopyCat037`, `YNL079C`/`TPM1`): `NQQLEEDLEESDTK` aligns to `CopyCat037` pos 332 (`NQQLEEDLEESDTL`, C-terminal `K`→`L` mismatch).
+- Row 2411 (`CopyCat068`, `YBR216C`/`YBP1`): `YLGAAVSTIEK` aligns to `CopyCat068` pos 65 (`YLGAVSTIEK`, 1-aa `A` deletion in the FASTA).
+- `LabelFree` duplicate `YNL239W`: both `Progenesis_Rep1_Proteins_Top3.csv` (`1::LAP3_Q01532`) and `maxquant_proteinGroups.txt` in `PXD002694` contain a single `LAP3` protein group, so the workbook label collision cannot be reassigned without author correction and both native rows remain distinct.
+
 Raw transitions and light/heavy ratios are not supplied in the processed
 workbook. SRM raw data are identified by PASS00717; PXD002694 is the label-free
 deposit. RNA is from GSE73898. Cufflinks LOWDATA rows retain their original

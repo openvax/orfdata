@@ -24,6 +24,96 @@ RNA_COLUMNS = ("tracking_id", "class_code", "nearest_ref_id", "gene_id", "gene_s
 RETARGETED = "Not Used. Protein re-targetted by another QconCAT"
 
 
+def copy_source_reconciliation():
+    """Return the primary-source audit for unresolved CoPY workbook anomalies.
+
+    Documents the four ``PeptideQuant`` rows whose reported peptide sequence is
+    not an exact substring of the pinned ``qconcat.fasta`` synthetic standard
+    and the duplicate ``YNL239W`` label in the ``LabelFree`` worksheet. Native
+    author measurements are preserved unchanged without reassigning standards
+    or merging rows.
+
+    Returns
+    -------
+    dict
+        Audited provenance, per-row sequence comparisons, Crossref erratum
+        status, and PRIDE ``PXD002694`` export verification.
+    """
+    return {
+        "dataset_id": "copy-yeast-abundance",
+        "citation": "https://doi.org/10.1074/mcp.M115.054288",
+        "audit_date": "2026-12-16",
+        "crossref_erratum_or_corrigendum": None,
+        "workbook_sha256": "22fa0a6143fb2f0d1fc350d63988b47cc5b62608839a5af3408201589b9329f8",
+        "qconcat_fasta_sha256": "347300954d2ef7562f4999609f64e901d52b67a4bc09329b67db0b6b4248c522",
+        "peptide_standard_mismatches": (
+            {
+                "workbook_row": 813,
+                "standard_id": "CopyCat022",
+                "protein": "YDR179C",
+                "protein_name": "CSN9",
+                "reported_peptide": "EECQIEDDGIIESHLIQLQNIFK",
+                "nearest_standard_segment": "EECQIEDDGIIEHLIQLQNIFK",
+                "standard_position_1based": 19,
+                "discrepancy": "1-aa deletion of S in deposited qconcat.fasta (IIESH vs IIEH)",
+                "status": "unresolved_upstream_preserved",
+            },
+            {
+                "workbook_row": 842,
+                "standard_id": "CopyCat022",
+                "protein": "YLR293C_YOR185C",
+                "protein_name": "GSP1_GSP2",
+                "reported_peptide": "FDVWDTAGQEK",
+                "nearest_standard_segment": "FDVWDTAGQEG",
+                "standard_position_1based": 513,
+                "discrepancy": "C-terminal K replaced by glu-fibrinopeptide tag junction G in deposited qconcat.fasta",
+                "status": "unresolved_upstream_preserved",
+            },
+            {
+                "workbook_row": 1397,
+                "standard_id": "CopyCat037",
+                "protein": "YNL079C",
+                "protein_name": "TPM1",
+                "reported_peptide": "NQQLEEDLEESDTK",
+                "nearest_standard_segment": "NQQLEEDLEESDTL",
+                "standard_position_1based": 332,
+                "discrepancy": "C-terminal K->L mismatch before KLWEPLLDVLVQTK in deposited qconcat.fasta",
+                "status": "unresolved_upstream_preserved",
+            },
+            {
+                "workbook_row": 2411,
+                "standard_id": "CopyCat068",
+                "protein": "YBR216C",
+                "protein_name": "YBP1",
+                "reported_peptide": "YLGAAVSTIEK",
+                "nearest_standard_segment": "YLGAVSTIEK",
+                "standard_position_1based": 65,
+                "discrepancy": "1-aa deletion of A in deposited qconcat.fasta (YLGAAV vs YLGAV)",
+                "status": "unresolved_upstream_preserved",
+            },
+        ),
+        "label_free_duplicate_labels": {
+            "YNL239W": {
+                "workbook_rows": 2,
+                "distinct_values_preserved": True,
+                "pride_accession": "PXD002694",
+                "pride_audit": (
+                    "Both Progenesis_Rep1_Proteins_Top3.csv (1::LAP3_Q01532) and "
+                    "maxquant_proteinGroups.txt (>sp|LAP3_Q01532|...) in PXD002694 contain "
+                    "a single LAP3/YNL239W protein group; the duplicate LabelFree label in the "
+                    "supplemental workbook cannot be unambiguously reassigned without author "
+                    "correction and both native rows remain distinct."
+                ),
+                "status": "unresolved_upstream_preserved",
+            }
+        },
+        "synthetic_standard_scope": (
+            "QconCAT matches validate calibration-standard containment only and are never "
+            "promoted to native yeast protein uniqueness or ncORF translation evidence."
+        ),
+    }
+
+
 def _numeric(value):
     if isinstance(value, bool):
         raise ValueError("CoPY abundance must be a number, not a boolean")

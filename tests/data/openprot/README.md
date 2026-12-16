@@ -29,3 +29,16 @@ FASTAs; the TEC transcript has none in either. Sources:
 
 OpenProt: Leblanc S, et al. Nucleic Acids Res. 2024;52(D1):D522–D528,
 doi:10.1093/nar/gkad1050. OpenProt states no licence for its downloads.
+
+## Yeast and human fixtures
+
+- `yeast_s288c-openprot-2_2-altprots+isoforms-min_2_pep-R64-1-1.106.{tsv,bed,fasta}.zip`
+  contain all six rows (three Ensembl `_mRNA` and three RefSeq assignments) from OpenProt 2.2 S288c,
+  paired with `yeast-ensembl106.gtf.gz` and `yeast-ensembl106.cdna.fa.gz` for `YDR176W`, `YLR328W`,
+  and `YPL116W` from Ensembl 106 `R64-1-1`.
+- `human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.{tsv,bed,fasta}.zip`
+  contain 14 rows covering five accessions: mitochondrial `IP_306399` (`ENST00000361381.2` / `MT-ND4`
+  with NCBI table 2 plus non-Ensembl `ND4`), plus-strand spliced `IP_059854` (`MRTO4`), minus-strand
+  spliced `IP_057533` (`SSU72`), two-locus `IP_063140` (`OXCT2` and `OXCT2P1`), and RefSeq-only
+  `IP_057794` (`MORN1`), paired with `human-ensembl106.gtf.gz` and `human-ensembl106.cdna.fa.gz` from
+  Ensembl 106 `GRCh38`.

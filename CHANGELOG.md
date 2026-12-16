@@ -1,3 +1,14 @@
+# 0.64.0
+
+- Add build-only OpenProt 2.2 catalogues for human (`openprot-human`, optional, GRCh38 Ensembl 106, 113,055 records including mitochondrial `IP_306399` on `ENST00000361381.2` under NCBI table 2) and budding yeast (`openprot-yeast`, S288c R64-1-1 Ensembl 106, 3 records), plus `openprot_species_coverage()` explicitly recording present and absent species (#18).
+- Support `transcript_suffix` and `bed_chr_prefix` in `orfdata.sources.openprot`, classify non-Ensembl mitochondrial rows as unresolved before checking declared translation tables, and disambiguate tandem-repeat multi-locus OpenProt accessions sharing a transcript with deterministic genomic coordinate suffixes (#18).
+- Add `pfizer_atlas_coverage()` in `orfdata.sources.pfizer_rna` documenting the six-species Oziolor et al. coverage manifest, three identical GEO count mirrors, RDS ortholog-matrix audit, missing 44 human native libraries (re-verified Dec 2026), and unresolved RNA/protein specimen pairing (#7, #37).
+- Add `copy_source_reconciliation()` in `orfdata.sources.copy` recording the primary-source audit of the four CoPY QconCAT standard-sequence mismatches and duplicate `YNL239W` `LabelFree` label against `qconcat.fasta`, PRIDE `PXD002694`, and Crossref (#13, #34).
+
+# 0.63.10
+
+- Support `datacache` 2.x (`datacache>=1.41.0,<3`) and update tab-completion lazy-import assertions (#244).
+
 # 0.63.9
 
 - Resolve dataset search references in one place (`DatasetRegistry.resolve_search_reference`), carry the selected asset ID through `fetch_dataset_reference`, translate selection errors to CLI `UsageError`, and remove unused `_download_options` (#240).

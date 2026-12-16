@@ -55,12 +55,14 @@ Calibration and uncertainty remain attached to observations:
 The separate existence-evidence catalogue contains 7,264 human noncanonical
 ORFs, including 2,186 with reported MS support. Mouse has 60,707 ORFs: Ribo-seq ORFs
 from Chang et al. and Yang et al., and 2,976 OpenProt 2.2 ORFs with at least
-two unique MS peptides, built from their sources' files. Yang et al.'s Ribo-seq ORFs
-cover zebrafish (15,491), C. elegans (4,035) and yeast (1,369), and with Chang et al.'s
-are optional human catalogues; dog has no experimental ncORF catalogue, because no
-dog Ribo-seq or ncORF MS search is public ([details](catalogs.md#dog)). Its
-ribosome evidence and pooled PSM counts are not sample-level ribosome
-occupancy or protein abundance.
+two unique MS peptides, built from their sources' files. OpenProt 2.2 build-only
+catalogues also cover S288c yeast (3 Ensembl ORFs, default alongside Yang et al.'s
+1,369 RibORF ORFs) and human (113,055 Ensembl ORFs, optional). Yang et al.'s
+Ribo-seq ORFs also cover zebrafish (15,491) and C. elegans (4,035), and with
+Chang et al.'s are optional human catalogues; dog has no experimental ncORF
+catalogue, because no dog Ribo-seq or ncORF MS search is public
+([details](catalogs.md#dog)). Its ribosome evidence and pooled PSM counts are
+not sample-level ribosome occupancy or protein abundance.
 
 The separate Ingolia yeast release contains four Ribo-seq libraries across
 13,748 source regions, alongside four RNA libraries. Exact region coordinates

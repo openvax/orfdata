@@ -39,6 +39,105 @@ TE_DEFINITION = "Count of studies reporting one or more significant translation 
 STRANDS = {"1": "+", "-1": "-"}
 
 
+def openprot_species_coverage():
+    """Return the verified OpenProt 2.2 species, assembly, and catalogue coverage manifest.
+
+    Returns
+    -------
+    dict
+        Release provenance and per-species availability across the initial
+        ORFdata target organisms, explicitly distinguishing build-only
+        imported species from species absent from OpenProt 2.2 (such as dog
+        and cat).
+    """
+    return {
+        "source": "OpenProt",
+        "release": "2.2",
+        "api_version": "2.0",
+        "redistributable": False,
+        "access_terms": (
+            "OpenProt states no licence for its downloads; orfdata never redistributes "
+            "OpenProt files and builds catalogues locally from pinned OpenProt URLs."
+        ),
+        "citation": "Leblanc S, et al. Nucleic Acids Res. 2024;52(D1):D522-D528. doi:10.1093/nar/gkad1050",
+        "species": {
+            "homo_sapiens": {
+                "taxon_id": 9606,
+                "status": "available_build_only",
+                "catalog_id": "openprot-human",
+                "catalog_version": "2.2-1",
+                "optional": True,
+                "genome_build": "GRCh38",
+                "annotation": "ensembl 106",
+                "strain": None,
+                "source_rows": 557913,
+                "resolved_rows": 237670,
+                "unresolved_rows": 320243,
+                "records": 113055,
+                "mitochondrial_translation_tables": {"ENST00000361381.2": 2},
+                "notes": "AltProts and novel isoforms with >=2 unique MS peptides; RefSeq rows kept unresolved.",
+            },
+            "mus_musculus": {
+                "taxon_id": 10090,
+                "status": "available_build_only",
+                "catalog_id": "openprot-mouse",
+                "catalog_version": "2.2-1",
+                "optional": False,
+                "genome_build": "GRCm39",
+                "annotation": "ensembl 106",
+                "strain": None,
+                "source_rows": 8645,
+                "resolved_rows": 4074,
+                "unresolved_rows": 4571,
+                "records": 2976,
+                "mitochondrial_translation_tables": {},
+                "notes": "AltProts and novel isoforms with >=2 unique MS peptides; RefSeq rows kept unresolved.",
+            },
+            "saccharomyces_cerevisiae": {
+                "taxon_id": 4932,
+                "strain_taxon_id": 559292,
+                "status": "available_build_only",
+                "catalog_id": "openprot-yeast",
+                "catalog_version": "2.2-1",
+                "optional": False,
+                "genome_build": "R64-1-1",
+                "annotation": "ensembl 106",
+                "strain": "S288c",
+                "source_rows": 6,
+                "resolved_rows": 3,
+                "unresolved_rows": 3,
+                "records": 3,
+                "mitochondrial_translation_tables": {},
+                "notes": "S288c AltProts and novel isoforms with >=2 unique MS peptides; RefSeq rows kept unresolved.",
+            },
+            "canis_lupus_familiaris": {
+                "taxon_id": 9615,
+                "status": "unavailable_in_source",
+                "catalog_id": None,
+                "notes": "Absent from OpenProt 2.2; never infer canine ncORFs from mammalian orthologs.",
+            },
+            "felis_catus": {
+                "taxon_id": 9685,
+                "status": "unavailable_in_source",
+                "catalog_id": None,
+                "notes": "Absent from OpenProt 2.2; never infer feline ncORFs from mammalian orthologs.",
+            },
+        },
+    }
+
+
+def _matches_annotation(transcript, processing):
+    prefix = processing.get("transcript_prefix")
+    suffix = processing.get("transcript_suffix")
+    if not prefix and not suffix:
+        raise ValueError("OpenProt manifest requires transcript_prefix and/or transcript_suffix")
+    if prefix and not transcript.startswith(prefix):
+        return False
+    if suffix and not transcript.endswith(suffix):
+        return False
+    return True
+
+
 def _member(path, name):
     with zipfile.ZipFile(path) as archive:
         if name not in archive.namelist():
@@ -96,16 +195,18 @@ def import_orfs(inputs, output, manifest):
     if unknown:
         raise ValueError("OpenProt translation tables name absent source transcripts: %s" % sorted(unknown))
 
+    bed_chr_prefix = processing.get("bed_chr_prefix", "chr")
     paths, unresolved, scores = defaultdict(dict), [], {}
     for line, (row, region) in enumerate(zip(rows, bed), start=2):
         accession, transcript = row["protein accession"], row["transcript accession"]
-        if row["chr"] in ("MT", "M") and transcript not in translation_tables:
+        in_annotation = _matches_annotation(transcript, processing)
+        if in_annotation and row["chr"] in ("MT", "M") and transcript not in translation_tables:
             raise ValueError(f"OpenProt TSV line {line} ({accession}) is mitochondrial; the importer handles "
                              "it only with an explicit source-transcript translation table")
         length = int(row["protein length (a.a.)"])
         blocks = _blocks(region)
         protein = proteins.get(accession)
-        if (region[3] != accession or region[0] != "chr" + row["chr"] or region[5] != STRANDS.get(row["strand"])
+        if (region[3] != accession or region[0] != bed_chr_prefix + row["chr"] or region[5] != STRANDS.get(row["strand"])
                 or (blocks[0][0], blocks[-1][1]) != (int(row["start genomic coordinates"]) + 1,
                                                      int(row["stop genomic coordinates"]) + 1)
                 or sum(b - a + 1 for a, b in blocks) != 3 * (length + 1)
@@ -116,7 +217,7 @@ def import_orfs(inputs, output, manifest):
         score = (row["MS score"], row["TE Translation Event score"])
         if scores.setdefault(accession, score) != score:
             raise ValueError(f"OpenProt reports two sets of scores for {accession}")
-        if not transcript.startswith(processing["transcript_prefix"]):
+        if not in_annotation:
             unresolved.append(dict(protein=accession, transcript=transcript, reason=processing["unresolved_reason"]))
             continue
         key = (row["chr"], region[5], blocks, translation_tables.get(transcript, 1))
@@ -127,12 +228,27 @@ def import_orfs(inputs, output, manifest):
     records = []
     for accession, found in sorted(paths.items()):
         ms, te = scores[accession]
-        for (contig, strand, blocks, table), path in sorted(found.items(), key=lambda item: min(item[1]["genes"])):
+        ordered = sorted(found.items(), key=lambda item: (min(item[1]["genes"]), item[0]))
+        transcript_counts = Counter(min(path["genes"]) for _, path in ordered)
+        span_counts = Counter(
+            (min(path["genes"]), blocks[0][0], blocks[-1][1])
+            for (_, _, blocks, _), path in ordered
+        )
+        for (contig, strand, blocks, table), path in ordered:
             transcript = min(path["genes"])
             if len(path["types"]) != 1:
                 raise ValueError(f"OpenProt gives {accession} several protein types")
             protein = path["protein"]
-            model = ORFModel(accession if len(found) == 1 else f"{accession}@{transcript}", transcript,
+            if len(found) == 1:
+                orf_id = accession
+            elif transcript_counts[transcript] == 1:
+                orf_id = f"{accession}@{transcript}"
+            elif span_counts[(transcript, blocks[0][0], blocks[-1][1])] == 1:
+                orf_id = f"{accession}@{transcript}:{blocks[0][0]}-{blocks[-1][1]}"
+            else:
+                coords = ",".join(f"{a}-{b}" for a, b in blocks)
+                orf_id = f"{accession}@{transcript}:{coords}"
+            model = ORFModel(orf_id, transcript,
                              path["genes"][transcript], "", contig, strand, blocks, protein, path["types"].pop(),
                              record_reference.genome_build, record_reference.taxon_id, record_reference.species,
                              source="openprot", reference_context=record_reference, translation_table=table)
