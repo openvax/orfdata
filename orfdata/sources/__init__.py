@@ -51,6 +51,10 @@ def importer(name):
         from .chothani import import_chothani
 
         return import_chothani
+    if name == "wang-mouse-translatome-v1":
+        from .mouse_translatome import import_mouse_translatome
+
+        return import_mouse_translatome
     raise ValueError(f"No packaged importer for {name!r}")
 
 

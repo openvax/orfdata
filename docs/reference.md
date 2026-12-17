@@ -292,6 +292,17 @@ from 11 tissue/cell-type TPM aggregates covering all 7,767 translated smORFs
 keeps externally integrated MS PSMs (614 smORFs, 5,763 PSMs) strictly unpaired
 and distinct from whole-cell protein abundance.
 
+For mouse developmental RNA-seq, Ribo-seq, ncORFs, and linked proteomics, build
+`wang-mouse-developmental-translatome` (`build_mouse_translatome()` in
+`orfdata.sources.mouse_translatome`; inspect offline counts via
+`mouse_translatome_coverage()`). It imports `GSE94982` exon-level TPMs across
+six C57BL/6 tissues at E15.5 and P42 (22,055 GENCODE M18 / GRCm38 genes, 24
+same-specimen RNA/Ribo pairs), 9,555 Ribo-TISH mouse ncORFs from `PMC8216458`
+Table S7 (6,702 uORFs, 830 dORFs, 2,023 lncRNA smORFs; 827 with MS flags), and
+PRIDE `PXD025201` MaxQuant proteomics covering Brain and Liver only (6,453
+protein groups across 16 LC-MS/MS runs, paired at `biological_replicate` with
+explicit missing-mate pairings for Heart, Kidney, Lung, and Retina).
+
 ## Variants and RNA products
 
 Varcode keeps the reference object alongside its modification:
