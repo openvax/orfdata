@@ -269,6 +269,15 @@ summaries across mouse, human (`openprot-human`), and budding yeast
 
 The distinction between translation, peptide detection and functional protein
 evidence follows the [TransCODE study](https://www.nature.com/articles/s41586-026-10459-x).
+For the full curated 2026 TransCODE non-HLA digest tables (516 peptides / 183 ORFs),
+un-pooled run/sample-level HLA observations (51,179 run observations linked to
+3,116 pooled HLA peptides and 1,785 ORFs), synthetic-peptide validation (Table S4),
+annotation and `peptidein` outcomes (Table S12, 121 peptideins), and PRIDE
+`PXD066599` targeted PRM light-transition areas, build the local `transcode-human-ms-evidence`
+dataset (`orfdata datasets build transcode-human-ms-evidence`; built locally from
+pinned sources because the Nature supplementary workbooks are CC BY-NC-ND 4.0 and
+not redistributed; inspect offline counts via `transcode_source_coverage()` in
+`orfdata.sources.transcode`).
 Source evidence stays at its declared ORF or protein-sequence scope. It is not
 automatically evidence for another isoform, a mutant protein, a fusion or
 another species.

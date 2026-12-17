@@ -3538,5 +3538,229 @@
         }
       }
     }
+  },
+  "transcode-human-ms-evidence": {
+    "default_version": "2026-12-16.1",
+    "versions": {
+      "2026-12-16.1": {
+        "manifest": {
+          "dataset_id": "transcode-human-ms-evidence",
+          "version": "2026-12-16.1",
+          "title": "TransCODE human ncORF non-HLA, run-level HLA, synthetic validation, and PRM MS evidence",
+          "references": [
+            {
+              "taxon_id": 9606,
+              "species": "homo_sapiens",
+              "genome_build": "GRCh38",
+              "annotation_name": "gencode",
+              "annotation_version": "35",
+              "assembly_accession": null,
+              "strain": null,
+              "strain_taxon_id": null,
+              "sequence_sha256": null,
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": null
+            }
+          ],
+          "sources": [
+            {
+              "asset_id": "table_s2",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM4_ESM.xlsx",
+              "sha256": "5ec6353c2f8fdb5a2cc74a5e8758e92fd1e5ba95e58652138527067c9d0f66a8",
+              "size": 93426,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 2 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 2",
+                "scope": "Human non-HLA PeptideAtlas 2023-06 ncORF peptides"
+              }
+            },
+            {
+              "asset_id": "table_s3",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM5_ESM.xlsx",
+              "sha256": "21aec0f2fc963c9125b948aa6a6b876f585b6b533e79b3bb0ce718f61db3c155",
+              "size": 55715,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 3 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 3",
+                "scope": "Human non-HLA PeptideAtlas 2023-06 ncORF tiers and annotations"
+              }
+            },
+            {
+              "asset_id": "table_s4",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM6_ESM.xlsx",
+              "sha256": "3b51c9359eee1570a36dacd137a99fc73313c35b55f68e6c52c3638ae40069ce",
+              "size": 13082,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 4 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 4",
+                "scope": "Synthetic peptide PSM validation"
+              }
+            },
+            {
+              "asset_id": "table_s6",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM8_ESM.xlsx",
+              "sha256": "2d2f4c140d9853478115dc2bb5b54a85708d7045956baffc7a5f2c6ebd4766e9",
+              "size": 393170,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 6 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 6",
+                "scope": "Human HLA PeptideAtlas 2023-11 ncORF peptides"
+              }
+            },
+            {
+              "asset_id": "table_s7",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM9_ESM.xlsx",
+              "sha256": "31139f75c6e9e2e2d1005a955afdc8dfd883174c6a2b090618631d849aa69a65",
+              "size": 282174,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 7 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 7",
+                "scope": "Human HLA PeptideAtlas 2023-11 ncORF tiers and annotations"
+              }
+            },
+            {
+              "asset_id": "table_s8",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM10_ESM.xlsx",
+              "sha256": "2297efd90bd19af881ad7a8bc75b6dd18b7799c71b4f64ae2245776705ffb05e",
+              "size": 514913,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 8 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 8",
+                "scope": "HLA MS run metadata, disease states, sample categories, and HLA typing"
+              }
+            },
+            {
+              "asset_id": "table_s12",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM14_ESM.xlsx",
+              "sha256": "b5d33ae4e52fe28eaadc5f2269e4be25a6c35f8161fa9a6467d53021a4a2ce15",
+              "size": 15433,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 12 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 12",
+                "scope": "Peptidein and curated ncORF annotation outcomes"
+              }
+            },
+            {
+              "asset_id": "table_s15",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM17_ESM.xlsx",
+              "sha256": "ebd63a2fd3492aeb1a519abd9d7535772be913423dbedbf52a5c20cfa8b51f37",
+              "size": 15015,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 15 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 15",
+                "scope": "Non-HLA PeptideAtlas 2023-06 build FDR metrics"
+              }
+            },
+            {
+              "asset_id": "table_s16",
+              "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-026-10459-x/MediaObjects/41586_2026_10459_MOESM18_ESM.xlsx",
+              "sha256": "634d7ea2d1f1805ad42c4f46baef3aa35177ffe783688476cee1ad8370492a0b",
+              "size": 13352,
+              "access_terms": "Deutsch et al. Nature 2026 Supplementary Table 16 (CC BY-NC-ND 4.0; non-commercial, no redistribution of adapted derivatives). Acquired locally by each user.",
+              "license_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Supplementary Table 16",
+                "scope": "HLA PeptideAtlas 2023-11 build FDR metrics"
+              }
+            },
+            {
+              "asset_id": "run_counts",
+              "url": "https://raw.githubusercontent.com/VanHeeschLab/deutsch_kok_et_al_2024/b65ae0c09a53e9efe083d806d617581e6139bdde/raw/peptide_sample_msrun_counts.tar.bz2",
+              "sha256": "290658de32de2579d17f0b75c3fcc39b4d50c5e6ce1ceea9ce9f411ccc8a98ba",
+              "size": 63300686,
+              "access_terms": "MIT License, Copyright (c) 2025 Leron Kok (VanHeeschLab/deutsch_kok_et_al_2024).",
+              "license_url": "https://raw.githubusercontent.com/VanHeeschLab/deutsch_kok_et_al_2024/b65ae0c09a53e9efe083d806d617581e6139bdde/LICENSE",
+              "redistributable": true,
+              "metadata": {
+                "repository": "VanHeeschLab/deutsch_kok_et_al_2024",
+                "commit": "b65ae0c09a53e9efe083d806d617581e6139bdde"
+              }
+            },
+            {
+              "asset_id": "prm_zenotof",
+              "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/02/PXD066599/ZenoTOF8600.xlsx",
+              "sha256": "8aa3b4e96d15644f22e98a0849cb8700f5cb3764cb89c9e58951d07aefafab4d",
+              "size": 39197,
+              "access_terms": "PRIDE PXD066599: Creative Commons Public Domain (CC0 1.0).",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "redistributable": true,
+              "metadata": {
+                "deposit": "PXD066599",
+                "instrument": "Sciex ZenoTOF 8600"
+              }
+            },
+            {
+              "asset_id": "prm_astral",
+              "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/02/PXD066599/OrbitrapAstral.xlsx",
+              "sha256": "7efb61fb742f7cb91cddb747f4df144317337f58e7b61494c70b40be83b6b0ac",
+              "size": 20692,
+              "access_terms": "PRIDE PXD066599: Creative Commons Public Domain (CC0 1.0).",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "redistributable": true,
+              "metadata": {
+                "deposit": "PXD066599",
+                "instrument": "Thermo Orbitrap Astral"
+              }
+            }
+          ],
+          "citations": [
+            "https://doi.org/10.1038/s41586-026-10459-x",
+            "https://github.com/VanHeeschLab/deutsch_kok_et_al_2024",
+            "https://www.ebi.ac.uk/pride/archive/projects/PXD066599"
+          ],
+          "assay_kinds": [
+            "digest_ms",
+            "mhc_ms",
+            "targeted_ms"
+          ],
+          "coverage": {
+            "nonhla_peptides": 516,
+            "nonhla_orfs": 183,
+            "hla_peptides": 3116,
+            "hla_orfs": 1785,
+            "hla_ms_runs_table_s8": 9776,
+            "hla_run_level_observations": 51179,
+            "hla_samples_observed": 450,
+            "hla_runs_observed": 4542,
+            "synthetic_validations": 31,
+            "synthetic_footer_rows_skipped": 1,
+            "annotation_outcomes": 137,
+            "peptideins": 121,
+            "prm_observations": 14,
+            "prm_heavy_isotope_ratios_supplied": false,
+            "orf_specific_abundance": false
+          },
+          "processing": {
+            "importer": "transcode-ms-v1",
+            "software": "orfdata",
+            "version": "0.68.0",
+            "scope": "Complete TransCODE non-HLA (2023-06), run-level and pooled HLA (2023-11), synthetic-peptide validation (Table S4), annotation/peptidein outcomes (Table S12), and PRIDE PXD066599 PRM Skyline light-transition areas; tiers, reviewed-spectrum flags, and functional proof stay separate"
+          },
+          "schema": "orfdata.measurements.v1"
+        },
+        "distribution": {
+          "redistributable": false,
+          "access_terms": "Built locally from pinned upstream sources; orfdata does not redistribute Nature supplementary tables licensed under CC BY-NC-ND 4.0 (Deutsch et al. Nature 2026). Author run-level counts are MIT and PRIDE PXD066599 PRM tables are CC0."
+        },
+        "assets": {}
+      }
+    }
   }
 }
