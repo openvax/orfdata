@@ -121,14 +121,28 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
         registered_resource_kinds,
         resolve_source_paths,
     )
-    from .rna import IRES, ProteinProduct, RNAFeature, SourceRNA, products_from_uniprot, rfam_ires
+    from .rna import (
+        IRES,
+        GenomicSegment,
+        IRESImportReport,
+        IRESRecord,
+        ProteinProduct,
+        RecodingEvent,
+        RNAEdit,
+        RNAFeature,
+        SourceRNA,
+        import_ires_entries,
+        products_from_genbank,
+        products_from_uniprot,
+        rfam_ires,
+    )
     from .search_reference import (
         SearchMembership,
         SearchReference,
         SearchReferenceSpec,
         SearchSequence,
     )
-    from .sequence import GeneticCode, genetic_code
+    from .sequence import GeneticCode, genetic_code, read_orf_path
     from .source_store import SourceStore, prune_source_store, source_store_dir
     from .viral import (
         ViralProduct,
@@ -215,9 +229,23 @@ EXPORTED_FROM = {name: module for module, names in {
         "registered_resource_kinds",
         "resolve_source_paths",
     ),
-    "rna": ("IRES", "ProteinProduct", "RNAFeature", "SourceRNA", "products_from_uniprot", "rfam_ires"),
+    "rna": (
+        "IRES",
+        "GenomicSegment",
+        "IRESImportReport",
+        "IRESRecord",
+        "ProteinProduct",
+        "RecodingEvent",
+        "RNAEdit",
+        "RNAFeature",
+        "SourceRNA",
+        "import_ires_entries",
+        "products_from_genbank",
+        "products_from_uniprot",
+        "rfam_ires",
+    ),
     "search_reference": ("SearchMembership", "SearchReference", "SearchReferenceSpec", "SearchSequence"),
-    "sequence": ("GeneticCode", "genetic_code"),
+    "sequence": ("GeneticCode", "genetic_code", "read_orf_path"),
     "source_store": ("SourceStore", "prune_source_store", "source_store_dir"),
     "viral": (
         "ViralProduct", "ViralReference", "viral_orfs", "viral_reference", "viral_reference_sequence",
@@ -331,11 +359,19 @@ __all__ = [
     "ProducerRecord",
     "GeneticCode",
     "genetic_code",
+    "read_orf_path",
+    "GenomicSegment",
+    "RNAEdit",
+    "RecodingEvent",
     "SourceRNA",
     "RNAFeature",
     "IRES",
+    "IRESRecord",
+    "IRESImportReport",
+    "import_ires_entries",
     "ProteinProduct",
     "products_from_uniprot",
+    "products_from_genbank",
     "rfam_ires",
     "EVIDENCE_METHODS",
     "RiboSeq",

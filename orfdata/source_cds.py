@@ -28,9 +28,8 @@ def source_cds_orf(genome, blocks, strand, *, context, label, accession, protein
         orf_type="reference_CDS", start_codon=start_codon, start_complete=start_complete, phase=phase)
     if orf.coding_sequence != coding:
         raise ValueError("coding boundaries do not translate exactly")
-    # An ORF's genomic blocks merge a base the source reads twice (a -1 ribosomal
-    # frameshift), so they would no longer map every coding base; keep it out
-    # until the ORF can record that, rather than offer coordinates that drift.
-    if sum(b - a + 1 for a, b in orf.coding_blocks) != len(orf.coding_sequence):
-        raise ValueError("a base is read twice, which the ORF's genomic blocks cannot yet record")
+    # Every coding base must be accounted for in translation order, including
+    # -1 ribosomal-slippage CDSs that reread a genomic base across adjacent blocks.
+    if sum(b - a + 1 for a, b in orf.ordered_coding_blocks) != len(orf.coding_sequence):
+        raise ValueError("ordered genomic blocks do not account for every coding base")
     return orf

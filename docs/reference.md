@@ -261,9 +261,9 @@ aliases must be resolved explicitly by the source adapter. Counts from different
 metrics and sources are not summed, and a later peptide-resolved snapshot is not
 an additional independent experiment merely because it has more detail.
 
-The [OpenProt mouse catalogue](catalogs.md#mouse-orfs-from-openprot) uses
-these summaries. OpenProt's human and yeast files are not imported yet; see
-[#18](https://github.com/openvax/orfdata/issues/18).
+The [OpenProt catalogues](catalogs.md#mouse-orfs-from-openprot) use these
+summaries across mouse, human (`openprot-human`), and budding yeast
+(`openprot-yeast`).
 
 The distinction between translation, peptide detection and functional protein
 evidence follows the [TransCODE study](https://www.nature.com/articles/s41586-026-10459-x).
@@ -319,10 +319,14 @@ by these data.
 
 ORFs that a source defines on an RNA rather than in genomic coordinates use
 `TranscriptORF.at`: non-AUG starts, fragments without a known start, stop codons
-read through, and ORFs on circular or other source RNAs (`SourceRNA`). See the
-[examples](examples.md). The bundled catalogue contains none of these. Fusions,
-edited RNAs and programmed frameshifts in catalogue models need further model
-support, and ORF discovery is outside the current API.
+read through, programmed frameshifts (`frameshifts=`), ribosome skipping or
+cis-elements (`RecodingEvent`), linked IRES elements (`RNAFeature`,
+`import_ires_entries`), precursor products (`ProteinProduct`, `with_products`,
+`map_products`, `products_from_genbank`), and ORFs on circular, retained-intron,
+edited (`RNAEdit`), fusion (`GenomicSegment`), or sequence-only RNAs
+(`SourceRNA`). See the [examples](examples.md). The bundled human GENCODE
+catalogue contains none of these non-standard paths, and de novo ORF discovery
+remains outside the current API.
 
 `load_uorf_catalog()` preserves Isovar's upstream-only `UORFCatalog` view (3,771
 `uORF` and `uoORF` models filtered from the single bundled `orf-evidence`
@@ -361,8 +365,8 @@ and construct `ORFCatalog(records, metadata)`. Its `to_dict()` produces the
 inclusive, sorted by genomic position, and include the terminal stop codon.
 
 The mouse catalogues come from pinned importers that check every row's
-coordinates and protein; see [Mouse](catalogs.md#mouse). OpenProt's human and
-yeast files are not imported yet.
+coordinates and protein; see [Mouse](catalogs.md#mouse). OpenProt 2.2 human and
+yeast build-only catalogues are also registered in `CatalogRegistry`.
 
 ## Rebuild and verify
 

@@ -150,7 +150,10 @@ SAGQEEGASLRVSGTRSLTRKD C_terminal_extension ((395, 'TGA', 'S'),)
 ```
 
 Ensembl models programmed ribosomal frameshifts as one- or two-base gaps in the
-coding path. `subcodon_introns` reports them with the reading-frame shift:
+coding path. `subcodon_introns` reports them with the reading-frame shift, and
+`recoding_events` unifies selenocysteine, readthrough, programmed frameshifts
+(both Ensembl subcodon introns and explicit `frameshifts=` or `-1` reread blocks),
+RNA edits, and ribosome skipping into structured `RecodingEvent` records:
 
 ```python
 oaz1 = TranscriptORF.from_annotation(genome.transcript_by_id("ENST00000602676"))
@@ -162,8 +165,13 @@ print(oaz1.subcodon_introns, len(oaz1.protein_sequence))
 ```
 
 The skipped base is the T of the in-frame UGA after UCC, so antizyme 1 is read
-in the +1 frame from there. Some such gaps instead correct reference-sequence
-errors, so check the gene before interpreting one.
+in the +1 frame from there. You can also model OAZ1 directly on an un-gapped
+`SourceRNA` (restoring the skipped base with `SourceRNA.from_retained_intron`)
+using `TranscriptORF.at(..., frameshifts=((204, 1),))` without deleting a base
+from the RNA; `-1` ribosomal-slippage CDSs (such as HTLV-1 `gag-pro` and
+`gag-pro-pol`) keep reread genomic bases in `ordered_coding_blocks` and return
+both frame readings from `map_genomic_positions()`. Some subcodon gaps instead
+correct reference-sequence errors, so check the gene before interpreting one.
 
 ## Endogenous retrovirus proteins
 
@@ -206,7 +214,13 @@ print(len(circ.sequence), orf.segments, len(orf.coding_sequence), len(orf.protei
 
 The 753-nt ORF crosses the junction and stops 6 bases after it, as the paper
 describes. The stop codon read after the junction is not in the linear mRNA, so
-the circular protein differs from ZNF609 after residue 249.
+the circular protein differs from ZNF609 after residue 249. A circular RNA with
+no stop in one traversal raises by default; pass `stop_complete=False` to record
+one bounded traversal with `unbounded_circular=True`. `SourceRNA` also supports
+retained introns (`SourceRNA.from_retained_intron`), multi-gene or trans-contig
+fusions (`SourceRNA.from_segments` with `GenomicSegment`), explicit RNA edits
+(`RNAEdit`), reversible linearization (`linearize(origin=...)`), and lossless
+JSON serialization (`to_dict()` / `from_dict()`).
 
 ## Processed precursors
 
@@ -234,7 +248,12 @@ beta-endorphin YGGFMTSEKSQTP (811, 904) ((25161084, 25161176),)
 
 `coding_slice` gives the product's codons in the transcript sequence and
 `genomic_blocks` their chromosome positions, so a variant in a precursor can be
-placed in each mature product.
+placed in each mature product. Attach products to a precursor with
+`orf.with_products(products)` and call `orf.map_products(position, genome_build=...)`
+to map a genomic position into every overlapping mature product and cleavage
+boundary. For INSDC GenBank polyproteins (including spliced and `-1` slippage
+CDSs), `products_from_genbank(record, cds_feature)` extracts `mat_peptide`,
+`propeptide`, `sig_peptide`, and `transit_peptide` features directly.
 
 ## IRES elements
 
@@ -261,7 +280,11 @@ An IRES is an RNA feature, not an ORF category; an element can lie upstream of
 a CDS or inside it. The NTRK2 and ODC1 elements end exactly at the AUG, and the
 MYC element lies upstream of even the CUG-initiated CDS. The VEGFA element was
 defined upstream of the AUG-initiated protein, so it lies inside the longer
-CUG-initiated CDS that Ensembl annotates. The bundled families are those Rfam curates from published reports,
+CUG-initiated CDS that Ensembl annotates. Use `import_ires_entries(entries, genome)`
+with `IRESRecord` to reconcile source-backed IRES studies into extra ORFs
+(flowing through `extra_orfs(genome, catalog=report.catalog)`), evidence linked
+to existing annotated CDSs, element-only / reporter-only features, and unresolved
+rows. The bundled families are those Rfam curates from published reports,
 and several cellular IRESs are disputed: dicistronic reporter assays can be
 confounded by cryptic promoters and splicing. A match locates a reported IRES
 sequence; it does not establish activity in that transcript or condition.

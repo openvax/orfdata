@@ -92,12 +92,31 @@ def test_hbv_polymerase_wraps_the_circular_origin_and_is_offered(collection):
     assert sum(b - a + 1 for a, b in orf.coding_blocks) == len(orf.coding_sequence)
 
 
-def test_htlv1_slippage_cds_that_read_a_base_twice_are_left_out(collection):
+def test_htlv1_slippage_cds_preserve_reread_bases_and_recoding_events(collection):
     reference, offered = _offered(collection, "AF033817.1")
-    assert reference.coding_models == 4
-    assert "2 of 6 source CDS not offered as ORFs" in reference.scope
-    for orf in offered:  # What is offered accounts for every base once.
-        assert sum(b - a + 1 for a, b in orf.coding_blocks) == len(orf.coding_sequence)
+    assert reference.coding_models == 6
+    assert "not offered" not in reference.scope
+    for orf in offered:
+        assert sum(b - a + 1 for a, b in orf.ordered_coding_blocks) == len(orf.coding_sequence)
+    by_id = {orf.orf_id: orf for orf in offered}
+    gag_pro_pol = by_id["AAC82581.1"]
+    assert gag_pro_pol.ordered_coding_blocks == ((450, 1718), (1718, 2245), (2245, 4836))
+    assert gag_pro_pol.coding_blocks == ((450, 4836),)
+    events = gag_pro_pol.recoding_events
+    assert [(e.kind, e.shift, e.genomic_positions) for e in events] == [
+        ("programmed_frameshift", -1, (1718,)),
+        ("programmed_frameshift", -1, (2245,)),
+    ]
+    # A -1 slippage reread base maps to two consecutive coding offsets in two frames.
+    hits = gag_pro_pol.map_genomic_positions(1718, genome_build="AF033817.1")
+    assert len(hits) == 2
+    assert hits[1]["coding_nucleotide_offset"] == hits[0]["coding_nucleotide_offset"] + 1
+    assert hits[0]["recoding_events"] and hits[1]["recoding_events"]
+    gag_pro = by_id["AAC82580.1"]
+    assert gag_pro.ordered_coding_blocks == ((450, 1718), (1718, 2404))
+    assert [(e.kind, e.shift, e.genomic_positions) for e in gag_pro.recoding_events] == [
+        ("programmed_frameshift", -1, (1718,)),
+    ]
 
 
 def test_hpv63_cds_whose_start_does_not_match_its_source_protein_is_left_out(collection):

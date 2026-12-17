@@ -46,11 +46,18 @@ def test_a_frameshift_that_skips_bases_is_recorded_as_a_subcodon_intron():
     assert found.subcodon_introns == ((12, 13, 13, 1),)
 
 
-def test_a_base_read_twice_is_kept_out_until_the_orf_can_record_it():
-    # Bases 1..12 then 12..14 read base 12 twice, which the ORF's merged blocks would lose.
+def test_a_base_read_twice_preserves_ordered_blocks_and_recoding_event():
+    # Bases 1..12 then 12..14 read base 12 ('T') twice, as a -1 ribosomal frameshift does.
     genome = "ATGGCTAAAGCT" + "AA" + "CCCC"
-    with pytest.raises(ValueError, match="read twice"):
-        orf(genome, ((1, 12), (12, 14)), "+", "MAKA")
+    found = orf(genome, ((1, 12), (12, 14)), "+", "MAKA")
+    assert found.coding_sequence == "ATGGCTAAAGCTTAA" and found.protein_sequence == "MAKA"
+    assert found.ordered_coding_blocks == ((1, 12), (12, 14))
+    assert found.coding_blocks == ((1, 14),)
+    assert [(e.kind, e.coding_offset, e.shift, e.genomic_positions) for e in found.recoding_events] == [
+        ("programmed_frameshift", 12, -1, (12,)),
+    ]
+    hits = found.map_genomic_positions(12, genome_build="G")
+    assert [(h["coding_nucleotide_offset"], h["role"]) for h in hits] == [(11, "body"), (12, "stop_codon")]
 
 
 def test_a_cds_without_a_start_or_a_stop_keeps_what_the_source_established():

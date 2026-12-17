@@ -19,7 +19,7 @@ pytestmark = pytest.mark.real_data
 
 NAME = "gdc-viruses-records"
 REFERENCES = 201
-ORFS = 1758
+ORFS = 1760
 
 
 @pytest.fixture(scope="module")
@@ -49,10 +49,10 @@ def test_the_collection_offers_the_published_counts(collection):
     assert sum(len(item.orfs) for item in references) == ORFS
 
 
-def test_eight_source_cds_are_left_out_and_each_for_a_known_reason(collection):
-    """Three ambiguous bases, two starts off the source protein, two HTLV-1 slippages, one EBV splice."""
+def test_six_source_cds_are_left_out_and_each_for_a_known_reason(collection):
+    """Three ambiguous bases, two starts off the source protein, one EBV splice across TR."""
     import re
 
     left_out = sum(int(match.group(1)) for item in viral_references(cache_root=collection)
                    if (match := re.search(r"(\d+) of \d+ source CDS not offered", item.scope)))
-    assert left_out == 8
+    assert left_out == 6
