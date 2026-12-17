@@ -1,3 +1,10 @@
+# 0.69.0
+
+- Complete the Eraslan et al. 2019 companion human tissue reprocessing view (#8):
+  - Add `orfdata/sources/eraslan.py` (`importer="eraslan-human-tissue-v1"`) and register build-only CC-BY-4.0 companion dataset `eraslan-human-tissue-companion` (`2026-12-17.1`) in `orfdata/data/datasets.json`, kept strictly separate from `wang-human-tissue-abundance` with shared Wang specimen IDs (`V122`..`V176`) and explicit `reanalysis_of`, `independent_study=False`, and `additional_biological_replicate=False` metadata.
+  - Preserve all three published Eraslan views across the 29 healthy human tissues (`2,856,867` total observations): Table EV1 natural-scale protein iBAQ (`15,210` protein-group rows / `13,664` genes; `120,028` unquantified zeros stored as `not_measured` with `value=None` and unresolved protein-group `ReferenceMapping`s), Table EV2 replicate-level exonic and intronic integer read counts for `13,044` major-isoform transcripts across `54` replicates (`0` preserved as genuine `measured` zero read counts), and Table EV3 matched `log10` mRNA FPKM, median-centered `log10` protein iBAQ, and derived `log10` PTR (`input_measurements` linked, arithmetic validated within `0.002`) for `11,575` genes with whitespace-padded `NA` cells stored as explicit `missing` observations under the joint missingness mask.
+  - Record Eraslan's protein-level major-isoform selection as explicit analysis metadata (`not_proof_of_isoform_unique_peptides=True`), expose `eraslan_companion_coverage()` for offline inspection, update `docs/human-tissue.md`, and add compact CC-BY-4.0 fixtures (`tests/data/eraslan/`) and tests (`tests/test_eraslan.py`) including real PyEnsembl Ensembl 83 gene/transcript queries alongside alternative ORF queries.
+
 # 0.68.0
 
 - Complete the curated TransCODE MS import and preserve run/sample-level peptide observations (#15):

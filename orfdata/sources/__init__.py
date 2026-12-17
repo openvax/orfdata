@@ -27,6 +27,10 @@ def importer(name):
         from .wang import import_tissue
 
         return import_tissue
+    if name == "eraslan-human-tissue-v1":
+        from .eraslan import import_eraslan
+
+        return import_eraslan
     if name == "ingolia-yeast-ribo-v1":
         from .ingolia import import_ribo
 

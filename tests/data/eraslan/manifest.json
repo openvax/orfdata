@@ -1,0 +1,133 @@
+{
+  "dataset_id": "eraslan-human-tissue-companion",
+  "version": "2026-12-17.1-fixture",
+  "title": "Eraslan companion human tissue fixture (4 tissues, 5 real genes)",
+  "references": [
+    {
+      "taxon_id": 9606,
+      "species": "human",
+      "genome_build": "GRCh38",
+      "annotation_name": "ensembl",
+      "annotation_version": "83",
+      "assembly_accession": "GCA_000001405.20",
+      "strain": null,
+      "strain_taxon_id": null,
+      "sequence_sha256": null,
+      "taxonomy_version": "ncbi-2026-10-12",
+      "source_sha256": null
+    }
+  ],
+  "sources": [
+    {
+      "asset_id": "ev1.zip",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379048.1/MSB-15-e8513-s003.zip",
+      "sha256": "4eebbc4aad4eb74ead70dc9f781fcec0196c0939a47cca42e31bb0f1f557b387",
+      "size": 437,
+      "access_terms": "CC-BY-4.0; Eraslan et al. (2019) fixture slice",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "ev2.zip",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379048.1/MSB-15-e8513-s004.zip",
+      "sha256": "b3f9bf21bc0021842b1f578411514efe1a536e084217e766c5f6047295149835",
+      "size": 484,
+      "access_terms": "CC-BY-4.0; Eraslan et al. (2019) fixture slice",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "ev3.zip",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379048.1/MSB-15-e8513-s005.zip",
+      "sha256": "4a949aa574885e6887304d8ea18253aa1c5c5eff99979710889a3bf5aada391d",
+      "size": 463,
+      "access_terms": "CC-BY-4.0; Eraslan et al. (2019) fixture slice",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "wang_samples.zip",
+      "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379049.1/MSB-15-e8503-s003.zip",
+      "sha256": "7072dbb0c0b161a4d8084f676b8a946c236b53786e0d48d699168b9c46c93503",
+      "size": 5031,
+      "access_terms": "CC-BY-4.0; Wang et al. (2019) fixture slice",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    }
+  ],
+  "citations": [
+    "https://doi.org/10.15252/msb.20188513",
+    "https://doi.org/10.15252/msb.20188503"
+  ],
+  "assay_kinds": [
+    "rna_seq",
+    "digest_ms"
+  ],
+  "coverage": {
+    "samples": 4,
+    "quantitative_metadata_rows": 5,
+    "reanalysis_of": "wang-human-tissue-abundance",
+    "independent_study": false,
+    "additional_biological_replicate": false,
+    "series": {
+      "ev1_protein_ibaq": {
+        "rows": 7,
+        "unique_genes": 5,
+        "zero_cells": 4
+      },
+      "ev2_exonic_reads": {
+        "rows": 5,
+        "replicate_runs": 8,
+        "zero_cells": 5
+      },
+      "ev2_intronic_reads": {
+        "rows": 5,
+        "replicate_runs": 8,
+        "zero_cells": 7
+      },
+      "ev3_mrna_log10": {
+        "rows": 4,
+        "na_cells": 6
+      },
+      "ev3_protein_log10": {
+        "rows": 4,
+        "na_cells": 6
+      },
+      "ev3_ptr_log10": {
+        "rows": 4,
+        "na_cells": 6
+      }
+    },
+    "total_measurements": 156,
+    "orf_specific_abundance": false
+  },
+  "processing": {
+    "importer": "eraslan-human-tissue-v1",
+    "software": "orfdata",
+    "version": "0.69.0",
+    "reanalysis_of": "wang-human-tissue-abundance",
+    "reanalysis_version": "2026-10-12.1",
+    "tissues": [
+      "Adrenal gland",
+      "Colon",
+      "Duodenum",
+      "Heart"
+    ],
+    "tissue_aliases": {
+      "Adrenal": "Adrenal gland"
+    }
+  },
+  "schema": "orfdata.measurements.v1"
+}
