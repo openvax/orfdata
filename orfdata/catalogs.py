@@ -70,6 +70,10 @@ def _builder(manifest, *, for_build=False):
         from .sources.riborf import import_genome_orfs
 
         return lambda inputs, output: import_genome_orfs(inputs, output, manifest)
+    if importer == "gencode-riboseq-v2":
+        from .sources.gencode_riboseq import import_orfs
+
+        return lambda inputs, output: import_orfs(inputs, output, manifest)
     raise ValueError("No packaged importer for this catalogue release")
 
 

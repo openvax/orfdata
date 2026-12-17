@@ -8,8 +8,10 @@ but that the reference annotation (GENCODE v35) did not annotate as proteins.
 annotation and transcript: in Ensembl 115, 34 of the 7,108 ORFs that bind encode
 a protein identical to an annotated ENSP, and an ORF can be annotated in one
 transcript model but not another. The catalogue is source-backed; it does not
-discover every possible ORF. The larger Phase 2 set is planned
-([#16](https://github.com/openvax/orfdata/issues/16)). Most users start with a
+discover every possible ORF. The larger GENCODE Phase 2 Primary (10,127) and
+Comprehensive (28,359) sets on GENCODE v45 are registered as optional buildable
+catalogues ([Optional ORF catalogues](catalogs.md#gencode-phase-2-ribo-seq-orfs-optional)),
+keeping Phase 1 unchanged as the offline default. Most users start with a
 [reference proteome](proteome.md) or `extra_orfs(genome)`; this page describes
 the objects and evidence underneath. Its examples continue the Python session
 from the [home page](index.md), where
