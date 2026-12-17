@@ -1,3 +1,11 @@
+# 0.70.0
+
+- Import the Chothani et al. 2022 human smORF RNA-seq, Ribo-seq, translation-efficiency, and MS atlas (#9):
+  - Add pure-Python BIFF8 `.xls` reader [orfdata/xls.py](orfdata/xls.py) (`read_xls_sheets()`) using only the Python standard library so legacy supplementary workbooks parse without adding external dependencies.
+  - Add `orfdata/sources/chothani.py` (`importer="chothani-human-smorf-v1"`) and register build-only dataset `chothani-human-smorf-translation` (`2026-12-17.1`, `redistributable: false`) in `orfdata/data/datasets.json`, keeping NCBI GEO count/series files public domain while pinning Elsevier User License supplementary tables (`mmc2.xls`, `mmc3.xls`, `mmc4.xlsx`, `mmc9.xlsx`) for local user builds.
+  - Preserve 3,398,485 observations across three separated scopes on GRCh38 / Ensembl 92 + FANTOM-CAT: (1) 79 GEO Ribo-seq and 57 29-bp length-matched RNA-seq replicate count libraries across 20,423 canonical genes with 57 exact `same_specimen` pairings, 22 unmatched/re-sequenced Ribo-only pairings, and 79/79 Table S1 periodicity/P-site QC attachment; (2) 11 tissue/cell-type `tissue_aggregate` TPM profiles (`RNAseqL29_TPM` and `Riboseq_TPM`) across all 20,423 canonical genes and all 7,767 smORFs with `parent_rna_context` links and explicit `TargetMapping` classifications retaining all 3,889 non-AUG starts and 4,379 FANTOM-CAT transcripts verbatim; and (3) separate unpaired externally integrated MS support (`5,763` PSMs across `614` smORFs stored as `spectrum_count` / `PSM`, never whole-cell protein abundance).
+  - Add `chothani_source_coverage()`, public-domain GEO fixtures (`tests/data/chothani/`), and offline tests (`tests/test_chothani.py`).
+
 # 0.69.0
 
 - Complete the Eraslan et al. 2019 companion human tissue reprocessing view (#8):

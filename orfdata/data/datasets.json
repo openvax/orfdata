@@ -3954,5 +3954,205 @@
         "assets": {}
       }
     }
+  },
+  "chothani-human-smorf-translation": {
+    "default_version": "2026-12-17.1",
+    "versions": {
+      "2026-12-17.1": {
+        "manifest": {
+          "dataset_id": "chothani-human-smorf-translation",
+          "version": "2026-12-17.1",
+          "title": "Chothani human smORF RNA-seq, Ribo-seq, translation-efficiency, and MS atlas",
+          "references": [
+            {
+              "taxon_id": 9606,
+              "species": "human",
+              "genome_build": "GRCh38",
+              "annotation_name": "ensembl",
+              "annotation_version": "92",
+              "assembly_accession": null,
+              "strain": null,
+              "strain_taxon_id": null,
+              "sequence_sha256": null,
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": null
+            }
+          ],
+          "sources": [
+            {
+              "asset_id": "ribo_counts.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE182nnn/GSE182371/suppl/GSE182371_counts_ribo_final.txt.gz",
+              "sha256": "9cba7fc71702eb3e29a8bff8d56860fb2dad46a379fbb53d7457b69de8019621",
+              "size": 4530802,
+              "access_terms": "NCBI GEO GSE182371 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE182371",
+                "scope": "79 Ribo-seq replicate CDS counts across 20,423 Ensembl 92 genes"
+              }
+            },
+            {
+              "asset_id": "rna_counts.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE182nnn/GSE182372/suppl/GSE182372_counts_rna_I29_final.txt.gz",
+              "sha256": "0a057a26c0a252e7ddaf8e2703a76b3184124a3b507cdcbd7e1b939fd5f36167",
+              "size": 4157918,
+              "access_terms": "NCBI GEO GSE182372 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE182372",
+                "scope": "57 29-bp length-matched RNA-seq replicate CDS counts across 20,423 Ensembl 92 genes"
+              }
+            },
+            {
+              "asset_id": "ribo_matrix.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE182nnn/GSE182371/matrix/GSE182371_series_matrix.txt.gz",
+              "sha256": "206b9c5ce2f6eca95b417e04bd482a4ae232da9fe84d59a56335872fb932886b",
+              "size": 7107,
+              "access_terms": "NCBI GEO GSE182371 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE182371",
+                "scope": "GEO series matrix for 79 Ribo-seq GSMs"
+              }
+            },
+            {
+              "asset_id": "rna_matrix_gpl11154.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE182nnn/GSE182372/matrix/GSE182372-GPL11154_series_matrix.txt.gz",
+              "sha256": "b7e6ce3c3f43d78aee21e08d81f7dcfd81dd848aac4925be80ea8bf862171035",
+              "size": 3205,
+              "access_terms": "NCBI GEO GSE182372 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE182372",
+                "platform": "GPL11154"
+              }
+            },
+            {
+              "asset_id": "rna_matrix_gpl18573.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE182nnn/GSE182372/matrix/GSE182372-GPL18573_series_matrix.txt.gz",
+              "sha256": "0ed581d1c71c75cccbb655f5ef96e027b7cfaafa3a0b8d6d25dcb7a49743e5fe",
+              "size": 5430,
+              "access_terms": "NCBI GEO GSE182372 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE182372",
+                "platform": "GPL18573"
+              }
+            },
+            {
+              "asset_id": "table_s1.xls",
+              "url": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522006062-mmc2.xls",
+              "sha256": "882cecf0dc1981c16f9f5ab4014abaf8804fd028bc9dade9e779afd10fcc4046",
+              "size": 215040,
+              "access_terms": "Chothani et al. Molecular Cell 2022 Table S1 (Elsevier User License; non-commercial, no redistribution). Acquired locally by each user.",
+              "license_url": "http://www.elsevier.com/open-access/userlicense/1.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Table S1",
+                "scope": "Sample QC, periodicity (28/29/30bp), P-sites, and re-sequencing flags"
+              }
+            },
+            {
+              "asset_id": "table_s2.xls",
+              "url": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522006062-mmc3.xls",
+              "sha256": "fe8e48b4b63d1013b7ff1a7a8d97cf24e7b1030fe83cf82a9443ef74743cf2ff",
+              "size": 2516992,
+              "access_terms": "Chothani et al. Molecular Cell 2022 Table S2 (Elsevier User License; non-commercial, no redistribution). Acquired locally by each user.",
+              "license_url": "http://www.elsevier.com/open-access/userlicense/1.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Table S2",
+                "scope": "7,767 translated smORFs including 3,889 non-AUG starts and FANTOM-CAT annotations"
+              }
+            },
+            {
+              "asset_id": "table_s3.xlsx",
+              "url": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522006062-mmc4.xlsx",
+              "sha256": "316e9fb5e2ca73fbc290c9dfad1040cfa92fd4a41b950f906fe6c5e3256f6121",
+              "size": 18504942,
+              "access_terms": "Chothani et al. Molecular Cell 2022 Table S3 (Elsevier User License; non-commercial, no redistribution). Acquired locally by each user.",
+              "license_url": "http://www.elsevier.com/open-access/userlicense/1.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Table S3",
+                "scope": "11-tissue/cell-type aggregate RNAseqL29_TPM and Riboseq_TPM for 28,190 targets"
+              }
+            },
+            {
+              "asset_id": "table_s8.xlsx",
+              "url": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276522006062-mmc9.xlsx",
+              "sha256": "6340368a6af60ac73c408c6f38e7a4bd65bb89d04e48febad25c97300fbae3a3",
+              "size": 802635,
+              "access_terms": "Chothani et al. Molecular Cell 2022 Table S8 (Elsevier User License; non-commercial, no redistribution). Acquired locally by each user.",
+              "license_url": "http://www.elsevier.com/open-access/userlicense/1.0/",
+              "redistributable": false,
+              "metadata": {
+                "table": "Table S8",
+                "scope": "Externally integrated MS_HITS (5,763 PSMs across 614 unique smORFs; not paired with Ribo-seq)"
+              }
+            }
+          ],
+          "citations": [
+            "https://doi.org/10.1016/j.molcel.2022.06.023",
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE182377",
+            "https://smorfs.ddnetbio.com"
+          ],
+          "assay_kinds": [
+            "rna_seq",
+            "ribo_seq",
+            "digest_ms"
+          ],
+          "coverage": {
+            "canonical_genes": 20423,
+            "smorfs": 7767,
+            "geo_ribo_samples": 79,
+            "geo_rna_samples": 57,
+            "paired_same_specimen": 57,
+            "unmatched_ribo_only": 22,
+            "geo_ribo_cells": 1613417,
+            "geo_ribo_zero_cells": 521810,
+            "geo_rna_cells": 1164111,
+            "geo_rna_zero_cells": 316841,
+            "aggregate_tissues": 11,
+            "tpm_rna_l29_zero_cells": 83819,
+            "tpm_ribo_zero_cells": 83413,
+            "ms_orf_tissue_observations": 777,
+            "ms_unique_smorfs": 614,
+            "ms_total_psms": 5763,
+            "total_measurements": 3398485
+          },
+          "processing": {
+            "importer": "chothani-human-smorf-v1",
+            "software": "orfdata",
+            "version": "0.70.0",
+            "aggregate_tissues": [
+              "Brain",
+              "ES",
+              "Fat",
+              "Fibroblasts",
+              "HCAEC",
+              "Heart",
+              "Hepatocytes",
+              "HUVEC",
+              "Kidney",
+              "SM",
+              "VSMC"
+            ],
+            "reference_notes": "GRCh38 Ensembl 92 combined with FANTOM-CAT transcripts (3,388 ENST + 4,379 FANTOM-CAT smORFs); all 3,889 non-AUG starts preserved verbatim"
+          },
+          "schema": "orfdata.measurements.v1"
+        },
+        "distribution": {
+          "redistributable": false,
+          "access_terms": "Built locally from pinned upstream sources; GEO count/series files are public domain while Molecular Cell supplementary tables (mmc2/3/4/9) are under the Elsevier User License and are not redistributed by orfdata."
+        },
+        "assets": {}
+      }
+    }
   }
 }

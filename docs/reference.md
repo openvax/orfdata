@@ -282,6 +282,16 @@ Source evidence stays at its declared ORF or protein-sequence scope. It is not
 automatically evidence for another isoform, a mutant protein, a fusion or
 another species.
 
+For human smORF RNA-seq, Ribo-seq, and translation-efficiency context across
+primary human tissues and cell types, build `chothani-human-smorf-translation`
+(`build_chothani()` in `orfdata.sources.chothani`; inspect offline counts via
+`chothani_source_coverage()`). It pairs 57 same-specimen GEO RNA-seq/Ribo-seq
+replicate libraries (79 Ribo-seq total across 20,423 Ensembl 92 genes) separately
+from 11 tissue/cell-type TPM aggregates covering all 7,767 translated smORFs
+(retaining all 3,889 non-AUG starts and FANTOM-CAT annotations verbatim), and
+keeps externally integrated MS PSMs (614 smORFs, 5,763 PSMs) strictly unpaired
+and distinct from whole-cell protein abundance.
+
 ## Variants and RNA products
 
 Varcode keeps the reference object alongside its modification:
