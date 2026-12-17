@@ -39,6 +39,10 @@ def importer(name):
         from .peptideatlas import import_build
 
         return import_build
+    if name == "transcode-ms-v1":
+        from .transcode import import_transcode
+
+        return import_transcode
     raise ValueError(f"No packaged importer for {name!r}")
 
 

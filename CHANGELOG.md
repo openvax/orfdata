@@ -1,3 +1,11 @@
+# 0.68.0
+
+- Complete the curated TransCODE MS import and preserve run/sample-level peptide observations (#15):
+  - Add `orfdata/sources/transcode.py` (`importer="transcode-ms-v1"`) and register build-only dataset `transcode-human-ms-evidence` (`2026-12-16.1`) in `orfdata/data/datasets.json`, keeping Nature supplementary tables (`CC BY-NC-ND 4.0`) non-redistributable while pinning upstream checksums alongside MIT-licensed author run counts (`VanHeeschLab/deutsch_kok_et_al_2024`) and CC0 PRIDE `PXD066599` PRM tables.
+  - Preserve un-pooled run/sample-level HLA peptide observations (`51,179` rows across `450` samples and `4,542` MS runs linked 100% to Table S8), link every Table S6 pooled HLA count (`3,116` peptides) and Table S7 ORF count (`1,785` ORFs) directly to its contributing records via `input_measurements`, and keep repeated MS runs of one sample distinct from independent biological replicates.
+  - Import the curated non-HLA PeptideAtlas 2023-06 digest tables (Table S2 `516` peptides including `32` explicit decoys and `331` `exclude`-flagged rows; Table S3 `183` ORFs), build FDR metrics (Tables S15/S16), synthetic-peptide validation (Table S4, `31` pairs), annotation outcomes and `121` `peptidein` entries (Table S12, kept separate from community spectrum reviews and functional proof), and PRIDE `PXD066599` Skyline PRM light-transition areas (`14` run-level observations, explicitly recording that heavy-isotope calibration ratios are absent).
+  - Add `transcode_source_coverage()` for offline inspection of reconciled counts, FDR thresholds, licenses, and the `PXD066599` PRM audit, plus license-clean offline fixtures (`tests/data/transcode/`) and tests (`tests/test_transcode.py`).
+
 # 0.67.0
 
 - Import and version the expanded GENCODE Phase 2 Ribo-seq translated-ORF reference catalogue on GENCODE v45 / GRCh38 (#16):
