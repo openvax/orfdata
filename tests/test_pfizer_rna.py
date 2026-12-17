@@ -213,3 +213,24 @@ def test_packaged_native_release_discovery_is_offline(monkeypatch):
                    for m in registry.list(species="human", assay="rna_seq"))
     with pytest.raises(ValueError, match="human counts are not deposited"):
         rna_manifest("human")
+
+
+def test_pfizer_atlas_coverage_manifest_preserves_missing_human_and_mirrors():
+    from orfdata.sources.pfizer_rna import pfizer_atlas_coverage
+
+    coverage = pfizer_atlas_coverage()
+    dep = coverage["native_count_deposition"]
+    assert len(dep["identical_geo_mirrors"]) == 3
+    assert {m["series"] for m in dep["identical_geo_mirrors"]} == {"GSE325522", "GSE325523", "GSE325525"}
+    assert dep["rds_matrix_audit"]["human_libraries"] == 0
+    species = coverage["species"]
+    assert sum(s["metadata_rna_libraries"] for s in species.values()) == dep["metadata_libraries"] == 2227
+    assert sum(s["deposited_native_rna_libraries"] for s in species.values()) == dep["deposited_libraries"] == 2183
+    assert sum(s["deposited_native_rna_observations"] for s in species.values()) == dep["total_rows"] == 87689753
+    human = species["homo_sapiens"]
+    assert human["metadata_rna_libraries"] == 44
+    assert human["deposited_native_rna_libraries"] == 0
+    assert human["deposited_native_rna_observations"] == 0
+    assert human["rna_dataset_id"] is None
+    assert human["protein_dataset_id"] == "pfizer-atlas-human-protein"
+    assert all(s["rna_protein_pairing"] == "unresolved" for s in species.values())

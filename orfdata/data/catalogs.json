@@ -1482,5 +1482,218 @@
         "assets": {}
       }
     }
+  },
+  "openprot-yeast": {
+    "default_version": "2.2-1",
+    "priority": 10,
+    "versions": {
+      "2.2-1": {
+        "manifest": {
+          "catalog_id": "openprot-yeast",
+          "version": "2.2-1",
+          "title": "OpenProt 2.2 yeast S288c alternative ORFs (MS, at least 2 peptides)",
+          "references": [
+            {
+              "taxon_id": 4932,
+              "species": "saccharomyces_cerevisiae",
+              "genome_build": "R64-1-1",
+              "annotation_name": "ensembl",
+              "annotation_version": "106",
+              "assembly_accession": "GCA_000146045.2",
+              "strain": "S288c",
+              "strain_taxon_id": 559292,
+              "sequence_sha256": null,
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": null
+            },
+            {
+              "taxon_id": 4932,
+              "species": "saccharomyces_cerevisiae",
+              "genome_build": "R64-1-1",
+              "annotation_name": "OpenProt",
+              "annotation_version": "2.2",
+              "assembly_accession": "GCA_000146045.2",
+              "strain": "S288c",
+              "strain_taxon_id": 559292,
+              "sequence_sha256": null,
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": "a80304bb3a5a9a074837895ec94ece5c252d395d832c09ddd87b20217f61f73c"
+            }
+          ],
+          "sources": [
+            {
+              "asset_id": "tsv",
+              "url": "https://api.openprot.org/api/2.0/SC/downloads/yeast_s288c-openprot-2_2-altprots+isoforms-min_2_pep-R64-1-1.106.tsv.zip",
+              "sha256": "2f87f87196ab32b667a93ac60efe9b0d92819b0ae4aecf21bf541c84b33111bc",
+              "size": 10232,
+              "access_terms": "OpenProt 2.2 download (openprot.org). OpenProt states no licence for its files and makes no warranties; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050). Fetched from OpenProt by each user; orfdata does not redistribute it.",
+              "license_url": null,
+              "redistributable": false,
+              "metadata": {}
+            },
+            {
+              "asset_id": "bed",
+              "url": "https://api.openprot.org/api/2.0/SC/downloads/yeast_s288c-openprot-2_2-altprots+isoforms-min_2_pep-R64-1-1.106.bed.zip",
+              "sha256": "8db932b8effc27c68e5ac09b40a5b6bdf468a2ca751a755ae99537a0864fe8dc",
+              "size": 4588,
+              "access_terms": "OpenProt 2.2 download (openprot.org). OpenProt states no licence for its files and makes no warranties; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050). Fetched from OpenProt by each user; orfdata does not redistribute it.",
+              "license_url": null,
+              "redistributable": false,
+              "metadata": {}
+            },
+            {
+              "asset_id": "fasta",
+              "url": "https://api.openprot.org/api/2.0/SC/downloads/yeast_s288c-openprot-2_2-altprots+isoforms-min_2_pep-R64-1-1.106.fasta.zip",
+              "sha256": "a80304bb3a5a9a074837895ec94ece5c252d395d832c09ddd87b20217f61f73c",
+              "size": 6410,
+              "access_terms": "OpenProt 2.2 download (openprot.org). OpenProt states no licence for its files and makes no warranties; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050). Fetched from OpenProt by each user; orfdata does not redistribute it.",
+              "license_url": null,
+              "redistributable": false,
+              "metadata": {}
+            }
+          ],
+          "citations": [
+            "Leblanc S, et al. OpenProt 2.0 builds a path to the functional characterization of alternative proteins. Nucleic Acids Res. 2024;52(D1):D522-D528. doi:10.1093/nar/gkad1050"
+          ],
+          "coverage": {
+            "records": 3,
+            "distinct_protein_sequences": 3,
+            "evidence_summaries": 6,
+            "source_rows": 6,
+            "resolved_rows": 3,
+            "unresolved_rows": 3,
+            "accessions": 3,
+            "resolved_accessions": 3
+          },
+          "processing": {
+            "importer": "openprot-v1",
+            "annotation_name": "ensembl",
+            "transcript_suffix": "_mRNA",
+            "bed_chr_prefix": "",
+            "members": {
+              "tsv": "yeast_s288c-openprot-2_2-altprots+isoforms-min_2_pep-R64-1-1.106.tsv",
+              "bed": "yeast_s288c-openprot-2_2-altprots+isoforms-min_2_pep-R64-1-1.106.bed",
+              "fasta": "yeast_s288c-openprot-2_2-altprots+isoforms-min_2_pep-R64-1-1.106.fasta"
+            },
+            "unresolved_reason": "RefSeq transcript assignment; no RefSeq annotation is pinned",
+            "scope": "OpenProt 2.2 yeast S288c AltProts and novel isoforms with at least two unique peptides (min_2_pep), assigned to Ensembl 106 R64-1-1 transcripts; MS and translation-event scores are aggregate counts"
+          },
+          "schema": "orfdata.catalog-manifest.v1"
+        },
+        "distribution": {
+          "access_terms": "Built locally from OpenProt's own downloads; orfdata does not redistribute OpenProt data. OpenProt states no licence for these files; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050).",
+          "redistributable": false
+        },
+        "assets": {}
+      }
+    }
+  },
+  "openprot-human": {
+    "default_version": "2.2-1",
+    "priority": 10,
+    "optional": true,
+    "versions": {
+      "2.2-1": {
+        "manifest": {
+          "catalog_id": "openprot-human",
+          "version": "2.2-1",
+          "title": "OpenProt 2.2 human alternative ORFs (MS, at least 2 peptides)",
+          "references": [
+            {
+              "taxon_id": 9606,
+              "species": "homo_sapiens",
+              "genome_build": "GRCh38",
+              "annotation_name": "ensembl",
+              "annotation_version": "106",
+              "assembly_accession": null,
+              "strain": null,
+              "strain_taxon_id": null,
+              "sequence_sha256": null,
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": null
+            },
+            {
+              "taxon_id": 9606,
+              "species": "homo_sapiens",
+              "genome_build": "GRCh38",
+              "annotation_name": "OpenProt",
+              "annotation_version": "2.2",
+              "assembly_accession": null,
+              "strain": null,
+              "strain_taxon_id": null,
+              "sequence_sha256": null,
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": "eb0b9132ff40bf7e00f89749958878655a590b004e681595c2cdddf623c0c477"
+            }
+          ],
+          "sources": [
+            {
+              "asset_id": "tsv",
+              "url": "https://api.openprot.org/api/2.0/HS/downloads/human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.tsv.zip",
+              "sha256": "7bf29c5e0afbce740c8ccf074febc3640a670597d2877be911b1c30d7e63a777",
+              "size": 172966644,
+              "access_terms": "OpenProt 2.2 download (openprot.org). OpenProt states no licence for its files and makes no warranties; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050). Fetched from OpenProt by each user; orfdata does not redistribute it.",
+              "license_url": null,
+              "redistributable": false,
+              "metadata": {}
+            },
+            {
+              "asset_id": "bed",
+              "url": "https://api.openprot.org/api/2.0/HS/downloads/human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.bed.zip",
+              "sha256": "ec6a3c78eacf292842da2e578f229e7abf5810fd6f7d438135578425a70017f4",
+              "size": 41632923,
+              "access_terms": "OpenProt 2.2 download (openprot.org). OpenProt states no licence for its files and makes no warranties; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050). Fetched from OpenProt by each user; orfdata does not redistribute it.",
+              "license_url": null,
+              "redistributable": false,
+              "metadata": {}
+            },
+            {
+              "asset_id": "fasta",
+              "url": "https://api.openprot.org/api/2.0/HS/downloads/human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.fasta.zip",
+              "sha256": "eb0b9132ff40bf7e00f89749958878655a590b004e681595c2cdddf623c0c477",
+              "size": 23583519,
+              "access_terms": "OpenProt 2.2 download (openprot.org). OpenProt states no licence for its files and makes no warranties; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050). Fetched from OpenProt by each user; orfdata does not redistribute it.",
+              "license_url": null,
+              "redistributable": false,
+              "metadata": {}
+            }
+          ],
+          "citations": [
+            "Leblanc S, et al. OpenProt 2.0 builds a path to the functional characterization of alternative proteins. Nucleic Acids Res. 2024;52(D1):D522-D528. doi:10.1093/nar/gkad1050"
+          ],
+          "coverage": {
+            "records": 113055,
+            "distinct_protein_sequences": 112171,
+            "evidence_summaries": 224366,
+            "source_rows": 557913,
+            "resolved_rows": 237670,
+            "unresolved_rows": 320243,
+            "accessions": 112230,
+            "resolved_accessions": 112183
+          },
+          "processing": {
+            "importer": "openprot-v1",
+            "annotation_name": "ensembl",
+            "transcript_prefix": "ENST",
+            "translation_tables": {
+              "ENST00000361381.2": 2
+            },
+            "members": {
+              "tsv": "human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.tsv",
+              "bed": "human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.bed",
+              "fasta": "human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.fasta"
+            },
+            "unresolved_reason": "RefSeq or non-Ensembl transcript assignment; no RefSeq annotation is pinned",
+            "scope": "OpenProt 2.2 human AltProts and novel isoforms with at least two unique peptides (min_2_pep), assigned to Ensembl 106 GRCh38 transcripts (including mitochondrial ENST00000361381.2 under NCBI table 2); MS and translation-event scores are aggregate counts"
+          },
+          "schema": "orfdata.catalog-manifest.v1"
+        },
+        "distribution": {
+          "access_terms": "Built locally from OpenProt's own downloads; orfdata does not redistribute OpenProt data. OpenProt states no licence for these files; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050).",
+          "redistributable": false
+        },
+        "assets": {}
+      }
+    }
   }
 }

@@ -310,10 +310,12 @@ def test_load_catalog_defaults_to_bundled_human_and_names_what_exists():
                                          r"caenorhabditis_elegans WBcel235 \(riborf-worm 2\); "
                                          r"danio_rerio GRCz11 \(riborf-zebrafish 1\); danio_rerio GRCz11 \(riborf-zebrafish 2\); "
                                          r"homo_sapiens GRCh38 \(bundled\); homo_sapiens GRCh38 \(ncorf-mammals-human 1\); "
+                                         r"homo_sapiens GRCh38 \(openprot-human 2.2-1\); "
                                          r"homo_sapiens GRCh38 \(riborf-human 1\); homo_sapiens GRCh38 \(riborf-human 2\); "
                                          r"mus_musculus GRCm39 \(ncorf-mammals-mouse 1\); mus_musculus GRCm39 \(openprot-mouse 2.2-1\); "
                                          r"mus_musculus GRCm39 \(riborf-mouse 1\); mus_musculus GRCm39 \(riborf-mouse 2\); "
                                          r"mus_musculus GRCm39 \(riborf-mouse 3\); "
+                                         r"saccharomyces_cerevisiae R64-1-1 \(openprot-yeast 2.2-1\); "
                                          r"saccharomyces_cerevisiae R64-1-1 \(riborf-yeast 1\); "
                                          r"saccharomyces_cerevisiae R64-1-1 \(riborf-yeast 2\)\."):
         load_catalog(species="dog")

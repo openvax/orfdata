@@ -5,10 +5,10 @@ The bundled human catalogue opens offline via `load_catalog()`. `CatalogRegistry
 | Species | Catalogues | ORFs |
 | --- | --- | ---: |
 | Mouse | [OpenProt's MS-supported ORFs](#mouse-orfs-from-openprot), [Chang et al.'s](#mouse-ribo-seq-orfs-chang-et-al) and [Yang et al.'s](#mouse-riborf-orfs-yang-et-al) Ribo-seq ORFs | 60,707 merged |
-| Human | the bundled GENCODE set; optionally [Chang et al.'s and Yang et al.'s Ribo-seq ORFs](#human-ribo-seq-orfs-optional) | 7,264; 69,286 with both |
+| Human | the bundled GENCODE set; optionally [OpenProt's MS-supported ORFs](#openprot-human-and-yeast), [Chang et al.'s, and Yang et al.'s Ribo-seq ORFs](#human-ribo-seq-orfs-optional) | 7,264 default (113,055 OpenProt; 69,286 with Chang+Yang) |
 | Zebrafish | [Yang et al.'s Ribo-seq ORFs](#zebrafish-c-elegans-and-yeast) | 15,491 |
 | C. elegans | [Yang et al.'s Ribo-seq ORFs](#zebrafish-c-elegans-and-yeast) | 4,035 |
-| Yeast | [Yang et al.'s Ribo-seq ORFs](#zebrafish-c-elegans-and-yeast) | 1,369 |
+| Yeast | [OpenProt's MS-supported ORFs](#openprot-human-and-yeast) and [Yang et al.'s Ribo-seq ORFs](#zebrafish-c-elegans-and-yeast) | 3 OpenProt + 1,369 RibORF |
 | Dog | [none exists](#dog) | 0 |
 
 Run `orfdata setup --species mouse` (or `zebrafish`, `worm`, `yeast`) to install a species' catalogues and chains, and `orfdata catalogs status` (Python: `catalog_status()`) to inspect installed and active catalogues:
@@ -96,6 +96,13 @@ print(proteome.summary()["kinds"], len(proteome.excluded))
 - **Other assemblies & dog:** lifts automatically to GRCm38/NCBIM37 once chains are downloaded (`--accept-terms` for UCSC's GRCm39→GRCm38 chain; [details](#every-assembly-of-a-species)). OpenProt has no dog data and mouse evidence is never transferred to dog.
 
 Cite Leblanc S, et al. *OpenProt 2.0 builds a path to the functional characterization of alternative proteins.* Nucleic Acids Res. 2024;52(D1):D522–D528, [doi:10.1093/nar/gkad1050](https://doi.org/10.1093/nar/gkad1050).
+
+### OpenProt human and yeast
+
+The same build-only OpenProt 2.2 adapter (`openprot-v1`, verified coordinate convention from [#55](https://github.com/openvax/orfdata/issues/55), never redistributed) also registers human and S288c yeast catalogues. Inspect per-species availability (including explicit absence of dog and cat from OpenProt 2.2) via `openprot_species_coverage()` in `orfdata.sources.openprot`.
+
+- **`openprot-human` (optional, priority 10):** 557,913 source rows (GRCh38 Ensembl 106, `min_2_pep`) yield 113,055 records (112,183 accessions, 112,171 distinct protein sequences, 224,366 aggregate evidence summaries) and 320,243 unresolved non-Ensembl rows. The single Ensembl mitochondrial assignment (`IP_306399` on `ENST00000361381.2`, `MT-ND4`, `ATA` start / `AGG` stop) explicitly declares NCBI Vertebrate Mitochondrial translation table 2; its parallel non-Ensembl `ND4` row stays unresolved. Build with `orfdata catalogs build openprot-human` and select via `catalogs=["openprot-human"]` or `catalogs="all"`.
+- **`openprot-yeast` (default for yeast, priority 10):** 6 source rows on S288c (`R64-1-1` Ensembl 106, `GCA_000146045.2`, `min_2_pep`) yield 3 Ensembl records (`IP_003019`, `IP_010839`, `IP_015446` on `YDR176W_mRNA`, `YLR328W_mRNA`, `YPL116W_mRNA`) and 3 unresolved RefSeq rows. Installed alongside `riborf-yeast` by `orfdata setup --species yeast`.
 
 ## Human Ribo-seq ORFs (optional)
 

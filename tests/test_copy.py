@@ -190,3 +190,25 @@ def test_registry_yeast_scope_and_parallel_dataset_api():
     assert yeast.coverage["upper_bound_protein_or_groups"] == 668
     assert yeast.coverage["label_free_duplicate_labels"] == {"YNL239W": 2}
     assert registry.download_metadata(yeast.dataset_id)["distribution"]["redistributable"] is True
+
+
+def test_copy_source_reconciliation_matches_deposited_qconcat_fasta(dataset):
+    from orfdata.fasta import iter_fasta_records
+    from orfdata.sources.copy import copy_source_reconciliation
+
+    reconciliation = copy_source_reconciliation()
+    standards = {r.header.strip().split("|")[0]: r.sequence.upper()
+                 for r in iter_fasta_records(FIXTURE / "qconcat.fasta")}
+    mismatches = reconciliation["peptide_standard_mismatches"]
+    assert len(mismatches) == 4
+    for item in mismatches:
+        seq = standards[item["standard_id"]]
+        assert item["reported_peptide"] not in seq
+        pos = item["standard_position_1based"] - 1
+        segment = item["nearest_standard_segment"]
+        assert seq[pos : pos + len(segment)] == segment
+        assert item["status"] == "unresolved_upstream_preserved"
+    ynl = reconciliation["label_free_duplicate_labels"]["YNL239W"]
+    assert ynl["workbook_rows"] == 2 and ynl["distinct_values_preserved"] is True
+    assert ynl["pride_accession"] == "PXD002694"
+    assert reconciliation["crossref_erratum_or_corrigendum"] is None

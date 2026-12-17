@@ -17,6 +17,136 @@ SOFT_FIELDS = ("geo_accession", "title", "organism_ch1", "taxid_ch1", "character
                "description", "relation", "data_processing")
 
 
+def pfizer_atlas_coverage():
+    """Return the verified Oziolor et al. species, deposition, and pairing coverage manifest.
+
+    Returns
+    -------
+    dict
+        Audit summary across all six atlas species, preserving the three
+        content-identical GEO count mirrors, the 44 human RNA libraries absent
+        from deposited native count and ortholog-projected RDS matrices, and
+        the unresolved RNA-to-protein specimen crosswalk.
+    """
+    return {
+        "family": "pfizer-nonclinical-atlas-2026",
+        "citation": "https://doi.org/10.1038/s41597-026-07512-9",
+        "bioproject": "PRJNA1376953",
+        "sra_study": "SRP653263",
+        "audit_date": "2026-12-16",
+        "rna_protein_pairing": "unresolved",
+        "native_count_deposition": {
+            "uncompressed_sha256": "a8f2c52f3471568ac6ce7078d0da6cb7dd2902c6696344dd895b4875240c57e2",
+            "uncompressed_size": 3714928015,
+            "total_rows": 87689753,
+            "deposited_libraries": 2183,
+            "metadata_libraries": 2227,
+            "missing_human_libraries": 44,
+            "identical_geo_mirrors": (
+                {
+                    "series": "GSE325522",
+                    "file": "GSE325522_zoomap_rcnt_all_samples1.csv.gz",
+                    "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325522/suppl/GSE325522_zoomap_rcnt_all_samples1.csv.gz",
+                },
+                {
+                    "series": "GSE325523",
+                    "file": "GSE325523_zoomap_rcnt_all_samples2.csv.gz",
+                    "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325523/suppl/GSE325523_zoomap_rcnt_all_samples2.csv.gz",
+                },
+                {
+                    "series": "GSE325525",
+                    "file": "GSE325525_zoomap_rcnt_all_samples3.csv.gz",
+                    "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE325nnn/GSE325525/suppl/GSE325525_zoomap_rcnt_all_samples3.csv.gz",
+                },
+            ),
+            "rds_matrix_audit": {
+                "file": "GSE325522_meta.mat.human.egid1.rds",
+                "encoded_sha256": "b6ec4584099beadbbbba5b86da0bb01f15b1a45f28d9f8d461cb6805d0b855c9",
+                "dimensions": (14775, 2183),
+                "human_libraries": 0,
+                "notes": (
+                    "Human-ortholog projected matrix over nonhuman samples only "
+                    "(matches source filter(species != 'human')); contains zero human RNA libraries."
+                ),
+            },
+        },
+        "species": {
+            "homo_sapiens": {
+                "taxon_id": 9606,
+                "metadata_rna_libraries": 44,
+                "deposited_native_rna_libraries": 0,
+                "deposited_native_rna_observations": 0,
+                "rna_dataset_id": None,
+                "rna_status": "missing_in_public_processed_deposit",
+                "protein_dataset_id": "pfizer-atlas-human-protein",
+                "protein_massive": "MSV000099729",
+                "peptide_dataset_id": None,
+                "rna_protein_pairing": "unresolved",
+            },
+            "mus_musculus": {
+                "taxon_id": 10090,
+                "metadata_rna_libraries": 606,
+                "deposited_native_rna_libraries": 606,
+                "deposited_native_rna_observations": 33966906,
+                "rna_dataset_id": "pfizer-atlas-mouse-rna",
+                "rna_status": "imported",
+                "protein_dataset_id": "pfizer-atlas-mouse-protein",
+                "protein_massive": "MSV000099754",
+                "peptide_dataset_id": None,
+                "rna_protein_pairing": "unresolved",
+            },
+            "canis_lupus_familiaris": {
+                "taxon_id": 9615,
+                "metadata_rna_libraries": 434,
+                "deposited_native_rna_libraries": 434,
+                "deposited_native_rna_observations": 13428394,
+                "rna_dataset_id": "pfizer-atlas-dog-rna",
+                "rna_status": "imported",
+                "protein_dataset_id": "pfizer-atlas-dog-protein",
+                "protein_massive": "MSV000099744",
+                "peptide_dataset_id": "pfizer-atlas-dog-peptide-evidence",
+                "rna_protein_pairing": "unresolved",
+            },
+            "macaca_fascicularis": {
+                "taxon_id": 9541,
+                "metadata_rna_libraries": 465,
+                "deposited_native_rna_libraries": 465,
+                "deposited_native_rna_observations": 17833680,
+                "rna_dataset_id": None,
+                "rna_status": "present_in_source_not_yet_imported",
+                "protein_dataset_id": None,
+                "protein_massive": "MSV000099734",
+                "peptide_dataset_id": None,
+                "rna_protein_pairing": "unresolved",
+            },
+            "rattus_norvegicus": {
+                "taxon_id": 10116,
+                "metadata_rna_libraries": 311,
+                "deposited_native_rna_libraries": 311,
+                "deposited_native_rna_observations": 9409927,
+                "rna_dataset_id": None,
+                "rna_status": "present_in_source_not_yet_imported",
+                "protein_dataset_id": None,
+                "protein_massive": "MSV000099753",
+                "peptide_dataset_id": None,
+                "rna_protein_pairing": "unresolved",
+            },
+            "sus_scrofa": {
+                "taxon_id": 9823,
+                "metadata_rna_libraries": 367,
+                "deposited_native_rna_libraries": 367,
+                "deposited_native_rna_observations": 13050846,
+                "rna_dataset_id": None,
+                "rna_status": "present_in_source_not_yet_imported",
+                "protein_dataset_id": None,
+                "protein_massive": "MSV000099746",
+                "peptide_dataset_id": None,
+                "rna_protein_pairing": "unresolved",
+            },
+        },
+    }
+
+
 def rna_manifest(species):
     """Return the pinned native-count release; human source coverage is absent."""
     from ..datasets import DatasetRegistry
