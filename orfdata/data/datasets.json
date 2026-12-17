@@ -4154,5 +4154,205 @@
         "assets": {}
       }
     }
+  },
+  "wang-mouse-developmental-translatome": {
+    "default_version": "2026-12-17.1",
+    "versions": {
+      "2026-12-17.1": {
+        "manifest": {
+          "dataset_id": "wang-mouse-developmental-translatome",
+          "version": "2026-12-17.1",
+          "title": "Wang mouse E15.5/P42 six-tissue RNA-seq, Ribo-seq, ncORFs, and PXD025201 Brain/Liver proteomics",
+          "references": [
+            {
+              "taxon_id": 10090,
+              "species": "mouse",
+              "genome_build": "GRCm38",
+              "annotation_name": "gencode",
+              "annotation_version": "M18",
+              "assembly_accession": null,
+              "strain": "C57BL/6",
+              "strain_taxon_id": null,
+              "sequence_sha256": null,
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": null
+            }
+          ],
+          "sources": [
+            {
+              "asset_id": "e15_rna_tpm.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE94nnn/GSE94982/suppl/GSE94982_E15.5_RNA-seq_exon_level_tpm.txt.gz",
+              "sha256": "411674c0f6bcfac9a0a627519bc90c6072fc3888ba280fe98742d021151a7265",
+              "size": 1087655,
+              "access_terms": "NCBI GEO GSE94982 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE94982",
+                "stage": "E15.5",
+                "modality": "rna_seq"
+              }
+            },
+            {
+              "asset_id": "e15_ribo_tpm.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE94nnn/GSE94982/suppl/GSE94982_E15.5_Ribo-seq_exon_level_tpm.txt.gz",
+              "sha256": "21590ec7c16eea6ebe2b3b8200661839990187cdc9e0fe503c81b4cae8002e9c",
+              "size": 996211,
+              "access_terms": "NCBI GEO GSE94982 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE94982",
+                "stage": "E15.5",
+                "modality": "ribo_seq"
+              }
+            },
+            {
+              "asset_id": "p42_rna_tpm.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE94nnn/GSE94982/suppl/GSE94982_P42_RNA-seq_exon_level_tpm.txt.gz",
+              "sha256": "3d94a86ce44da78849324d92906336b5bb16ebcebd04eed445198d7155bf48cd",
+              "size": 1043319,
+              "access_terms": "NCBI GEO GSE94982 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE94982",
+                "stage": "P42",
+                "modality": "rna_seq"
+              }
+            },
+            {
+              "asset_id": "p42_ribo_tpm.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE94nnn/GSE94982/suppl/GSE94982_P42_Ribo-seq_exon_level_tpm.txt.gz",
+              "sha256": "8f87039fb0f673ce31e18579fa64ac0a0fd8b9be25b1ff4fc017ea0e76097c3a",
+              "size": 1012166,
+              "access_terms": "NCBI GEO GSE94982 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE94982",
+                "stage": "P42",
+                "modality": "ribo_seq"
+              }
+            },
+            {
+              "asset_id": "series_matrix.txt.gz",
+              "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE94nnn/GSE94982/matrix/GSE94982_series_matrix.txt.gz",
+              "sha256": "1c936290679717ec483ac305b9dcd9b4b79f574146fbef21096511e1b9159998",
+              "size": 5441,
+              "access_terms": "NCBI GEO GSE94982 public domain",
+              "license_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+              "redistributable": true,
+              "metadata": {
+                "accession": "GSE94982",
+                "scope": "48 GSM RNA/Ribo-seq sample metadata"
+              }
+            },
+            {
+              "asset_id": "supplemental_files.zip",
+              "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8216458.1/gkab482_supplemental_files.zip",
+              "sha256": "5aa5ada92ff6be62397bc75da021c392855bb86c88b024b64e3bcfbe6be05366",
+              "size": 12133141,
+              "access_terms": "CC-BY-4.0; Wang et al. (2021) PMC8216458",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "redistributable": true,
+              "metadata": {
+                "pmc_id": "PMC8216458",
+                "table": "Table S7-R1.xls (6,702 uORFs, 830 dORFs, 2,023 lncRNA smORFs)"
+              }
+            },
+            {
+              "asset_id": "maxquant_txt.zip",
+              "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2021/05/PXD025201/maxquant_txt.zip",
+              "sha256": "6206dc52e9c95d4225f010140b019d8f90f7f1161d90ece0ef47db47489f4db6",
+              "size": 15013404,
+              "access_terms": "PRIDE PXD025201 Creative Commons Public Domain (CC0 1.0)",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "redistributable": true,
+              "metadata": {
+                "pride_id": "PXD025201",
+                "scope": "MaxQuant 1.6.15.0 proteinGroups.txt across E15.5/P42 Brain and Liver only"
+              }
+            },
+            {
+              "asset_id": "sdrf.tsv",
+              "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2021/05/PXD025201/PXD025201_community_annotated.sdrf.tsv",
+              "sha256": "8edb20fd122c35adeb570bb3b7c6646fac56f4530099549b7423270feef36d4f",
+              "size": 12423,
+              "access_terms": "PRIDE PXD025201 Creative Commons Public Domain (CC0 1.0)",
+              "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "redistributable": true,
+              "metadata": {
+                "pride_id": "PXD025201",
+                "scope": "16 LC-MS/MS run SDRF metadata (8 biological samples x 2 technical replicates)"
+              }
+            }
+          ],
+          "citations": [
+            "https://doi.org/10.1093/nar/gkab482",
+            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE94982",
+            "https://www.ebi.ac.uk/pride/archive/projects/PXD025201"
+          ],
+          "assay_kinds": [
+            "rna_seq",
+            "ribo_seq",
+            "digest_ms"
+          ],
+          "coverage": {
+            "genes": 22055,
+            "rna_ribo_samples": 24,
+            "mouse_ncorfs": 9555,
+            "uorfs": 6702,
+            "dorfs": 830,
+            "lncrna_smorfs": 2023,
+            "ncorfs_with_ms_evidence": 827,
+            "e15_rna_zero_cells": 49735,
+            "e15_ribo_zero_cells": 64110,
+            "p42_rna_zero_cells": 55784,
+            "p42_ribo_zero_cells": 57204,
+            "protein_groups": 6453,
+            "proteomics_biological_samples": 8,
+            "proteomics_runs": 16,
+            "proteomics_tissues": [
+              "Brain",
+              "Liver"
+            ],
+            "proteomics_missing_tissues": [
+              "Heart",
+              "Kidney",
+              "Lung",
+              "Retina"
+            ],
+            "proteomics_zero_cells": 45027,
+            "total_measurements": 1161888
+          },
+          "processing": {
+            "importer": "wang-mouse-translatome-v1",
+            "software": "orfdata",
+            "version": "0.71.0",
+            "strain": "C57BL/6",
+            "stages": [
+              "E15.5",
+              "P42"
+            ],
+            "tissues": [
+              "Brain",
+              "Heart",
+              "Kidney",
+              "Liver",
+              "Lung",
+              "Retina"
+            ],
+            "scope": "GRCm38 / GENCODE M18 six-tissue embryonic/adult mouse RNA/Ribo TPM, 9,555 Ribo-TISH mouse ncORFs (Table S7), and PXD025201 MaxQuant Brain/Liver LC-MS/MS proteomics"
+          },
+          "schema": "orfdata.measurements.v1"
+        },
+        "distribution": {
+          "redistributable": true,
+          "access_terms": "Built locally from public-domain NCBI GEO (GSE94982), CC-BY-4.0 PMC8216458 supplements, and CC0 PRIDE PXD025201. ORFdata transformation code: Apache-2.0."
+        },
+        "assets": {}
+      }
+    }
   }
 }

@@ -1,3 +1,10 @@
+# 0.71.0
+
+- Import the Wang et al. 2021 mouse tissue/stage RNA-seq, Ribo-seq, ncORF, and linked PRIDE `PXD025201` proteomics dataset (#10):
+  - Add `orfdata/sources/mouse_translatome.py` (`importer="wang-mouse-translatome-v1"`) and register build-only open-access dataset `wang-mouse-developmental-translatome` (`2026-12-17.1`, `redistributable: true`) in `orfdata/data/datasets.json` on `GRCm38` / GENCODE `M18` (`C57BL/6`).
+  - Import all 48 `GSE94982` RNA-seq and Ribo-seq libraries (6 tissues × E15.5 embryonic / P42 adult × 2 replicates across 22,055 genes; 1,058,640 exon-level TPM measurements with 24 `same_specimen` pairs keeping stages strictly separate), all 9,555 actual mouse noncanonical translated ORFs from `PMC8216458` Table S7 (6,702 uORFs, 830 dORFs, 2,023 lncRNA smORFs with genomic coordinates, exon blocks, sequences, 12-context calls, and 827 MS flags), and PRIDE `PXD025201` MaxQuant proteomics (6,453 protein groups × 16 LC-MS/MS runs across Brain and Liver only, with technical runs sharing biological `sample_id`, `biological_replicate` cross-modality pairings, explicit missing-mate pairings for Heart/Kidney/Lung/Retina, unresolved protein-group `ReferenceMapping`s, and preserved reverse/contaminant/site-only flags).
+  - Add `mouse_translatome_coverage()`, compact open-access fixtures (`tests/data/mouse_translatome/`), and tests (`tests/test_mouse_translatome.py`).
+
 # 0.70.0
 
 - Import the Chothani et al. 2022 human smORF RNA-seq, Ribo-seq, translation-efficiency, and MS atlas (#9):

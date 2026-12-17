@@ -1,0 +1,157 @@
+{
+  "dataset_id": "wang-mouse-developmental-translatome",
+  "version": "2026-12-17.1-fixture",
+  "title": "Mouse developmental translatome fixture (E15.5/P42 Brain + Heart)",
+  "references": [
+    {
+      "taxon_id": 10090,
+      "species": "mouse",
+      "genome_build": "GRCm38",
+      "annotation_name": "gencode",
+      "annotation_version": "M18",
+      "assembly_accession": null,
+      "strain": "C57BL/6",
+      "strain_taxon_id": null,
+      "sequence_sha256": null,
+      "taxonomy_version": "ncbi-2026-10-12",
+      "source_sha256": null
+    }
+  ],
+  "sources": [
+    {
+      "asset_id": "e15_rna_tpm.txt.gz",
+      "url": "https://example.invalid/mouse_translatome/e15_rna_tpm.txt.gz",
+      "sha256": "e9e92a58e6c813237236e932d1e08816bc1bef1573a0e63cb891dd4ff7515fd1",
+      "size": 186,
+      "access_terms": "Public domain / CC-BY-4.0 / CC0 real-source fixture slice",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "e15_ribo_tpm.txt.gz",
+      "url": "https://example.invalid/mouse_translatome/e15_ribo_tpm.txt.gz",
+      "sha256": "e21c3ea273349500099547d25087cf5943206e66ebeeb7d1adf394a1645c845a",
+      "size": 181,
+      "access_terms": "Public domain / CC-BY-4.0 / CC0 real-source fixture slice",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "p42_rna_tpm.txt.gz",
+      "url": "https://example.invalid/mouse_translatome/p42_rna_tpm.txt.gz",
+      "sha256": "516ce830721284c46d2145494a9b085ff1ae6b8a4f86fabc57f289de54719052",
+      "size": 177,
+      "access_terms": "Public domain / CC-BY-4.0 / CC0 real-source fixture slice",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "p42_ribo_tpm.txt.gz",
+      "url": "https://example.invalid/mouse_translatome/p42_ribo_tpm.txt.gz",
+      "sha256": "1c932d410a3abf1b626d5f079363d1dd9c07405b7cb50155885514cd11b49b36",
+      "size": 180,
+      "access_terms": "Public domain / CC-BY-4.0 / CC0 real-source fixture slice",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "series_matrix.txt.gz",
+      "url": "https://example.invalid/mouse_translatome/series_matrix.txt.gz",
+      "sha256": "7aae3a6a1149b20966ca43e2621c340b2bb25b8e554f39b753572e068050dcea",
+      "size": 4099,
+      "access_terms": "Public domain / CC-BY-4.0 / CC0 real-source fixture slice",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "supplemental_files.zip",
+      "url": "https://example.invalid/mouse_translatome/supplemental_files.zip",
+      "sha256": "2b24e186bbd27549453e6bef0bbd05e367caca947c903b944c2a68b7af250019",
+      "size": 1745,
+      "access_terms": "Public domain / CC-BY-4.0 / CC0 real-source fixture slice",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "maxquant_txt.zip",
+      "url": "https://example.invalid/mouse_translatome/maxquant_txt.zip",
+      "sha256": "c773fc2bbc93d55c02fc74b56b885bc1bd17e61320ad703924c2ff51b4fc2c1c",
+      "size": 411,
+      "access_terms": "Public domain / CC-BY-4.0 / CC0 real-source fixture slice",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    },
+    {
+      "asset_id": "sdrf.tsv",
+      "url": "https://example.invalid/mouse_translatome/sdrf.tsv",
+      "sha256": "229f0235fca022ec9ef3897e40298b90378a518f25005ef8ccfa4d699bf72724",
+      "size": 6679,
+      "access_terms": "Public domain / CC-BY-4.0 / CC0 real-source fixture slice",
+      "redistributable": true,
+      "metadata": {
+        "fixture": true
+      }
+    }
+  ],
+  "citations": [
+    "https://doi.org/10.1093/nar/gkab482"
+  ],
+  "assay_kinds": [
+    "rna_seq",
+    "ribo_seq",
+    "digest_ms"
+  ],
+  "coverage": {
+    "genes": 4,
+    "rna_ribo_samples": 8,
+    "mouse_ncorfs": 3,
+    "uorfs": 1,
+    "dorfs": 1,
+    "lncrna_smorfs": 1,
+    "ncorfs_with_ms_evidence": 1,
+    "e15_rna_zero_cells": 0,
+    "e15_ribo_zero_cells": 0,
+    "p42_rna_zero_cells": 2,
+    "p42_ribo_zero_cells": 1,
+    "protein_groups": 4,
+    "proteomics_biological_samples": 4,
+    "proteomics_runs": 8,
+    "proteomics_tissues": [
+      "Brain"
+    ],
+    "proteomics_missing_tissues": [
+      "Heart"
+    ],
+    "proteomics_zero_cells": 17,
+    "total_measurements": 96
+  },
+  "processing": {
+    "importer": "wang-mouse-translatome-v1",
+    "software": "orfdata",
+    "version": "0.71.0",
+    "strain": "C57BL/6",
+    "stages": [
+      "E15.5",
+      "P42"
+    ],
+    "tissues": [
+      "Brain",
+      "Heart"
+    ]
+  },
+  "schema": "orfdata.measurements.v1"
+}
