@@ -11,7 +11,8 @@ from .initiation_context import (
     map_initiation_position,
 )
 from .reference import ReferenceContext, canonical_species, species_taxon
-from .sequence import genetic_code, read_orf
+from .rna import ProteinProduct, RecodingEvent, RNAFeature
+from .sequence import genetic_code, normalize_frameshifts, read_orf_path
 
 _INFER_BOUNDARY = object()
 
@@ -569,7 +570,8 @@ class TranscriptORF:
     @classmethod
     def at(cls, rna, start, *, orf_id, source, protein=None, start_codon=None, recoded=None,
            translation_table=1, orf_type=None, evidence=None, context=None, start_complete=True,
-           end=None, phase=0, stop_complete=_INFER_BOUNDARY):
+           end=None, phase=0, stop_complete=_INFER_BOUNDARY, frameshifts=None,
+           recoding_events=(), products=(), initiation_features=()):
         """A source-defined ORF read from ``start`` in an RNA's spliced sequence.
 
         ``rna`` is a PyEnsembl transcript or a :class:`SourceRNA`. Codons are read
@@ -578,8 +580,12 @@ class TranscriptORF:
         start outside the genetic code's initiation codons, such as GTG; it reads
         as methionine. ``recoded`` maps codon indexes to the residue of each stop
         codon the source says is read through, for example ``{48: "U"}`` for a
-        selenocysteine. When ``protein`` is given, the translation must equal it.
-        A linear RNA ending before a stop gives ``stop_complete=False``. For a
+        selenocysteine. ``frameshifts`` declares programmed ribosomal frameshifts
+        as ``(coding_offset, shift)`` pairs (``-2``, ``-1``, ``+1``, ``+2``).
+        When ``protein`` is given, the translation must equal it. A linear RNA
+        ending before a stop gives ``stop_complete=False``; on a circular RNA
+        with no stop within one traversal, pass ``stop_complete=False`` explicitly
+        to record one bounded traversal with ``unbounded_circular=True``. For a
         fragment whose start the source does not establish, pass
         ``start_complete=False``: the first codon is read as an ordinary codon.
         ``None`` keeps a source's unknown boundary distinct from a known partial
@@ -599,6 +605,9 @@ class TranscriptORF:
             raise ValueError("Coding phase must be 0, 1 or 2")
         if phase and start_complete:
             raise ValueError("A complete start cannot have a partial leading codon")
+        normalized_shifts = normalize_frameshifts(frameshifts)
+        if phase and any(offset <= phase for offset in normalized_shifts):
+            raise ValueError("Frameshift coding_offset must occur after any leading partial codon")
         code = genetic_code(translation_table)
         reference = getattr(rna, "reference", None)
         if not isinstance(reference, ReferenceContext):
@@ -616,34 +625,59 @@ class TranscriptORF:
         sequence = rna.sequence if end is None else rna.sequence[:end]
         if not circular and start + phase + 3 > len(sequence):
             raise ValueError(f"No complete codon follows offset {start}")
-        coding, translated, stopped = read_orf(sequence, start + phase, code=code, start_codon=start_codon,
-                                               recoded=recoded, circular=circular, initiation=start_complete)
+        allow_stopless = bool(circular and stop_complete is False)
+        read_shifts = {offset - phase: shift for offset, shift in normalized_shifts.items()}
+        coding, translated, stopped, path_offsets = read_orf_path(
+            sequence, start + phase, code=code, start_codon=start_codon,
+            recoded=recoded, circular=circular, initiation=start_complete,
+            frameshifts=read_shifts or None, allow_stopless_circular=allow_stopless,
+        )
         if not coding:
             raise ValueError(f"No complete codon follows offset {start}")
+        leading_offsets = tuple(range(start, start + phase))
+        full_offsets = leading_offsets + path_offsets
+        full_coding = (str(rna.sequence[start : start + phase]).upper() if phase else "") + coding
         if end is not None:
-            if stopped and start + phase + len(coding) != end:
+            if stopped and path_offsets[-1] + 1 != end:
                 raise ValueError("The coding interval extends beyond its translated stop")
-            coding = str(rna.sequence[start:end]).upper()
-        elif not circular and not stopped:
-            coding = str(rna.sequence[start:]).upper()
-        elif phase:
-            coding = str(rna.sequence[start:start + phase]).upper() + coding
+            if not stopped and path_offsets[-1] + 1 < end:
+                tail_start = path_offsets[-1] + 1
+                full_offsets = full_offsets + tuple(range(tail_start, end))
+                full_coding = full_coding + str(rna.sequence[tail_start:end]).upper()
+        elif not circular and not stopped and path_offsets[-1] + 1 < size:
+            tail_start = path_offsets[-1] + 1
+            full_offsets = full_offsets + tuple(range(tail_start, size))
+            full_coding = full_coding + str(rna.sequence[tail_start:size]).upper()
+        unbounded_circular = bool(circular and not stopped)
         if stop_complete is not _INFER_BOUNDARY:
             if stop_complete is not None and stop_complete != stopped:
                 raise ValueError("Declared stop completeness disagrees with the coding sequence")
             stopped = stop_complete
         if protein is not None and translated != protein:
             raise ValueError(f"{orf_id} does not translate to the source protein from offset {start}")
-        offsets = [(start + i) % size for i in range(len(coding))]
+        explicit_events = tuple(recoding_events)
+        for event in explicit_events:
+            if not isinstance(event, RecodingEvent):
+                raise TypeError("recoding_events must contain RecodingEvent instances")
+            if event.coding_offset > len(full_coding):
+                raise ValueError(f"RecodingEvent coding_offset {event.coding_offset} lies outside {orf_id}")
         layout = rna_layout(rna)
+        ordered_blocks = layout_blocks(layout, rna.strand, full_offsets, ordered=True) if layout[0] else ()
+        merged_blocks = merge_genomic_ranges(ordered_blocks) if ordered_blocks else ()
         orf = object.__new__(cls)
-        orf._set(record=None, transcript=rna, start=start, end=offsets[-1] + 1, coding_sequence=coding,
+        orf._set(record=None, transcript=rna, start=start, end=full_offsets[-1] + 1, coding_sequence=full_coding,
                  context=reference, kind="extra_orf", start_complete=start_complete, stop_complete=stopped,
                  annotation_id=orf_id, source_transcript_id=versioned_id(rna), equivalent_ids=(),
-                 _blocks=layout_blocks(layout, rna.strand, offsets) if layout[0] else (),
+                 _blocks=merged_blocks, _ordered_blocks=ordered_blocks, _rna_offsets=full_offsets,
+                 _frameshifts=tuple(sorted(normalized_shifts.items())),
+                 _recoding_events=explicit_events, _unbounded_circular=unbounded_circular,
                  _source_gene=(rna.gene_id, rna.gene_name), _protein=translated, _orf_type=orf_type,
                  _evidence=evidence if evidence is not None else ORFEvidence(), _source=source,
                  _table=translation_table, _phase=phase)
+        if products:
+            orf = orf.with_products(products)
+        if initiation_features:
+            orf = orf.with_initiation_features(initiation_features)
         return orf
 
     def _set(self, **values):
@@ -776,10 +810,84 @@ class TranscriptORF:
         return self._origin
 
     @property
+    def coding_offsets(self):
+        """0-based RNA offsets of each base in ``coding_sequence`` in translation order."""
+        offsets = self.__dict__.get("_rna_offsets")
+        if offsets is not None:
+            return offsets
+        return tuple(i for a, b in self.segments for i in range(a, b))
+
+    @property
     def coding_positions(self):
-        """Genomic positions of the coding interval in RNA order, including partial codons."""
+        """Genomic positions of the coding interval in translation order, including partial codons."""
         positions = self.genomic_positions
-        return tuple(p for a, b in self.segments for p in positions[a:b])
+        if not positions:
+            return ()
+        return tuple(positions[i] for i in self.coding_offsets)
+
+    @property
+    def coding_loci(self):
+        """``(contig, strand, position)`` tuples for each coding base in translation order.
+
+        Preserves per-segment contig and strand for multi-contig or cross-strand
+        fusion :class:`~orfdata.SourceRNA` carriers; empty for unmapped RNAs.
+        """
+        segments = getattr(self.transcript, "segments", None)
+        if segments:
+            loci = tuple(
+                (seg.contig, seg.strand, pos)
+                for seg in segments
+                for pos in seg.genomic_positions
+            )
+            return tuple(loci[i] for i in self.coding_offsets)
+        positions = self.coding_positions
+        if not positions:
+            return ()
+        return tuple((self.contig, self.strand, pos) for pos in positions)
+
+    @property
+    def frameshifts(self):
+        """Declared programmed frameshifts as ``(coding_offset, shift)`` pairs."""
+        return self.__dict__.get("_frameshifts", ())
+
+    @property
+    def unbounded_circular(self):
+        """Whether this ORF traversed a circular RNA once without reaching a stop codon."""
+        return bool(self.__dict__.get("_unbounded_circular", False))
+
+    @property
+    def products(self):
+        """Processed :class:`~orfdata.ProteinProduct` slices attached to this precursor ORF."""
+        return self.__dict__.get("_products", ())
+
+    def with_products(self, products):
+        """Return a copy of this placement with validated precursor :class:`~orfdata.ProteinProduct` slices."""
+        validated = tuple(products)
+        for product in validated:
+            if not isinstance(product, ProteinProduct):
+                raise TypeError("products must contain ProteinProduct instances")
+            product.sequence(self)
+        cloned = object.__new__(type(self))
+        cloned._set(**{**self.__dict__, "_products": validated})
+        return cloned
+
+    @property
+    def initiation_features(self):
+        """Linked :class:`~orfdata.RNAFeature` initiation elements (such as IRESs) on this RNA."""
+        return self.__dict__.get("_initiation_features", ())
+
+    def with_initiation_features(self, features):
+        """Return a copy of this placement linked to validated :class:`~orfdata.RNAFeature` elements."""
+        validated = tuple(features)
+        own_id = versioned_id(self.transcript)
+        for feature in validated:
+            if not isinstance(feature, RNAFeature):
+                raise TypeError("initiation_features must contain RNAFeature instances")
+            if feature.rna is not self.transcript and versioned_id(feature.rna) != own_id:
+                raise ValueError(f"RNAFeature {feature.feature_id} belongs to a different RNA")
+        cloned = object.__new__(type(self))
+        cloned._set(**{**self.__dict__, "_initiation_features": validated})
+        return cloned
 
     @property
     def translation_table(self):
@@ -823,37 +931,245 @@ class TranscriptORF:
     def reference_context(self):
         return self.context
 
-    def map_genomic_position(self, position, *, genome_build):
-        """Map a base in this placement; incomplete codons keep explicit unavailable residues."""
+    @property
+    def recoding_events(self):
+        """Structured :class:`~orfdata.RecodingEvent` records along this coding path.
+
+        Unifies explicit recoding events (such as ribosome skipping or annotated
+        cis-elements), decoded internal stop codons (selenocysteine and
+        readthrough), declared programmed frameshifts, Ensembl subcodon introns,
+        -1 reread exon junctions, and :class:`~orfdata.RNAEdit` sites inside the
+        coding path.
+        """
+        events = []
+        seen = set()
+        for event in self.__dict__.get("_recoding_events", ()):
+            events.append(event)
+            seen.add((event.kind, event.coding_offset))
+
+        origin = self._origin
+        positions = self.coding_positions
+        offsets = self.coding_offsets
+        rna_positions = self.genomic_positions
+
+        if origin is not None:
+            for codon_index, codon, residue in self.decoded_stop_codons:
+                c_off = origin + 3 * codon_index
+                kind = "selenocysteine" if residue == "U" else "stop_readthrough"
+                if (kind, c_off) in seen:
+                    continue
+                g_pos = positions[c_off : c_off + 3] if positions else ()
+                events.append(RecodingEvent(
+                    kind=kind,
+                    coding_offset=c_off,
+                    codon_index=codon_index,
+                    codon=codon,
+                    residue=residue,
+                    genomic_positions=g_pos,
+                    source=self.source,
+                ))
+                seen.add((kind, c_off))
+
+        for c_off, shift in self.frameshifts:
+            if ("programmed_frameshift", c_off) in seen:
+                continue
+            g_pos = ()
+            if shift < 0 and positions:
+                g_pos = positions[c_off : c_off - shift]
+            elif shift > 0 and rna_positions and 0 < c_off < len(offsets):
+                prev_off = offsets[c_off - 1]
+                g_pos = tuple(rna_positions[(prev_off + 1 + k) % len(rna_positions)] for k in range(shift))
+            events.append(RecodingEvent(
+                kind="programmed_frameshift",
+                coding_offset=c_off,
+                shift=shift,
+                genomic_positions=g_pos,
+                source=self.source,
+            ))
+            seen.add(("programmed_frameshift", c_off))
+
+        for c_off, g_start, g_end, shift in self.subcodon_introns:
+            if ("programmed_frameshift", c_off) in seen:
+                continue
+            events.append(RecodingEvent(
+                kind="programmed_frameshift",
+                coding_offset=c_off,
+                shift=shift,
+                genomic_positions=tuple(range(g_start, g_end + 1)),
+                source=self.source,
+            ))
+            seen.add(("programmed_frameshift", c_off))
+
+        for rna_offset, g_pos in getattr(self.transcript, "reread_junctions", ()):
+            for c_off, mapped_off in enumerate(offsets):
+                if c_off > 0 and mapped_off == rna_offset and ("programmed_frameshift", c_off) not in seen:
+                    events.append(RecodingEvent(
+                        kind="programmed_frameshift",
+                        coding_offset=c_off,
+                        shift=-1,
+                        genomic_positions=(g_pos,),
+                        source=self.source,
+                    ))
+                    seen.add(("programmed_frameshift", c_off))
+
+        for edit in getattr(self.transcript, "edits", ()):
+            for c_off, mapped_off in enumerate(offsets):
+                if mapped_off != edit.position or ("rna_editing", c_off) in seen:
+                    continue
+                codon_index = None if origin is None or c_off < origin else (c_off - origin) // 3
+                codon_str, residue = None, None
+                if codon_index is not None:
+                    codon_start = origin + 3 * codon_index
+                    if codon_start + 3 <= len(self.coding_sequence):
+                        codon_str = self.coding_sequence[codon_start : codon_start + 3]
+                        if codon_index < len(self.protein_sequence):
+                            residue = self.protein_sequence[codon_index]
+                        elif self.stop_complete and codon_index == len(self.protein_sequence):
+                            residue = "*"
+                events.append(RecodingEvent(
+                    kind="rna_editing",
+                    coding_offset=c_off,
+                    codon_index=codon_index,
+                    codon=codon_str,
+                    residue=residue,
+                    genomic_positions=(positions[c_off],) if positions else (),
+                    source=edit.source,
+                    evidence=edit.evidence,
+                ))
+                seen.add(("rna_editing", c_off))
+
+        return tuple(sorted(events, key=lambda e: (e.coding_offset, e.kind)))
+
+    def recoding_events_at(self, position, *, genome_build, contig=None):
+        """Return all :class:`~orfdata.RecodingEvent` records overlapping ``position``."""
+        if type(position) is not int or position < 1:
+            raise ValueError("position must be a positive integer")
+        if genome_build != self.genome_build:
+            raise ValueError(f"Expected genome build {self.genome_build}, got {genome_build}")
+        status = getattr(self.transcript, "mapping_status", None)
+        if status in ("unmapped", "ambiguous"):
+            raise ValueError(
+                f"Carrier RNA {self.transcript.id!r} has mapping_status={status!r} and no validated unique genomic mapping"
+            )
+        if contig is not None and self.contig is not None:
+            if normalize_contig(contig, self.genome_build) != normalize_contig(self.contig, self.genome_build):
+                return ()
+        return tuple(e for e in self.recoding_events if position in e.genomic_positions)
+
+    def map_genomic_positions(self, position, *, genome_build, contig=None):
+        """Map a 1-based genomic base to every coding offset hitting ``position``.
+
+        Returns one mapping dictionary per occurrence in translation order
+        (including both frames for a base reread by a -1 ribosomal frameshift),
+        with any overlapping ``recoding_events`` attached. Raises ``ValueError``
+        when the carrier RNA has an ``unmapped`` or ``ambiguous`` genomic status,
+        or when a multi-contig fusion RNA is queried without ``contig``.
+        """
         from dataclasses import asdict
 
         if type(position) is not int or position < 1:
             raise ValueError("position must be a positive integer")
         if genome_build != self.genome_build:
             raise ValueError(f"Expected genome build {self.genome_build}, got {genome_build}")
-        positions = self.coding_positions
-        if position not in positions:
-            return None
-        offset = positions.index(position)
+        status = getattr(self.transcript, "mapping_status", None)
+        if status in ("unmapped", "ambiguous"):
+            raise ValueError(
+                f"Carrier RNA {self.transcript.id!r} has mapping_status={status!r} and no validated unique genomic mapping"
+            )
+        if status == "fusion" and self.contig is None:
+            if contig is None:
+                raise ValueError("Multi-contig fusion RNA requires an explicit contig for genomic position mapping")
+            target_contig = normalize_contig(contig, self.genome_build)
+            matching_offsets = [
+                i for i, (c, _, p) in enumerate(self.coding_loci)
+                if p == position and normalize_contig(c, self.genome_build) == target_contig
+            ]
+        else:
+            if contig is not None and self.contig is not None:
+                if normalize_contig(contig, self.genome_build) != normalize_contig(self.contig, self.genome_build):
+                    return ()
+            positions = self.coding_positions
+            matching_offsets = [i for i, p in enumerate(positions) if p == position]
+        if not matching_offsets:
+            return ()
         origin = self.coding_origin
-        index = None if origin is None else (offset - origin) // 3
-        codon = None if index is None else origin + 3 * index
-        complete = codon is not None and 0 <= codon and codon + 3 <= len(positions)
-        stop = bool(complete and self.stop_complete and index == len(self.protein_sequence))
-        amino = "*" if stop else (self.protein_sequence[index] if complete and index is not None and
-                                  0 <= index < len(self.protein_sequence) else None)
-        covered = [p for p in self.evidence.peptides if amino is not None and index is not None and any(
-            a <= index + 1 <= b for a, b in p.protein_intervals)]
-        return dict(orf_id=self.orf_id, genome_build=self.genome_build,
-                    coding_nucleotide_offset=offset,
-                    amino_acid_position=None if amino is None or index is None else index + 1,
-                    reference_amino_acid=amino,
-                    role=("frame_unknown" if origin is None else "partial_codon" if not complete
-                          else "stop_codon" if stop else "start_codon" if index == 0 and self.start_complete
-                          else "body"),
-                    reference_peptides=[asdict(p) for p in covered],
-                    reference_ms_support=any(p.is_supporting for p in covered),
-                    mutant_translation_evidence="not_assessed")
+        all_events = self.recoding_events
+        coding_len = len(self.coding_sequence)
+        results = []
+        for offset in matching_offsets:
+            index = None if origin is None else (offset - origin) // 3
+            codon = None if index is None else origin + 3 * index
+            complete = codon is not None and 0 <= codon and codon + 3 <= coding_len
+            stop = bool(complete and self.stop_complete and index == len(self.protein_sequence))
+            amino = "*" if stop else (self.protein_sequence[index] if complete and index is not None and
+                                      0 <= index < len(self.protein_sequence) else None)
+            covered = [p for p in self.evidence.peptides if amino is not None and index is not None and any(
+                a <= index + 1 <= b for a, b in p.protein_intervals)]
+            overlapping = [
+                e.to_dict() for e in all_events
+                if position in e.genomic_positions
+                or e.coding_offset == offset
+                or (index is not None and e.codon_index == index)
+            ]
+            results.append(dict(
+                orf_id=self.orf_id,
+                genome_build=self.genome_build,
+                coding_nucleotide_offset=offset,
+                amino_acid_position=None if amino is None or index is None else index + 1,
+                reference_amino_acid=amino,
+                role=("frame_unknown" if origin is None else "partial_codon" if not complete
+                      else "stop_codon" if stop else "start_codon" if index == 0 and self.start_complete
+                      else "body"),
+                reference_peptides=[asdict(p) for p in covered],
+                reference_ms_support=any(p.is_supporting for p in covered),
+                recoding_events=overlapping,
+                mutant_translation_evidence="not_assessed",
+            ))
+        return tuple(results)
+
+    def map_genomic_position(self, position, *, genome_build, contig=None):
+        """Map a base in this placement; incomplete codons keep explicit unavailable residues."""
+        hits = self.map_genomic_positions(position, genome_build=genome_build, contig=contig)
+        return hits[0] if hits else None
+
+    def map_products(self, position, *, genome_build, contig=None, cleavage_flank=1):
+        """Map a 1-based genomic position onto attached processed :attr:`products`.
+
+        Parameters
+        ----------
+        position : int
+            1-based genomic coordinate.
+        genome_build : str
+            Expected genome assembly name.
+        contig : str, optional
+            Contig name (required for multi-contig fusion carriers).
+        cleavage_flank : int, default 1
+            Number of residues on each side of a cleavage site flagged as
+            overlapping a cleavage boundary.
+
+        Returns
+        -------
+        tuple of dict
+            One entry per ``(coding_hit, product)`` overlapping ``position`` or
+            within ``cleavage_flank`` residues of a product cleavage site.
+        """
+        hits = self.map_genomic_positions(position, genome_build=genome_build, contig=contig)
+        mapped = []
+        for hit in hits:
+            aa_pos = hit["amino_acid_position"]
+            if aa_pos is None or hit["role"] == "stop_codon":
+                continue
+            residue_index = aa_pos - 1
+            for product in self.products:
+                item = product.map_precursor_residue(residue_index, cleavage_flank=cleavage_flank)
+                if item is not None:
+                    mapped.append(dict(
+                        item,
+                        precursor_amino_acid_position=aa_pos,
+                        reference_amino_acid=hit["reference_amino_acid"],
+                        coding_nucleotide_offset=hit["coding_nucleotide_offset"],
+                    ))
+        return tuple(mapped)
 
     def map_initiation_position(self, position, *, genome_build):
         """Map this placement's initiation context, when its start is known."""
@@ -979,6 +1295,20 @@ class TranscriptORF:
         return self.__dict__["_blocks"]
 
     @property
+    def ordered_coding_blocks(self):
+        """1-based inclusive genomic blocks in translation order, without merging reread bases."""
+        ordered = self.__dict__.get("_ordered_blocks")
+        if ordered is not None:
+            return ordered
+        blocks = self.coding_blocks
+        if not blocks:
+            return ()
+        if self.wraps_junction:
+            layout = self.__dict__.get("_layout") or rna_layout(self.transcript)
+            return layout_blocks(layout, self.transcript.strand, self.coding_offsets, ordered=True) if layout[0] else ()
+        return blocks if self.strand == "+" else blocks[::-1]
+
+    @property
     def on_source_transcript(self):
         """Whether this is the transcript the ORF's source, or any merged source, defines it on.
 
@@ -1025,7 +1355,7 @@ class TranscriptORF:
         transcript = self.transcript
         genome = transcript.genome
         species = getattr(genome, "species", None)
-        return dict(
+        result = dict(
             schema="orfdata.transcript_orf.v1",
             kind=self.kind,
             orf_id=self.orf_id,
@@ -1078,6 +1408,21 @@ class TranscriptORF:
             subcodon_introns=self.subcodon_introns,
             coordinates="0-based-half-open-cdna;1-based-inclusive-genome",
         )
+        default_ordered = self.coding_blocks if self.strand == "+" else self.coding_blocks[::-1]
+        if self.ordered_coding_blocks and self.ordered_coding_blocks != default_ordered:
+            result["ordered_coding_blocks"] = self.ordered_coding_blocks
+        if self.frameshifts:
+            result["frameshifts"] = self.frameshifts
+        explicit_events = self.__dict__.get("_recoding_events", ())
+        if explicit_events:
+            result["recoding_events"] = [e.to_dict() for e in explicit_events]
+        if self.products:
+            result["products"] = [p.to_dict() for p in self.products]
+        if self.initiation_features:
+            result["initiation_features"] = [f.to_dict() for f in self.initiation_features]
+        if self.unbounded_circular:
+            result["unbounded_circular"] = True
+        return result
 
     @classmethod
     def from_dict(cls, value, transcript):
@@ -1109,8 +1454,14 @@ class TranscriptORF:
         for field in ("contig", "strand"):
             if field in resolved and resolved[field] != getattr(transcript, field):
                 raise ValueError(f"Transcript ORF snapshot carrier {field} mismatch")
+        products = tuple(ProteinProduct.from_dict(p) for p in value.get("products", ()))
+        initiation_features = tuple(RNAFeature.from_dict(f, transcript) for f in value.get("initiation_features", ()))
         if value.get("record") is not None:
             restored = cls(_record(value["record"]), transcript, context=context, any_transcript=True)
+            if products:
+                restored = restored.with_products(products)
+            if initiation_features:
+                restored = restored.with_initiation_features(initiation_features)
         else:
             if value.get("model") is not None:
                 raise ValueError("Transcript ORF snapshot lacks its catalogue record")
@@ -1130,6 +1481,8 @@ class TranscriptORF:
             origin = value["coding_origin"]
             if origin is not None and (type(origin) is not int or not -2 <= origin <= 2):
                 raise ValueError("Transcript ORF snapshot has an invalid coding origin")
+            frameshifts = tuple((int(o), int(s)) for o, s in value.get("frameshifts", ()))
+            explicit_recoding = tuple(RecodingEvent.from_dict(e) for e in value.get("recoding_events", ()))
             restored = object.__new__(cls)
             restored._set(record=None, transcript=transcript, context=context,
                           kind=value["kind"], start=start, end=end,
@@ -1141,15 +1494,18 @@ class TranscriptORF:
                           _orf_type=value["orf_type"], _table=value["translation_table"],
                           _coding_origin=origin, _evidence=ORFEvidence.from_dict(value["evidence"]),
                           _blocks=tuple(tuple(b) for b in value["coding_blocks"]), _layout=rna_layout(transcript))
-            coding = "".join(restored.transcript_sequence[a:b] for a, b in restored.segments)
-            if coding != restored.coding_sequence:
-                raise ValueError("Transcript ORF snapshot coding sequence differs from its RNA")
-            offsets = [i for a, b in restored.segments for i in range(a, b)]
-            restored_layout = restored.__dict__["_layout"]
-            blocks = (layout_blocks(restored_layout, transcript.strand, offsets)
-                      if restored_layout[0] else ())
-            if blocks != restored.coding_blocks:
-                raise ValueError("Transcript ORF snapshot coding path differs from its RNA")
+            if not frameshifts:
+                coding = "".join(restored.transcript_sequence[a:b] for a, b in restored.segments)
+                if coding != restored.coding_sequence:
+                    raise ValueError("Transcript ORF snapshot coding sequence differs from its RNA")
+                offsets = [i for a, b in restored.segments for i in range(a, b)]
+                restored_layout = restored.__dict__["_layout"]
+                blocks = (layout_blocks(restored_layout, transcript.strand, offsets)
+                          if restored_layout[0] else ())
+                if blocks != restored.coding_blocks:
+                    raise ValueError("Transcript ORF snapshot coding path differs from its RNA")
+            else:
+                coding = restored.coding_sequence
             if restored.kind == "extra_orf":
                 # Replay the source-defined translation rather than trusting a
                 # mutually consistent set of exported phase/protein fields.
@@ -1160,10 +1516,17 @@ class TranscriptORF:
                     recoded={index: residue for index, _, residue in value["decoded_stop_codons"]},
                     translation_table=value["translation_table"], orf_type=value["orf_type"],
                     evidence=ORFEvidence.from_dict(value["evidence"]), context=context,
-                    start_complete=value["start_complete"], stop_complete=value["stop_complete"])
-            elif ((restored.start_complete and origin != 0)
-                  or (restored.stop_complete and origin != len(coding) - 3 * (len(restored.protein_sequence) + 1))):
-                raise ValueError("Transcript ORF snapshot coding phase contradicts its annotated boundaries")
+                    start_complete=value["start_complete"], stop_complete=value["stop_complete"],
+                    frameshifts=frameshifts or None, recoding_events=explicit_recoding,
+                    products=products, initiation_features=initiation_features)
+            else:
+                if ((restored.start_complete and origin != 0)
+                        or (restored.stop_complete and origin != len(coding) - 3 * (len(restored.protein_sequence) + 1))):
+                    raise ValueError("Transcript ORF snapshot coding phase contradicts its annotated boundaries")
+                if products:
+                    restored = restored.with_products(products)
+                if initiation_features:
+                    restored = restored.with_initiation_features(initiation_features)
         exported = restored.to_dict()
         # Before 0.42.1, v1 snapshots did not include the carrier's locus.
         # Only absent fields are optional: an explicit null still must agree.

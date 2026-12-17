@@ -80,21 +80,75 @@ def genetic_code(table_id):
         ) from None
 
 
-def read_orf(sequence, start, *, code, start_codon=None, recoded=None, circular=False, initiation=True):
-    """Read codons from ``start`` to the first stop; return ``(coding, protein, stopped)``.
+def normalize_frameshifts(frameshifts):
+    """Validate and normalize ``(coding_offset, shift)`` pairs into a dict."""
+    if not frameshifts:
+        return {}
+    items = frameshifts.items() if isinstance(frameshifts, Mapping) else frameshifts
+    normalized = {}
+    for offset, shift in items:
+        if type(offset) is not int or offset < 1:
+            raise ValueError("Frameshift coding_offset must be a positive integer")
+        if type(shift) is not int or shift not in (-2, -1, 1, 2):
+            raise ValueError("Frameshift shift must be -2, -1, +1, or +2")
+        if offset in normalized:
+            raise ValueError(f"Duplicate frameshift at coding offset {offset}")
+        normalized[offset] = shift
+    return normalized
 
-    The first codon must be one of the code's initiation codons, or exactly
-    ``start_codon`` when the source declares another one; either way it reads
-    as methionine. ``recoded`` maps 0-based codon indexes to residues for stop
-    codons the source says are read through, such as selenocysteine ``U``.
-    A circular sequence is read across its junction at most once around; a
-    linear one that ends before a stop gives ``stopped=False``.
+
+def read_orf_path(
+    sequence,
+    start,
+    *,
+    code,
+    start_codon=None,
+    recoded=None,
+    circular=False,
+    initiation=True,
+    frameshifts=None,
+    allow_stopless_circular=False,
+):
+    """Read codons from ``start`` to the first stop, returning exact RNA offsets.
+
+    Parameters
+    ----------
+    sequence : str
+        Spliced RNA sequence (T-alphabet).
+    start : int
+        0-based RNA offset of the first coding base.
+    code : GeneticCode
+        NCBI genetic code for decoding codons.
+    start_codon : str, optional
+        Source-declared non-standard initiation codon; reads as methionine.
+    recoded : mapping of int to str, optional
+        Map of 0-based codon index to residue for stop codons read through
+        (for example ``{48: "U"}`` for selenocysteine).
+    circular : bool, default False
+        Whether the RNA is circular (last base joined to first).
+    initiation : bool or None, default True
+        Whether the first codon is a complete initiation codon (reads as ``M``).
+    frameshifts : mapping or iterable of (int, int), optional
+        Programmed ribosomal frameshifts as ``(coding_offset, shift)`` where
+        ``coding_offset`` is the 0-based nucleotide count read before the shift
+        and ``shift`` is ``-2``, ``-1`` (reread bases), ``+1``, or ``+2`` (skip
+        bases).
+    allow_stopless_circular : bool, default False
+        If ``True`` and ``circular`` is ``True``, return one full traversal with
+        ``stopped=False`` when no stop codon is reached instead of raising.
+
+    Returns
+    -------
+    tuple of (str, str, bool, tuple of int)
+        ``(coding, protein, stopped, rna_offsets)`` where ``rna_offsets`` gives
+        the 0-based RNA offset of each base in ``coding``.
     """
     sequence = str(sequence).upper()
     length = len(sequence)
     if not 0 <= start < length:
         raise ValueError(f"Start {start} is outside the RNA sequence")
     recoded = dict(recoded or {})
+    shifts = normalize_frameshifts(frameshifts)
     first = (sequence[start:] + sequence[:start])[:3] if circular else sequence[start : start + 3]
     if not initiation:
         if start_codon is not None:
@@ -106,22 +160,42 @@ def read_orf(sequence, start, *, code, start_codon=None, recoded=None, circular=
         raise ValueError(
             "Unsupported ORF initiation codon %s for NCBI table %d; declare start_codon "
             "for a source-supported non-standard start" % (first, code.table_id))
-    residues, coding, offset = [], [], start
+    residues, coding, rna_offsets = [], [], []
+    offset, coding_len = start, 0
     while True:
-        if circular:
-            if offset - start + 3 > length:
+        codon_bases, codon_positions = [], []
+        hit_end = False
+        for _ in range(3):
+            if coding_len in shifts:
+                delta = shifts.pop(coding_len)
+                offset += delta
+                if not circular and not 0 <= offset < length:
+                    raise ValueError(f"Frameshift at coding offset {coding_len} moves outside the RNA")
+            if circular:
+                if offset - start >= length:
+                    hit_end = True
+                    break
+                pos = offset % length
+            else:
+                if offset >= length:
+                    hit_end = True
+                    break
+                pos = offset
+            codon_bases.append(sequence[pos])
+            codon_positions.append(pos)
+            offset += 1
+            coding_len += 1
+        if hit_end:
+            if circular and not allow_stopless_circular:
                 raise ValueError("No stop codon within one traversal of the circular RNA")
-            codon = "".join(sequence[(offset + i) % length] for i in range(3))
-        else:
-            codon = sequence[offset : offset + 3]
-            if len(codon) < 3:
-                break
+            break
+        codon = "".join(codon_bases)
         if any(b not in "ACGT" for b in codon):
-            raise ValueError(f"Ambiguous base in codon at {offset % length}")
+            raise ValueError(f"Ambiguous base in codon at {codon_positions[0]}")
         index = len(residues)
         residue = "M" if index == 0 and initiation else code.codons[codon]
         coding.append(codon)
-        offset += 3
+        rna_offsets.extend(codon_positions)
         if residue == "*":
             if index in recoded:
                 residues.append(recoded.pop(index))
@@ -132,8 +206,30 @@ def read_orf(sequence, start, *, code, start_codon=None, recoded=None, circular=
         residues.append(residue)
     if recoded:
         raise ValueError(f"Recoded codons {sorted(recoded)} lie beyond the ORF's stop")
+    if shifts:
+        raise ValueError(f"Frameshifts at coding offsets {sorted(shifts)} lie beyond the ORF's stop")
     stopped = bool(coding) and code.codons[coding[-1]] == "*" and len(coding) - 1 == len(residues)
-    return "".join(coding), "".join(residues), stopped
+    return "".join(coding), "".join(residues), stopped, tuple(rna_offsets)
+
+
+def read_orf(sequence, start, *, code, start_codon=None, recoded=None, circular=False, initiation=True,
+             frameshifts=None, allow_stopless_circular=False):
+    """Read codons from ``start`` to the first stop; return ``(coding, protein, stopped)``.
+
+    The first codon must be one of the code's initiation codons, or exactly
+    ``start_codon`` when the source declares another one; either way it reads
+    as methionine. ``recoded`` maps 0-based codon indexes to residues for stop
+    codons the source says are read through, such as selenocysteine ``U``.
+    A circular sequence is read across its junction at most once around unless
+    ``allow_stopless_circular=True``; a linear one that ends before a stop
+    gives ``stopped=False``.
+    """
+    coding, protein, stopped, _ = read_orf_path(
+        sequence, start, code=code, start_codon=start_codon, recoded=recoded,
+        circular=circular, initiation=initiation, frameshifts=frameshifts,
+        allow_stopless_circular=allow_stopless_circular,
+    )
+    return coding, protein, stopped
 
 
 _DNA_COMPLEMENT = str.maketrans("ACGTRYKMBVDHNacgtrykmbvdhn", "TGCAYRMKVBHDNtgcayrmkvbhdn")
