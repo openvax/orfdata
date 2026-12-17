@@ -677,6 +677,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Mouse ORFs from OpenProt">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#openprot-human-and-yeast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpenProt human and yeast
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1621,6 +1638,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Mouse ORFs from OpenProt">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#openprot-human-and-yeast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpenProt human and yeast
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1772,8 +1806,8 @@
 </tr>
 <tr>
 <td>Human</td>
-<td>the bundled GENCODE set; optionally <a href="#human-ribo-seq-orfs-optional">Chang et al.'s and Yang et al.'s Ribo-seq ORFs</a></td>
-<td style="text-align: right;">7,264; 69,286 with both</td>
+<td>the bundled GENCODE set; optionally <a href="#openprot-human-and-yeast">OpenProt's MS-supported ORFs</a>, <a href="#human-ribo-seq-orfs-optional">Chang et al.'s, and Yang et al.'s Ribo-seq ORFs</a></td>
+<td style="text-align: right;">7,264 default (113,055 OpenProt; 69,286 with Chang+Yang)</td>
 </tr>
 <tr>
 <td>Zebrafish</td>
@@ -1787,8 +1821,8 @@
 </tr>
 <tr>
 <td>Yeast</td>
-<td><a href="#zebrafish-c-elegans-and-yeast">Yang et al.'s Ribo-seq ORFs</a></td>
-<td style="text-align: right;">1,369</td>
+<td><a href="#openprot-human-and-yeast">OpenProt's MS-supported ORFs</a> and <a href="#zebrafish-c-elegans-and-yeast">Yang et al.'s Ribo-seq ORFs</a></td>
+<td style="text-align: right;">3 OpenProt + 1,369 RibORF</td>
 </tr>
 <tr>
 <td>Dog</td>
@@ -1863,6 +1897,12 @@ orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class
 <li><strong>Other assemblies &amp; dog:</strong> lifts automatically to GRCm38/NCBIM37 once chains are downloaded (<code>--accept-terms</code> for UCSC's GRCm39→GRCm38 chain; <a href="#every-assembly-of-a-species">details</a>). OpenProt has no dog data and mouse evidence is never transferred to dog.</li>
 </ul>
 <p>Cite Leblanc S, et al. <em>OpenProt 2.0 builds a path to the functional characterization of alternative proteins.</em> Nucleic Acids Res. 2024;52(D1):D522–D528, <a href="https://doi.org/10.1093/nar/gkad1050">doi:10.1093/nar/gkad1050</a>.</p>
+<h3 id="openprot-human-and-yeast">OpenProt human and yeast<a class="headerlink" href="#openprot-human-and-yeast" title="Permanent link">&para;</a></h3>
+<p>The same build-only OpenProt 2.2 adapter (<code>openprot-v1</code>, verified coordinate convention from <a href="https://github.com/openvax/orfdata/issues/55">#55</a>, never redistributed) also registers human and S288c yeast catalogues. Inspect per-species availability (including explicit absence of dog and cat from OpenProt 2.2) via <code>openprot_species_coverage()</code> in <code>orfdata.sources.openprot</code>.</p>
+<ul>
+<li><strong><code>openprot-human</code> (optional, priority 10):</strong> 557,913 source rows (GRCh38 Ensembl 106, <code>min_2_pep</code>) yield 113,055 records (112,183 accessions, 112,171 distinct protein sequences, 224,366 aggregate evidence summaries) and 320,243 unresolved non-Ensembl rows. The single Ensembl mitochondrial assignment (<code>IP_306399</code> on <code>ENST00000361381.2</code>, <code>MT-ND4</code>, <code>ATA</code> start / <code>AGG</code> stop) explicitly declares NCBI Vertebrate Mitochondrial translation table 2; its parallel non-Ensembl <code>ND4</code> row stays unresolved. Build with <code>orfdata catalogs build openprot-human</code> and select via <code>catalogs=["openprot-human"]</code> or <code>catalogs="all"</code>.</li>
+<li><strong><code>openprot-yeast</code> (default for yeast, priority 10):</strong> 6 source rows on S288c (<code>R64-1-1</code> Ensembl 106, <code>GCA_000146045.2</code>, <code>min_2_pep</code>) yield 3 Ensembl records (<code>IP_003019</code>, <code>IP_010839</code>, <code>IP_015446</code> on <code>YDR176W_mRNA</code>, <code>YLR328W_mRNA</code>, <code>YPL116W_mRNA</code>) and 3 unresolved RefSeq rows. Installed alongside <code>riborf-yeast</code> by <code>orfdata setup --species yeast</code>.</li>
+</ul>
 <h2 id="human-ribo-seq-orfs-optional">Human Ribo-seq ORFs (optional)<a class="headerlink" href="#human-ribo-seq-orfs-optional" title="Permanent link">&para;</a></h2>
 <p><code>load_catalog(species="human")</code> defaults to the bundled GENCODE catalogue (7,264 ORFs, offline, ~1 s). Two larger human Ribo-seq catalogues are opt-in because loading all three takes ~1 min and several GB of memory (69,286 merged ORFs; 69,162 place on Ensembl 115):</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--catalogs<span class="w"> </span>all<span class="w">   </span><span class="c1"># Builds both; about 225 MB of sources</span>

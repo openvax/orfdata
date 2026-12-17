@@ -1535,8 +1535,18 @@ unquantifiable values never become zeros. Author-calibrated SRM estimates have
 with its original FPKM input and calibration assumption.</p>
 <p>The QconCAT FASTA contains 93 synthetic calibration standards, not native yeast
 proteins. Four reported peptides do not match their assigned standard; their
-measurements retain an explicit validation flag. See <a href="https://github.com/openvax/orfdata/issues/34">source reconciliation #34</a>.
-Raw transitions and light/heavy ratios are not supplied in the processed
+measurements retain an explicit validation flag. Auditing the deposited
+<code>qconcat.fasta</code> and PRIDE <code>PXD002694</code> exports (<code>copy_source_reconciliation()</code> in
+<code>orfdata.sources.copy</code>; no published erratum on Crossref as of December 2026)
+accounts for all five workbook anomalies without altering author values:</p>
+<ul>
+<li>Row 813 (<code>CopyCat022</code>, <code>YDR179C</code>/<code>CSN9</code>): <code>EECQIEDDGIIESHLIQLQNIFK</code> aligns to <code>CopyCat022</code> pos 19 (<code>EECQIEDDGIIEHLIQLQNIFK</code>, 1-aa <code>S</code> deletion in the FASTA).</li>
+<li>Row 842 (<code>CopyCat022</code>, <code>YLR293C_YOR185C</code>/<code>GSP1_GSP2</code>): <code>FDVWDTAGQEK</code> aligns to <code>CopyCat022</code> pos 513 (<code>FDVWDTAGQEG</code>, C-terminal <code>K</code> replaced by the glu-fibrinopeptide tag junction <code>G</code>).</li>
+<li>Row 1397 (<code>CopyCat037</code>, <code>YNL079C</code>/<code>TPM1</code>): <code>NQQLEEDLEESDTK</code> aligns to <code>CopyCat037</code> pos 332 (<code>NQQLEEDLEESDTL</code>, C-terminal <code>K</code>→<code>L</code> mismatch).</li>
+<li>Row 2411 (<code>CopyCat068</code>, <code>YBR216C</code>/<code>YBP1</code>): <code>YLGAAVSTIEK</code> aligns to <code>CopyCat068</code> pos 65 (<code>YLGAVSTIEK</code>, 1-aa <code>A</code> deletion in the FASTA).</li>
+<li><code>LabelFree</code> duplicate <code>YNL239W</code>: both <code>Progenesis_Rep1_Proteins_Top3.csv</code> (<code>1::LAP3_Q01532</code>) and <code>maxquant_proteinGroups.txt</code> in <code>PXD002694</code> contain a single <code>LAP3</code> protein group, so the workbook label collision cannot be reassigned without author correction and both native rows remain distinct.</li>
+</ul>
+<p>Raw transitions and light/heavy ratios are not supplied in the processed
 workbook. SRM raw data are identified by PASS00717; PXD002694 is the label-free
 deposit. RNA is from GSE73898. Cufflinks LOWDATA rows retain their original
 positive/zero estimates and confidence bounds in provenance, while the query
