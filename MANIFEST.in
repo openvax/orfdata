@@ -21,3 +21,4 @@ recursive-include tests/data/mammary_stroma *.gz *.txt *.xml
 recursive-include tests/data/t2t *.txt
 recursive-include tests/data/gencode_phase2 *.bed *.fna *.faa *.gz *.md
 recursive-include tests/data/transcode *.xlsx *.tsv *.md
+recursive-include tests/data/eraslan *.zip *.json *.md

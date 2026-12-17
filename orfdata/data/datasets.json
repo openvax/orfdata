@@ -3762,5 +3762,197 @@
         "assets": {}
       }
     }
+  },
+  "eraslan-human-tissue-companion": {
+    "default_version": "2026-12-17.1",
+    "versions": {
+      "2026-12-17.1": {
+        "manifest": {
+          "dataset_id": "eraslan-human-tissue-companion",
+          "version": "2026-12-17.1",
+          "title": "Eraslan companion human tissue major-isoform, exon/intron, and PTR reprocessing",
+          "references": [
+            {
+              "taxon_id": 9606,
+              "species": "human",
+              "genome_build": "GRCh38",
+              "annotation_name": "ensembl",
+              "annotation_version": "83",
+              "assembly_accession": "GCA_000001405.20",
+              "strain": null,
+              "strain_taxon_id": null,
+              "sequence_sha256": null,
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": null
+            }
+          ],
+          "sources": [
+            {
+              "asset_id": "ev1.zip",
+              "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379048.1/MSB-15-e8513-s003.zip",
+              "sha256": "9bea1dad789a2681c5ff95d5ae0a46081c6d5841514da27b846e3ce9b8cd3800",
+              "size": 1339915,
+              "access_terms": "CC-BY-4.0; Eraslan et al. (2019)",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "redistributable": true,
+              "metadata": {
+                "attribution": "Eraslan et al. (2019); PMC6379048 version 1",
+                "publication": "https://doi.org/10.15252/msb.20188513",
+                "table": "Table EV1 (natural-scale protein iBAQ)"
+              }
+            },
+            {
+              "asset_id": "ev2.zip",
+              "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379048.1/MSB-15-e8513-s004.zip",
+              "sha256": "2006824a57fb998c585ca4990b113fe5e23d014dea8cf5d789d2a659c8e6d9de",
+              "size": 1942493,
+              "access_terms": "CC-BY-4.0; Eraslan et al. (2019)",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "redistributable": true,
+              "metadata": {
+                "attribution": "Eraslan et al. (2019); PMC6379048 version 1",
+                "publication": "https://doi.org/10.15252/msb.20188513",
+                "table": "Table EV2 (exonic and intronic read counts for protein-level major isoforms)"
+              }
+            },
+            {
+              "asset_id": "ev3.zip",
+              "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379048.1/MSB-15-e8513-s005.zip",
+              "sha256": "cfdd04631bf193c56d28a19dc745e1cdc5becfd6519ebd7abb9e518419237348",
+              "size": 2134615,
+              "access_terms": "CC-BY-4.0; Eraslan et al. (2019)",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "redistributable": true,
+              "metadata": {
+                "attribution": "Eraslan et al. (2019); PMC6379048 version 1",
+                "publication": "https://doi.org/10.15252/msb.20188513",
+                "table": "Table EV3 (matched log10 mRNA, log10 protein, and log10 PTR)"
+              }
+            },
+            {
+              "asset_id": "wang_samples.zip",
+              "url": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6379049.1/MSB-15-e8503-s003.zip",
+              "sha256": "b9b91d91319435f5ebbfb1d5c1f5bd22131e879f7872e767cd4f32a8b55b382e",
+              "size": 9020300,
+              "access_terms": "CC-BY-4.0; Wang et al. (2019)",
+              "license_url": "https://creativecommons.org/licenses/by/4.0/",
+              "redistributable": true,
+              "metadata": {
+                "attribution": "Wang et al. (2019); PMC6379049 version 1",
+                "publication": "https://doi.org/10.15252/msb.20188503",
+                "sheet": "A. Sample information (shared specimen metadata with wang-human-tissue-abundance)"
+              }
+            }
+          ],
+          "citations": [
+            "https://doi.org/10.15252/msb.20188513",
+            "https://doi.org/10.15252/msb.20188503",
+            "https://github.com/EraslanBas/HumanTransProt/tree/b4d923622e13b25fe99cb7efcbd55af29ac11c04"
+          ],
+          "assay_kinds": [
+            "rna_seq",
+            "digest_ms"
+          ],
+          "coverage": {
+            "samples": 29,
+            "quantitative_metadata_rows": 30,
+            "reanalysis_of": "wang-human-tissue-abundance",
+            "independent_study": false,
+            "additional_biological_replicate": false,
+            "series": {
+              "ev1_protein_ibaq": {
+                "rows": 15210,
+                "unique_genes": 13664,
+                "zero_cells": 120028
+              },
+              "ev2_exonic_reads": {
+                "rows": 13044,
+                "replicate_runs": 54,
+                "zero_cells": 44338
+              },
+              "ev2_intronic_reads": {
+                "rows": 13044,
+                "replicate_runs": 54,
+                "zero_cells": 116320
+              },
+              "ev3_mrna_log10": {
+                "rows": 11575,
+                "na_cells": 102756
+              },
+              "ev3_protein_log10": {
+                "rows": 11575,
+                "na_cells": 102756
+              },
+              "ev3_ptr_log10": {
+                "rows": 11575,
+                "na_cells": 102756
+              }
+            },
+            "total_measurements": 2856867,
+            "orf_specific_abundance": false,
+            "pairing": "adjacent cryosections of the same 29 Wang et al. (2019) healthy tissue specimens; companion reprocessing, not independent samples"
+          },
+          "processing": {
+            "importer": "eraslan-human-tissue-v1",
+            "software": "orfdata",
+            "version": "0.69.0",
+            "reanalysis_of": "wang-human-tissue-abundance",
+            "reanalysis_version": "2026-10-12.1",
+            "tissues": [
+              "Adrenal gland",
+              "Appendix",
+              "Brain",
+              "Colon",
+              "Duodenum",
+              "Endometrium",
+              "Esophagus",
+              "Fallopian tube",
+              "Fat",
+              "Gallbladder",
+              "Heart",
+              "Kidney",
+              "Liver",
+              "Lung",
+              "Lymph node",
+              "Ovary",
+              "Pancreas",
+              "Placenta",
+              "Prostate",
+              "Rectum",
+              "Salivary gland",
+              "Small intestine",
+              "Smooth muscle",
+              "Spleen",
+              "Stomach",
+              "Testis",
+              "Thyroid",
+              "Tonsil",
+              "Urinary bladder"
+            ],
+            "tissue_aliases": {
+              "Adrenal": "Adrenal gland",
+              "Appendices": "Appendix",
+              "Fallopiantube": "Fallopian tube",
+              "Lymphnode": "Lymph node",
+              "Salivarygland": "Salivary gland",
+              "Smallintestine": "Small intestine",
+              "Smoothmuscle": "Smooth muscle",
+              "Urinarybladder": "Urinary bladder"
+            },
+            "excluded_quantitative_tissues": {
+              "Bone marrow": "no matching RNA sample or 29-tissue table column"
+            },
+            "major_isoform_rule": "protein-level major isoform selected by Eraslan et al. (2019); analysis metadata only, not proof of isoform-unique peptide identification",
+            "author_code_commit": "https://github.com/EraslanBas/HumanTransProt/tree/b4d923622e13b25fe99cb7efcbd55af29ac11c04"
+          },
+          "schema": "orfdata.measurements.v1"
+        },
+        "distribution": {
+          "redistributable": true,
+          "access_terms": "Built locally from pinned CC-BY-4.0 PMC supplements (Eraslan et al. 2019, PMC6379048; Wang et al. 2019 sample sheet, PMC6379049). ORFdata transformation code: Apache-2.0."
+        },
+        "assets": {}
+      }
+    }
   }
 }
