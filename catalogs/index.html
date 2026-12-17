@@ -705,6 +705,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Human Ribo-seq ORFs (optional)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gencode-phase-2-ribo-seq-orfs-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GENCODE Phase 2 Ribo-seq ORFs (optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1666,6 +1683,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Human Ribo-seq ORFs (optional)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gencode-phase-2-ribo-seq-orfs-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GENCODE Phase 2 Ribo-seq ORFs (optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1806,8 +1840,8 @@
 </tr>
 <tr>
 <td>Human</td>
-<td>the bundled GENCODE set; optionally <a href="#openprot-human-and-yeast">OpenProt's MS-supported ORFs</a>, <a href="#human-ribo-seq-orfs-optional">Chang et al.'s, and Yang et al.'s Ribo-seq ORFs</a></td>
-<td style="text-align: right;">7,264 default (113,055 OpenProt; 69,286 with Chang+Yang)</td>
+<td>the bundled GENCODE Phase 1 set; optionally <a href="#gencode-phase-2-ribo-seq-orfs-optional">GENCODE Phase 2 Primary/Comprehensive</a>, <a href="#openprot-human-and-yeast">OpenProt's MS-supported ORFs</a>, <a href="#human-ribo-seq-orfs-optional">Chang et al.'s, and Yang et al.'s Ribo-seq ORFs</a></td>
+<td style="text-align: right;">7,264 default (10,127 Phase 2 Primary / 28,359 Comprehensive; 113,055 OpenProt; 69,286 with Chang+Yang)</td>
 </tr>
 <tr>
 <td>Zebrafish</td>
@@ -1919,6 +1953,13 @@ orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class
 <li><strong><code>ncorf-mammals-human</code>:</strong> <a href="#mouse-ribo-seq-orfs-chang-et-al">Chang et al.</a> (174 libraries, Table S1, Ensembl 107 GRCh38): 11,621/11,623 ORFs (2 length mismatches excluded); uORF (6,178), lncORF (2,231), uoORF (1,633), iORF (773), dORF (694), doORF (112); 997 GTG starts.</li>
 <li><strong><code>riborf-human</code>:</strong> <a href="#mouse-riborf-orfs-yang-et-al">Yang et al.</a> (136 samples, 30 GEO series, GENCODE V39 / Ensembl 105): 62,853/62,962 non-skipped rows (109 missing FASTA sequence); 11,679 &lt;5 aa; uORF (28,981), lncORF (12,938), iORF (5,990), dORF (4,907), uoORF (4,679), N-terminal truncation (3,574), extension (1,046), doORF (738).</li>
 </ul>
+<h3 id="gencode-phase-2-ribo-seq-orfs-optional">GENCODE Phase 2 Ribo-seq ORFs (optional)<a class="headerlink" href="#gencode-phase-2-ribo-seq-orfs-optional" title="Permanent link">&para;</a></h3>
+<p>Two optional human catalogues import the expanded <a href="https://www.gencodegenes.org/pages/riboseq_orfs/">GENCODE Phase 2 Ribo-seq ORF release</a> (TransCODE consortium, <em>Nucleic Acids Res.</em> 2026, <a href="https://doi.org/10.1093/nar/gkag234">doi:10.1093/nar/gkag234</a>) against pinned GENCODE v45 / GRCh38 annotations and transcript sequences (<code>gencode-riboseq-v2</code>), keeping the bundled Phase 1 catalogue (<code>7,264</code> ORFs on GENCODE v35 / Ensembl 101) untouched as the offline default:</p>
+<ul>
+<li><strong><code>gencode-riboseq-phase2-primary</code> (optional, priority 15):</strong> 10,127 Primary ORFs (9,352 distinct proteins, 2,178 non-table-1 starts; uORF 6,437, lncRNA 2,108, dORF 657, processed_transcript/raw <code>PT</code> 538, uoORF 267, intORF 107, doORF 13).</li>
+<li><strong><code>gencode-riboseq-phase2-comprehensive</code> (optional, priority 18):</strong> 28,359 Comprehensive ORFs (26,898 distinct proteins, 7,485 non-table-1 starts; uORF 15,089, lncRNA 5,277, intORF 2,542, uoORF 2,128, processed_transcript/raw <code>PT</code> 1,598, dORF 1,492, doORF 232, raw <code>CDS</code> 1 on <code>PEG10</code>).</li>
+</ul>
+<p>Primary is a strict subset of Comprehensive, and both overlap Phase 1 (<code>1,999</code> exact locus matches in Primary; <code>7,092</code> in Comprehensive with <code>0</code> reused-ID conflicts); never sum Primary, Comprehensive, and Phase 1 counts as if disjoint. Phase 2 <code>.faa</code> sequences are computational translations of spliced coding DNA for MS search, not protein-detection evidence: both catalogues carry aggregate Ribo-seq membership summaries only (<code>MS()</code> returns empty). Use <code>reconcile_phase1_phase2()</code> and <code>gencode_phase2_coverage()</code> in <code>orfdata.sources.gencode_riboseq</code> to inspect exact matches, renamed aliases, splits/merges, retirements, and cross-release biotype reclassifications without overwriting Phase 1 records. Build with <code>orfdata catalogs build gencode-riboseq-phase2-primary</code> (or <code>-comprehensive</code>) and select with <code>load_catalog(species="human", catalogs=["gencode-riboseq-phase2-primary"])</code>.</p>
 <h2 id="zebrafish-c-elegans-and-yeast">Zebrafish, C. elegans and yeast<a class="headerlink" href="#zebrafish-c-elegans-and-yeast" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class="w"> </span>zebrafish<span class="w">   </span><span class="c1"># or worm, or yeast</span>
 </code></pre></div>
