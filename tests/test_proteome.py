@@ -940,11 +940,14 @@ def test_bundled_virus_builds_into_one_proteome_without_manual_conversion(tmp_pa
         by_id = Proteome.build(human, viral=ref.id, **options)
         by_type = Proteome.build(human, viral="HPV16", **options)
         by_object = Proteome.build(human, viral=ref, **options)
+        assert by_id.identity == by_type.identity == by_object.identity
         all_bundled = Proteome.build(human, viral=True, **options)
-        assert by_id.identity == by_type.identity == by_object.identity == all_bundled.identity
-        assert by_id.identity == Proteome.build(human, viral="all", **options).identity
-        assert by_id.identity == Proteome.build(human, viral="all", cache=True,
-                                               cache_root=tmp_path / "cache", **options).identity
+        both_explicit = Proteome.build(human, viral=["HDV", "HPV16"], **options)
+        assert all_bundled.identity == both_explicit.identity
+        assert all_bundled.identity == Proteome.build(human, viral="all", **options).identity
+        assert all_bundled.identity == Proteome.build(human, viral="all", cache=True,
+                                                      cache_root=tmp_path / "cache", **options).identity
+        assert all_bundled.summary()["kinds"] == {"annotated": 3, "extra_orf": 3, "viral": 11}
         assert by_id.identity == Proteome.from_genome(human).with_extra_orfs(
             None, catalog=human_catalog).with_viral("HPV16").identity
         assert by_id.summary()["kinds"] == {"annotated": 3, "extra_orf": 3, "viral": 9}
@@ -997,9 +1000,10 @@ def test_cli_adds_bundled_viral_proteins_to_fasta(tmp_path, monkeypatch, capsys)
         fasta = tmp_path / "combined.fa"
         run(["proteome", "--species", "human", "--release", "1",
              "--viral", "all", "--output", str(fasta), "--json"])
-        assert json.loads(capsys.readouterr().out)["kinds"] == {"annotated": 3, "viral": 9}
-        assert fasta.read_text().count(">") == 12
+        assert json.loads(capsys.readouterr().out)["kinds"] == {"annotated": 3, "viral": 11}
+        assert fasta.read_text().count(">") == 14
         assert "source=viral:HPV16@NC_001526.4" in fasta.read_text()
+        assert "source=viral:HDV@NC_001653.2" in fasta.read_text()
     finally:
         human.close()
 

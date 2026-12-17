@@ -102,8 +102,12 @@ def test_discovery_is_offline_and_reference_objects_are_immutable(source, monkey
     _, record = source
     references = viral_references()
     assert all(isinstance(ref, ViralReference) for ref in references)
-    assert {ref.id for ref in references} == {"NC_001526.4", "GRCh38.d1.vd1:HPV16"}
-    assert all(ref.coding_models == 9 for ref in references)
+    assert {ref.id for ref in references} == {"NC_001526.4", "GRCh38.d1.vd1:HPV16", "NC_001653.2"}
+    assert {ref.id: ref.coding_models for ref in references} == {
+        "NC_001526.4": 9,
+        "GRCh38.d1.vd1:HPV16": 9,
+        "NC_001653.2": 2,
+    }
     assert all(ref.catalogue_sha256 and ref.source_sha256 for ref in references)
     native = viral_reference("NC_001526.4")
     assert native == next(ref for ref in references if ref.id == native.id)
@@ -153,7 +157,7 @@ def test_explicit_multiple_host_associations_can_select_one_reference_from_each_
     catalog["references"][0]["host_source"] = "synthetic multiple-host fixture"
     monkeypatch.setattr(viral_module, "_catalog", lambda: catalog)
     assert {ref.id for ref in viral_references(host="human")} == {
-        "NC_001526.4", "GRCh38.d1.vd1:HPV16"}
+        "NC_001526.4", "GRCh38.d1.vd1:HPV16", "NC_001653.2"}
     mouse, = viral_references(host="mouse", virus_type="HPV16")
     assert mouse.id == "NC_001526.4" and mouse.taxon_id == 333760
 

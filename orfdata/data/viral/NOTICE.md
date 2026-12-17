@@ -146,4 +146,33 @@ python tools/build_hpv16_cds.py tests/data/viral/NC_001526.4.gb.gz \
 
 The builder checks source DNA identity, the exact GDC rotation and all nine
 source translations. The resource checksum is pinned in `orfdata/viral.py`.
-Broader coverage: https://github.com/openvax/orfdata/issues/91 through 98.
+
+## Non-GDC HDV coding reference (`NC_001653.2`)
+
+Source: NCBI RefSeq **NC_001653.2** (1,682 bp circular minus-sense genomic RNA,
+ICTV *Deltavirus italiense*, taxon `12475`, IARC Group 1 Volume 139 / June 2025).
+HDV is absent from the historical `GRCh38.d1.vd1` GDC viral inventory and is
+released separately in `orfdata/data/viral/hdv-refseq-CDS.json.gz` without
+modifying the 200-row GDC snapshot. Both antigenomic CDSs (`S-HDAg` `NP_077804.1`
+and ADAR1 RNA-edited `L-HDAg` `NP_597693.2`) are checked against the pinned
+fixture `tests/data/viral/NC_001653.2.gb.gz` without altering reference DNA or
+genetic code tables. Rebuild with:
+
+```sh
+python tools/build_hdv_cds.py tests/data/viral/NC_001653.2.gb.gz \
+  orfdata/data/viral/hdv-refseq-CDS.json.gz
+```
+
+## Curated GDC host/ICTV taxonomy and polyprotein product tables
+
+- `gdc-grch38-d1-vd1-taxonomy.tsv` curates host associations (`documented_curated`,
+  `isolation_host`, or `unknown`), ICTV species and genus (`pending_classification`
+  for pending `HPV-m*` isolates; *Betapolyomavirus macacae* / *Macaca mulatta*
+  `9544` for SV40; multi-host `9606,9598` for HBV and HTLV-1; unknown host for
+  `HPV-mRTRX7`), IARC cancer-evidence distinctions, reference contig aliases
+  (`chrEBV`), and annotation caveats across all 200 historical GDC entries.
+  Rebuild with `tools/build_gdc_viral_taxonomy.py`.
+- `gdc-grch38-d1-vd1-products.json` packages verified INSDC `mat_peptide` and
+  `sig_peptide` coordinates for GDC HCV-1, HCV-2, HIV-1, and HTLV-1 precursors
+  keyed strictly by exact `(genome_sha256, protein_sha256)`. Rebuild with
+  `tools/build_gdc_viral_products.py`.

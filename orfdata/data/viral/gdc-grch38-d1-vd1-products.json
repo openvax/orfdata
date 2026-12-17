@@ -1,0 +1,691 @@
+{
+  "entries": [
+    {
+      "genome_sha256": "ae890914689f2425ffa302496923fe8f8c4864b1659c1ddf5ab9fe068b2438a1",
+      "precursor_gene": "POLY",
+      "precursor_protein_id": "NP_671491.1",
+      "products": [
+        {
+          "condition": null,
+          "end": 191,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "core protein",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751919.1",
+          "source": "INSDC NC_004102.1",
+          "start": 0,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 383,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "envelope protein E1",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751920.1",
+          "source": "INSDC NC_004102.1",
+          "start": 191,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 746,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "envelope protein E2",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751921.1",
+          "source": "INSDC NC_004102.1",
+          "start": 383,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 809,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "protein p7",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751922.1",
+          "source": "INSDC NC_004102.1",
+          "start": 746,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1026,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "nonstructural protein NS2",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751923.1",
+          "source": "INSDC NC_004102.1",
+          "start": 809,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1657,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "protease/helicase protein NS3",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_803144.1",
+          "source": "INSDC NC_004102.1",
+          "start": 1026,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1711,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "nonstructural protein NS4A",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751925.1",
+          "source": "INSDC NC_004102.1",
+          "start": 1657,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1972,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "nonstructural protein NS4B",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751926.1",
+          "source": "INSDC NC_004102.1",
+          "start": 1711,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 2420,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "nonstructural protein NS5A",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751927.1",
+          "source": "INSDC NC_004102.1",
+          "start": 1972,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 3011,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "RNA-dependent RNA polymerase NS5B",
+          "precursor_id": "NP_671491.1",
+          "product_id": "NP_751928.1",
+          "source": "INSDC NC_004102.1",
+          "start": 2420,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 3011,
+      "protein_sha256": "75a514104376397099f81afcb7b711f3b760c48254a833ea8fc08919fb1735d8",
+      "source_accession": "NC_004102.1",
+      "virus": "HCV-1"
+    },
+    {
+      "genome_sha256": "b7794054b4d01f3fdb208756dd7381ccf7738bc9c8b16b26eea102bf0962dacf",
+      "precursor_gene": "POLY",
+      "precursor_protein_id": "YP_001469630.1",
+      "products": [
+        {
+          "condition": null,
+          "end": 191,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "core protein",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272620.1",
+          "source": "INSDC NC_009823.1",
+          "start": 0,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 383,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "E1 protein",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272621.1",
+          "source": "INSDC NC_009823.1",
+          "start": 191,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 750,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "E2 protein",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272622.1",
+          "source": "INSDC NC_009823.1",
+          "start": 383,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 813,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "p7 protein",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272623.1",
+          "source": "INSDC NC_009823.1",
+          "start": 750,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1030,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "NS2 protein",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272624.1",
+          "source": "INSDC NC_009823.1",
+          "start": 813,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1661,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "NS3 protease/helicase",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272625.1",
+          "source": "INSDC NC_009823.1",
+          "start": 1030,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1715,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "NS4A protein",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272626.1",
+          "source": "INSDC NC_009823.1",
+          "start": 1661,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1976,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "NS4B protein",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272627.1",
+          "source": "INSDC NC_009823.1",
+          "start": 1715,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 2442,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "NS5A protein",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272628.1",
+          "source": "INSDC NC_009823.1",
+          "start": 1976,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 3033,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "NS5B RNA-dependent RNA polymerase",
+          "precursor_id": "YP_001469630.1",
+          "product_id": "YP_009272629.1",
+          "source": "INSDC NC_009823.1",
+          "start": 2442,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 3033,
+      "protein_sha256": "2ed9be462dbd9c4866928b31da65bf0f8374601cdd2e457b6016907392f7b93c",
+      "source_accession": "NC_009823.1",
+      "virus": "HCV-2"
+    },
+    {
+      "genome_sha256": "0cfba8731832840b1328eac809832dc2b51586d242b5236887f35ae0ae855ea6",
+      "precursor_gene": "pol",
+      "precursor_protein_id": "AAC82598.2",
+      "products": [
+        {
+          "condition": null,
+          "end": 155,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "protease",
+          "precursor_id": "AAC82598.2",
+          "product_id": "AAC82598.2:mature_peptide:15",
+          "source": "INSDC AF033819.3",
+          "start": 56,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 848,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "reverse transcriptase",
+          "precursor_id": "AAC82598.2",
+          "product_id": "AAC82598.2:mature_peptide:16",
+          "source": "INSDC AF033819.3",
+          "start": 155,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1003,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "integrase",
+          "precursor_id": "AAC82598.2",
+          "product_id": "AAC82598.2:mature_peptide:17",
+          "source": "INSDC AF033819.3",
+          "start": 848,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 1003,
+      "protein_sha256": "da7ad84e45046510106a71f00933dd2fab12524ac8a6efbd722f26a4d62138d9",
+      "source_accession": "AF033819.3",
+      "virus": "HIV-1"
+    },
+    {
+      "genome_sha256": "0cfba8731832840b1328eac809832dc2b51586d242b5236887f35ae0ae855ea6",
+      "precursor_gene": "gag-pol",
+      "precursor_protein_id": "NP_057849.4",
+      "products": [
+        {
+          "condition": null,
+          "end": 488,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:15527852]"
+          ],
+          "kind": "mature_peptide",
+          "name": "Gag-Pol Transframe peptide",
+          "precursor_id": "NP_057849.4",
+          "product_id": "NP_787043.1",
+          "source": "INSDC NC_001802.1",
+          "start": 432,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1435,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "Pol",
+          "precursor_id": "NP_057849.4",
+          "product_id": "NP_789740.1",
+          "source": "INSDC NC_001802.1",
+          "start": 440,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 587,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:2537531]",
+            "experiment:DESCRIPTION:[PMID:2548279]",
+            "experiment:DESCRIPTION:[PMID:3290901]"
+          ],
+          "kind": "mature_peptide",
+          "name": "aspartic peptidase",
+          "precursor_id": "NP_057849.4",
+          "product_id": "NP_705926.1",
+          "source": "INSDC NC_001802.1",
+          "start": 488,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1027,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "reverse transcriptase p51 subunit",
+          "precursor_id": "NP_057849.4",
+          "product_id": "NP_789739.1",
+          "source": "INSDC NC_001802.1",
+          "start": 587,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1147,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:1374166]",
+            "experiment:EXISTENCE:[PMID:4316300]"
+          ],
+          "kind": "mature_peptide",
+          "name": "p66 subunit",
+          "precursor_id": "NP_057849.4",
+          "product_id": "NP_705927.1",
+          "source": "INSDC NC_001802.1",
+          "start": 587,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 1435,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:7983732]",
+            "experiment:DESCRIPTION:[PMID:8035478]"
+          ],
+          "kind": "mature_peptide",
+          "name": "integrase",
+          "precursor_id": "NP_057849.4",
+          "product_id": "NP_705928.1",
+          "source": "INSDC NC_001802.1",
+          "start": 1147,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 1435,
+      "protein_sha256": "b5a5ddbec7fe695b5c5d785a307ea94884ae5860795e8132e90ba68223715bb4",
+      "source_accession": "NC_001802.1",
+      "virus": "HIV-1"
+    },
+    {
+      "genome_sha256": "0cfba8731832840b1328eac809832dc2b51586d242b5236887f35ae0ae855ea6",
+      "precursor_gene": "gag",
+      "precursor_protein_id": "NP_057850.1",
+      "products": [
+        {
+          "condition": null,
+          "end": 132,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:12032547]",
+            "experiment:DESCRIPTION:[PMID:1710290]",
+            "experiment:DESCRIPTION:[PMID:8610175]"
+          ],
+          "kind": "mature_peptide",
+          "name": "matrix",
+          "precursor_id": "NP_057850.1",
+          "product_id": "NP_579876.2",
+          "source": "INSDC NC_001802.1",
+          "start": 0,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 363,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:15208690]",
+            "experiment:DESCRIPTION:[PMID:16041386]",
+            "experiment:DESCRIPTION:[PMID:21248851]"
+          ],
+          "kind": "mature_peptide",
+          "name": "capsid",
+          "precursor_id": "NP_057850.1",
+          "product_id": "NP_579880.1",
+          "source": "INSDC NC_001802.1",
+          "start": 132,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 377,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "p2",
+          "precursor_id": "NP_057850.1",
+          "product_id": "NP_579882.1",
+          "source": "INSDC NC_001802.1",
+          "start": 363,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 432,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:1639074]",
+            "experiment:DESCRIPTION:[PMID:7666546]"
+          ],
+          "kind": "mature_peptide",
+          "name": "nucleocapsid",
+          "precursor_id": "NP_057850.1",
+          "product_id": "NP_579881.1",
+          "source": "INSDC NC_001802.1",
+          "start": 377,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 448,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "p1",
+          "precursor_id": "NP_057850.1",
+          "product_id": "NP_787042.1",
+          "source": "INSDC NC_001802.1",
+          "start": 432,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 500,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:10085158]",
+            "experiment:DESCRIPTION:[PMID:15527852]"
+          ],
+          "kind": "mature_peptide",
+          "name": "p6",
+          "precursor_id": "NP_057850.1",
+          "product_id": "NP_579883.1",
+          "source": "INSDC NC_001802.1",
+          "start": 448,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 500,
+      "protein_sha256": "7bd191d58c93ee7c4bacc1fd23d283e4704541fe2e42e02268f616740095128a",
+      "source_accession": "NC_001802.1",
+      "virus": "HIV-1"
+    },
+    {
+      "genome_sha256": "0cfba8731832840b1328eac809832dc2b51586d242b5236887f35ae0ae855ea6",
+      "precursor_gene": "env",
+      "precursor_protein_id": "NP_057856.1",
+      "products": [
+        {
+          "condition": null,
+          "end": 28,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "signal_peptide",
+          "name": "hypothetical protein",
+          "precursor_id": "NP_057856.1",
+          "product_id": "NP_579893.2",
+          "source": "INSDC NC_001802.1",
+          "start": 0,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 511,
+          "end_certain": true,
+          "evidence": [
+            "experiment:DESCRIPTION:[PMID:24179160]"
+          ],
+          "kind": "mature_peptide",
+          "name": "Envelope surface glycoprotein gp120",
+          "precursor_id": "NP_057856.1",
+          "product_id": "NP_579894.2",
+          "source": "INSDC NC_001802.1",
+          "start": 28,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 856,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "Envelope transmembrane domain",
+          "precursor_id": "NP_057856.1",
+          "product_id": "NP_579895.1",
+          "source": "INSDC NC_001802.1",
+          "start": 511,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 856,
+      "protein_sha256": "311f5899cfd9afdd7395f1610fc3aa31bd87cab83d312322f068ba0eb59d99bb",
+      "source_accession": "NC_001802.1",
+      "virus": "HIV-1"
+    },
+    {
+      "genome_sha256": "ec010a951cfbcbc6d5b28b6ed87740ced4a354990a5c000846236c7f0516f474",
+      "precursor_gene": "gag-pro-pol",
+      "precursor_protein_id": "NP_057860.1",
+      "products": [
+        {
+          "condition": null,
+          "end": 1462,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "p15NC-p14PR-p95RT/IN",
+          "precursor_id": "NP_057860.1",
+          "product_id": "NP_955619.1",
+          "source": "INSDC NC_001436.1",
+          "start": 345,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 1462,
+      "protein_sha256": "cca1f4d4f49bd00500e13c965cd9f2e11a39158d6fa1b469fed27fa047f202a6",
+      "source_accession": "NC_001436.1",
+      "virus": "HTLV-1"
+    },
+    {
+      "genome_sha256": "ec010a951cfbcbc6d5b28b6ed87740ced4a354990a5c000846236c7f0516f474",
+      "precursor_gene": "gag",
+      "precursor_protein_id": "NP_057862.1",
+      "products": [
+        {
+          "condition": null,
+          "end": 131,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "p19 MA",
+          "precursor_id": "NP_057862.1",
+          "product_id": "NP_955617.1",
+          "source": "INSDC NC_001436.1",
+          "start": 1,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 345,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "p24 CA",
+          "precursor_id": "NP_057862.1",
+          "product_id": "NP_955618.1",
+          "source": "INSDC NC_001436.1",
+          "start": 130,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 429,
+      "protein_sha256": "72ffb6c87ddafeb2332d27559404d14f2db2bfd52a0cec9e4a43615340cfe472",
+      "source_accession": "NC_001436.1",
+      "virus": "HTLV-1"
+    },
+    {
+      "genome_sha256": "ec010a951cfbcbc6d5b28b6ed87740ced4a354990a5c000846236c7f0516f474",
+      "precursor_gene": "env",
+      "precursor_protein_id": "NP_057865.1",
+      "products": [
+        {
+          "condition": null,
+          "end": 488,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "gp46 SU",
+          "precursor_id": "NP_057865.1",
+          "product_id": "NP_955620.2",
+          "source": "INSDC NC_001436.1",
+          "start": 0,
+          "start_certain": true
+        },
+        {
+          "condition": null,
+          "end": 488,
+          "end_certain": true,
+          "evidence": [],
+          "kind": "mature_peptide",
+          "name": "p21 TM",
+          "precursor_id": "NP_057865.1",
+          "product_id": "NP_955621.1",
+          "source": "INSDC NC_001436.1",
+          "start": 312,
+          "start_certain": true
+        }
+      ],
+      "protein_length": 488,
+      "protein_sha256": "2f3cd2c3c2ed3eb1b50f720e9307e5578f6bbeb7b50414b5bb5b6b889b696ade",
+      "source_accession": "NC_001436.1",
+      "virus": "HTLV-1"
+    }
+  ],
+  "schema": "orfdata.viral_products.v1"
+}
