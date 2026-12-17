@@ -508,6 +508,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#curated-host-associations-ictv-taxonomy-and-non-gdc-hdv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Curated host associations, ICTV taxonomy, and non-GDC HDV
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1634,6 +1645,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#curated-host-associations-ictv-taxonomy-and-non-gdc-hdv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Curated host associations, ICTV taxonomy, and non-GDC HDV
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2026,29 +2048,38 @@ orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="
 orfdata<span class="w"> </span>download<span class="w"> </span>status
 orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="w"> </span>--missing
 </code></pre></div>
-<p>Use <code>--json</code> / <code>--verify</code> or Python <code>list_data()</code>. Note that downloading the GDC collection does not modify the curated bundled references exposed via <code>viral_references()</code> or <code>Proteome.build(..., viral=...)</code> (remaining bundled imports are tracked in <a href="https://github.com/openvax/orfdata/issues/91">issues #91–98</a>).</p>
-<p>Browse and load the offline bundled viral catalogue (currently HPV16 in native RefSeq <code>NC_001526.4</code> and circularly rotated GDC <code>GRCh38.d1.vd1:HPV16</code>, 9 source CDSs each) without PyEnsembl or a host genome:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_orfs</span><span class="p">,</span> <span class="n">viral_reference</span><span class="p">,</span> <span class="n">viral_references</span>
+<p>Use <code>--json</code> / <code>--verify</code> or Python <code>list_data()</code>. Downloading the GDC collection makes all 200 installed GDC references discoverable through <code>viral_references()</code>, enriched by exact genome SHA-256 with the curated host, ICTV taxonomy, alias, cancer-evidence, and INSDC polyprotein product tables below.</p>
+<h2 id="curated-host-associations-ictv-taxonomy-and-non-gdc-hdv">Curated host associations, ICTV taxonomy, and non-GDC HDV<a class="headerlink" href="#curated-host-associations-ictv-taxonomy-and-non-gdc-hdv" title="Permanent link">&para;</a></h2>
+<p><code>viral_taxonomy()</code> returns offline curated host-association, ICTV species, genus, cancer-evidence, alias, and source-caveat metadata for all 200 historical <code>GRCh38.d1.vd1</code> GDC entries plus separately qualified non-GDC references such as <strong>HDV</strong> (<code>NC_001653.2</code>, IARC Group 1, absent from the historical GDC inventory):</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_orfs</span><span class="p">,</span> <span class="n">viral_reference</span><span class="p">,</span> <span class="n">viral_references</span><span class="p">,</span> <span class="n">viral_taxonomy</span>
 
+<span class="c1"># Curated offline metadata for all 200 GDC entries + non-GDC HDV (201 rows)</span>
+<span class="n">tax</span> <span class="o">=</span> <span class="n">viral_taxonomy</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">viral_taxonomy</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"macaque"</span><span class="p">)[[</span><span class="s2">"virus_type"</span><span class="p">,</span> <span class="s2">"ictv_species"</span><span class="p">,</span> <span class="s2">"host_taxon_ids"</span><span class="p">]])</span>
+<span class="c1"># SV40  Betapolyomavirus macacae  9544 (natural host Macaca mulatta; NOT human)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">viral_taxonomy</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"chimpanzee"</span><span class="p">)[[</span><span class="s2">"virus_type"</span><span class="p">,</span> <span class="s2">"host_taxon_ids"</span><span class="p">,</span> <span class="s2">"panel"</span><span class="p">]])</span>
+<span class="c1"># HBV (9606,9598), HTLV-1 (9606,9598), HDV (9606,9598, non-GDC)</span>
+
+<span class="c1"># Bundled offline coding references: HPV16 (NC_001526.4 &amp; GDC) and non-GDC HDV (NC_001653.2)</span>
 <span class="n">references</span> <span class="o">=</span> <span class="n">viral_references</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="s2">"HPV"</span><span class="p">,</span> <span class="n">virus_type</span><span class="o">=</span><span class="s2">"HPV16"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">([(</span><span class="n">r</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">coding_models</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">references</span><span class="p">])</span>
 <span class="c1"># [('NC_001526.4', 9), ('GRCh38.d1.vd1:HPV16', 9)]</span>
 
-<span class="n">ref</span> <span class="o">=</span> <span class="n">viral_reference</span><span class="p">(</span><span class="s2">"NC_001526.4"</span><span class="p">)</span>  <span class="c1"># choose the native RefSeq placement</span>
-<span class="n">reference_dna</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">dna</span>
-<span class="k">for</span> <span class="n">orf</span> <span class="ow">in</span> <span class="n">ref</span><span class="o">.</span><span class="n">orfs</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="n">orf</span><span class="o">.</span><span class="n">orf_id</span><span class="p">,</span> <span class="n">orf</span><span class="o">.</span><span class="n">gene_name</span><span class="p">,</span> <span class="n">orf</span><span class="o">.</span><span class="n">coding_blocks</span><span class="p">,</span> <span class="n">orf</span><span class="o">.</span><span class="n">protein_sequence</span><span class="p">)</span>
+<span class="n">hdv</span> <span class="o">=</span> <span class="n">viral_reference</span><span class="p">(</span><span class="s2">"NC_001653.2"</span><span class="p">)</span>  <span class="c1"># circular minus-sense RNA: S-HDAg + ADAR1-edited L-HDAg</span>
+<span class="k">for</span> <span class="n">orf</span> <span class="ow">in</span> <span class="n">hdv</span><span class="o">.</span><span class="n">orfs</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">orf</span><span class="o">.</span><span class="n">orf_id</span><span class="p">,</span> <span class="n">orf</span><span class="o">.</span><span class="n">transcript</span><span class="o">.</span><span class="n">gene_name</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">orf</span><span class="o">.</span><span class="n">protein_sequence</span><span class="p">),</span> <span class="n">orf</span><span class="o">.</span><span class="n">recoding_events</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pyensembl</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnsemblRelease</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proteome</span>
 
 <span class="n">genome</span> <span class="o">=</span> <span class="n">EnsemblRelease</span><span class="p">(</span><span class="mi">115</span><span class="p">,</span> <span class="n">species</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>  <span class="c1"># Already installed with pyensembl install.</span>
-<span class="n">combined</span> <span class="o">=</span> <span class="n">Proteome</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">viral</span><span class="o">=</span><span class="s2">"HPV16"</span><span class="p">)</span>
-<span class="n">combined</span><span class="o">.</span><span class="n">write_fasta</span><span class="p">(</span><span class="s2">"human-hpv16.fasta"</span><span class="p">)</span>
+<span class="n">combined</span> <span class="o">=</span> <span class="n">Proteome</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">genome</span><span class="p">,</span> <span class="n">nc_orf_sources</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">viral</span><span class="o">=</span><span class="p">[</span><span class="s2">"HPV16"</span><span class="p">,</span> <span class="s2">"HDV"</span><span class="p">])</span>
+<span class="n">combined</span><span class="o">.</span><span class="n">write_fasta</span><span class="p">(</span><span class="s2">"human-hpv16-hdv.fasta"</span><span class="p">)</span>
 </code></pre></div>
 <ul>
-<li><strong>Lazy immutable models:</strong> <code>viral_references()</code> returns <code>ViralReference</code> objects (<code>.dna</code> and <code>.orfs</code> load lazily; <code>ref.to_dict()</code> serializes metadata without loading DNA/ORFs; <code>viral_reference_sequence(id)</code> returns forward T-alphabet DNA or raises <code>ValueError</code>). Select by exact ID (not index), since placements have different coordinates. <code>viral="all"</code> chooses the native ID per distinct host-associated viral protein set (<a href="../proteome/#viral-proteomes">Build a reference proteome</a>).</li>
-<li><strong>Taxonomy &amp; host range:</strong> <code>host</code> accepts species names (<code>"human"</code>) or taxon IDs (<code>9606</code>). Bundled HPV16 has viral <code>taxon_id=333760</code>, <code>host_taxon_ids=(9606,)</code> (sourced to PaVE), convenience label <code>group="HPV"</code>, and <code>virus_type="HPV16"</code> (ICTV <em>Alphapapillomavirus 9</em>), retaining association/taxonomy source URLs. Unlisted hosts are unknown (not impossible); <code>ref.host_taxon_ids</code> and <code>ref.host_source</code> match <code>with_viral</code> for external <a href="../proteome/#viral-proteomes">ProteinSet</a> inputs.</li>
+<li><strong>Lazy immutable models:</strong> <code>viral_references()</code> returns <code>ViralReference</code> objects (<code>.dna</code> and <code>.orfs</code> load lazily; <code>ref.to_dict()</code> serializes metadata without loading DNA/ORFs; <code>viral_reference_sequence(id)</code> returns forward T-alphabet DNA or raises <code>ValueError</code>). Select by exact ID (not index), since placements have different coordinates. <code>viral="all"</code> chooses the native ID per distinct human-associated bundled viral protein set (<a href="../proteome/#viral-proteomes">Build a reference proteome</a>). Curated installed GDC references with verified source hashes and curated <code>HostAssociation</code> entries can also be passed to <code>Proteome.build(..., viral=ref)</code> while uncurated, unknown-host (<code>HPV-mRTRX7</code>), or non-human-host (<code>SV40</code>) references fail closed.</li>
+<li><strong>Taxonomy, hosts, and cancer evidence:</strong> <code>host</code> accepts species names (<code>"human"</code>, <code>"macaque"</code>, <code>"chimpanzee"</code>) or positive NCBI taxon IDs (<code>9606</code>, <code>9544</code>, <code>9598</code>). Each <code>HostAssociation</code> records <code>evidence_kind</code> (<code>documented_curated</code>, <code>isolation_host</code>, or <code>experimental</code>) separately from the virus's <code>taxon_id</code>, ICTV <code>species</code>, <code>genus</code>, convenience <code>group</code>, <code>aliases</code> (such as <code>chrEBV</code> for EBV), and <code>cancer_evidence</code> (preserving IARC Group 1 vs Group 2B CMV vs Group 3 SV40, and direct viral drivers such as HTLV-1 vs HIV immunosuppression). Pending <code>HPV-m*</code> isolates remain <code>taxonomy_status="pending_classification"</code>, and <code>HPV-mRTRX7</code> keeps <code>host_taxon_ids=()</code> rather than guessing human from its name or GDC inclusion.</li>
+<li><strong>Polyprotein processed products:</strong> Installed GDC HCV-1, HCV-2, HIV-1, and HTLV-1 precursor ORFs attach verified INSDC <code>ProteinProduct</code> slices matched by exact <code>(genome_sha256, protein_sha256)</code> (<code>orf.products</code> and <code>orf.map_products(...)</code>).</li>
 <li><strong>Exact BAM binding:</strong> bind against the actual alignment-reference DNA (hash- and coordinate-checked; raises <code>ValueError</code> on mismatch rather than transferring by contig name):</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="n">orfs</span> <span class="o">=</span> <span class="n">viral_orfs</span><span class="p">(</span><span class="n">alignment_reference_dna</span><span class="p">,</span> <span class="n">contig</span><span class="o">=</span><span class="s2">"HPV16"</span><span class="p">)</span>
