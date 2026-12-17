@@ -1005,10 +1005,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#related-reanalysis-and-terms" class="md-nav__link">
+  <a href="#companion-eraslan-reprocessing-eraslan-human-tissue-companion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Related reanalysis and terms
+        Companion Eraslan reprocessing (eraslan-human-tissue-companion)
       
     </span>
   </a>
@@ -1490,10 +1490,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#related-reanalysis-and-terms" class="md-nav__link">
+  <a href="#companion-eraslan-reprocessing-eraslan-human-tissue-companion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Related reanalysis and terms
+        Companion Eraslan reprocessing (eraslan-human-tissue-companion)
       
     </span>
   </a>
@@ -1624,12 +1624,56 @@ Unfiltered transcript FPKM retains its native zeros and tiny numeric text values
 a nonzero estimate does not establish expression above the study's 1-FPKM cutoff.
 Original numeric text and zero sentinels remain in provenance. Stable identifiers
 join the source tables even when their display gene labels differ.</p>
-<h2 id="related-reanalysis-and-terms">Related reanalysis and terms<a class="headerlink" href="#related-reanalysis-and-terms" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://doi.org/10.15252/msb.20188513">Eraslan reanalysis</a> selects major
-isoforms and normalizes exon/intron counts differently. It is a separate planned
-view of the same specimens, not silently mixed into this release. These tables
-cover canonical coding-gene expression; they add RNA/protein context without
-expanding the experimental noncanonical-ORF catalogue.</p>
+<h2 id="companion-eraslan-reprocessing-eraslan-human-tissue-companion">Companion Eraslan reprocessing (<code>eraslan-human-tissue-companion</code>)<a class="headerlink" href="#companion-eraslan-reprocessing-eraslan-human-tissue-companion" title="Permanent link">&para;</a></h2>
+<p>The <a href="https://doi.org/10.15252/msb.20188513">Eraslan et al. companion analysis</a>
+reprocesses the same 29 healthy human tissue specimens with a protein-level
+major-isoform selection rule, replicate-level exonic/intronic RNA-seq read
+counts, and a matched log10 mRNA/protein/PTR matrix. It is registered as a
+separate build-only companion dataset (<code>eraslan-human-tissue-companion</code>,
+version <code>2026-12-17.1</code>), never silently mixed into
+<code>wang-human-tissue-abundance</code> or counted as independent biological replicates.</p>
+<table>
+<thead>
+<tr>
+<th>Source table</th>
+<th style="text-align: right;">Targets</th>
+<th>Native quantity and missingness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EV1 protein groups</td>
+<td style="text-align: right;">15,210 (13,664 genes)</td>
+<td>Natural-scale iBAQ (<code>0</code> is <code>not_measured</code>)</td>
+</tr>
+<tr>
+<td>EV2 major-isoform exonic/intronic counts</td>
+<td style="text-align: right;">13,044 transcripts x 54 replicates</td>
+<td>Integer <code>read_count</code> (<code>0</code> is a measured zero)</td>
+</tr>
+<tr>
+<td>EV3 matched mRNA, protein, and PTR</td>
+<td style="text-align: right;">11,575 genes x 29 tissues</td>
+<td>Log10 FPKM, log10 iBAQ, derived log10 PTR (<code>NA</code> is <code>missing</code>)</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScopedTarget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.sources.eraslan</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_eraslan</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">build_eraslan</span><span class="p">()</span>  <span class="c1"># downloads ~14 MB of CC-BY-4.0 PMC archives via DataCache</span>
+<span class="n">reference</span><span class="p">,</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">manifest</span><span class="o">.</span><span class="n">references</span>
+<span class="n">gene</span> <span class="o">=</span> <span class="n">ScopedTarget</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="s2">"gene"</span><span class="p">,</span> <span class="s2">"ENSG00000004059"</span><span class="p">,</span> <span class="s2">"ensembl"</span><span class="p">)</span>  <span class="c1"># ARF5</span>
+<span class="k">for</span> <span class="n">obs</span> <span class="ow">in</span> <span class="n">dataset</span><span class="o">.</span><span class="n">measurements</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">gene</span><span class="p">,</span> <span class="n">sample_id</span><span class="o">=</span><span class="s2">"V122"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">obs</span><span class="o">.</span><span class="n">quantity</span><span class="p">,</span> <span class="n">obs</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">obs</span><span class="o">.</span><span class="n">unit</span><span class="p">,</span> <span class="n">obs</span><span class="o">.</span><span class="n">scale</span><span class="p">,</span> <span class="n">obs</span><span class="o">.</span><span class="n">log_base</span><span class="p">,</span> <span class="n">obs</span><span class="o">.</span><span class="n">origin</span><span class="p">)</span>
+</code></pre></div>
+<p>Every specimen reuses Wang's exact <code>Tissue ID</code> (<code>V122</code>..<code>V176</code>) and records
+<code>reanalysis_of="wang-human-tissue-abundance"</code>, <code>independent_study=False</code>, and
+<code>additional_biological_replicate=False</code>. Eraslan's major-isoform rule is stored
+as analysis metadata rather than proof of isoform-unique peptides, and EV1
+remains scoped as <code>protein_group</code> with unresolved protein attribution. Like the
+Wang atlas, these tables cover canonical coding-gene expression and do not
+quantify individual noncanonical ORFs.</p>
 <p>Source supplements retain CC-BY-4.0 attribution, and Ensembl annotations retain
 their source terms. Discovery and installed queries work offline; acquisition and
 source rebuilding are explicit through DataCache.</p>
