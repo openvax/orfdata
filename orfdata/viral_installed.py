@@ -100,6 +100,8 @@ def _bind(files, genome_id, sequence, label):
     dropped without a record. The source's own statement of how a CDS starts and
     where its first whole codon is (``initiation``, ``codon_start``) is passed on.
     """
+    from .viral import curated_viral_products
+
     genomes, transcripts, exons, _, proteins = _tables(files)
     row = genomes[genomes["genome_id"] == genome_id].iloc[0]
     context = ReferenceContext(
@@ -111,7 +113,7 @@ def _bind(files, genome_id, sequence, label):
     for item in transcripts[transcripts["genome_id"] == genome_id].itertuples():
         blocks, strand = exons[item.transcript_id]
         try:
-            orfs.append(source_cds_orf(
+            orf = source_cds_orf(
                 sequence, blocks, strand, context=context, label=label,
                 accession=row.accession_version, protein_id=item.protein_id, gene=item.gene,
                 source=source, protein=proteins[item.protein_id].removesuffix("*"),
@@ -120,7 +122,11 @@ def _bind(files, genome_id, sequence, label):
                 # is read as an ordinary codon.
                 start_codon=item.start_codon if item.initiation in _DECLARED else None,
                 start_complete=item.initiation not in _UNESTABLISHED,
-                phase=int(item.codon_start) - 1))
+                phase=int(item.codon_start) - 1)
+            processed = curated_viral_products(row.genome_sha256, orf.protein_sequence)
+            if processed:
+                orf = orf.with_products(processed)
+            orfs.append(orf)
         except (ValueError, KeyError) as error:
             skipped.append((item.protein_id, str(error)))
     return tuple(orfs), tuple(skipped)
@@ -135,32 +141,100 @@ def _placed(files, genome_id):
 @lru_cache(maxsize=8)
 def _references_of(files, collection_name):
     """One bundle's references, built once per process."""
-    from .viral import ViralProduct, ViralReference
+    from .viral import (
+        ViralProduct,
+        ViralReference,
+        _gdc_taxonomy_by_sha256,
+        parse_host_associations,
+    )
 
     genomes, transcripts, _, sequences, _ = _tables(files)
-    catalogue = hashlib.sha256((files.path / "SHA256SUMS").read_bytes()).hexdigest()
+    checksums_bytes = (files.path / "SHA256SUMS").read_bytes()
+    catalogue = hashlib.sha256(checksums_bytes).hexdigest()
+    record_digests: dict[str, str] = {}
+    for line in checksums_bytes.decode("utf-8").splitlines():
+        parts = line.split(None, 1)
+        if len(parts) == 2:
+            record_digests[parts[1].strip()] = parts[0].strip()
+    curated_by_sha = _gdc_taxonomy_by_sha256()
+
     references = []
     for row in genomes.itertuples():
         sequence = sequences[row.genome_id]
         orfs, _ = _placed(files, row.genome_id)
         held = int((transcripts["genome_id"] == row.genome_id).sum())
         left = f"; {held - len(orfs)} of {held} source CDS not offered as ORFs" if held > len(orfs) else ""
+        curated = curated_by_sha.get(row.genome_sha256)
+        if curated is not None:
+            host_tids = tuple(int(v) for v in str(curated["host_taxon_ids"]).split(",") if v)
+            host_assocs = parse_host_associations(
+                host_tids,
+                str(curated["host_source"]),
+                str(curated["host_evidence_kind"]),
+                str(curated["checked_date"]),
+            )
+            host_source = str(curated["host_source"])
+            group = str(curated["group"])
+            genus = str(curated["genus"])
+            virus_type = str(curated["virus_type"])
+            ictv_species = str(curated["ictv_species"])
+            taxonomy_status = str(curated["taxonomy_status"])
+            taxonomy_source = str(curated["taxonomy_source"])
+            cancer_evidence = str(curated["cancer_evidence"])
+            aliases = tuple(a for a in str(curated["aliases"]).split(",") if a)
+            src_sha = (
+                record_digests.get(f"records/genbank__{row.accession_version}.gb.gz")
+                or record_digests.get(f"records/pave__{row.alternate_id}.json.gz")
+                or record_digests.get(f"records/{row.accession_version}.gb.gz")
+                or catalogue
+            )
+        else:
+            host_tids = tuple(int(value) for value in row.source_host_taxon_ids.split(",") if value)
+            host_assocs = ()
+            host_source = (
+                f"{row.accession_version} isolation host: {row.source_host}"
+                if row.source_host else ""
+            )
+            group = row.group
+            genus = row.group
+            virus_type = row.abbreviation
+            ictv_species = ""
+            taxonomy_status = "unclassified"
+            taxonomy_source = f"{collection_name} inventory"
+            cancer_evidence = ""
+            aliases = ()
+            src_sha = ""
         references.append(ViralReference(
-            id=row.genome_id, species=_species(row.name), taxon_id=int(row.viral_taxon_id),
-            host_taxon_ids=tuple(int(value) for value in row.source_host_taxon_ids.split(",") if value),
-            host_source=(f"{row.accession_version} isolation host: {row.source_host}"
-                         if row.source_host else ""),
-            group=row.group, virus_type=row.abbreviation, ictv_species="",
-            taxonomy_source=f"{collection_name} inventory", length=len(sequence),
+            id=row.genome_id,
+            species=_species(row.name),
+            taxon_id=int(row.viral_taxon_id),
+            host_taxon_ids=host_tids,
+            host_source=host_source,
+            group=group,
+            virus_type=virus_type,
+            ictv_species=ictv_species,
+            taxonomy_source=taxonomy_source,
+            length=len(sequence),
             sequence_md5=hashlib.md5(sequence.encode("ascii"), usedforsecurity=False).hexdigest(),
-            sequence_sha256=row.genome_sha256, native_to_reference_rotation=0,
-            source_accession=row.accession_version, source_sha256="", source_url="",
+            sequence_sha256=row.genome_sha256,
+            native_to_reference_rotation=0,
+            source_accession=row.accession_version,
+            source_sha256=src_sha,
+            source_url="",
             coding_models=len(orfs),
-            products=tuple(ViralProduct(orf.orf_id, orf.transcript.gene_name or "", "")
-                           for orf in orfs),
-            scope=(f"Source CDS features of the installed {collection_name} collection "
-                   f"({files.path.name}); not complete transcript models{left}"),
-            catalogue_sha256=catalogue, bundle=str(files.path)))
+            products=tuple(ViralProduct(orf.orf_id, orf.transcript.gene_name or "", "") for orf in orfs),
+            scope=(
+                f"Source CDS features of the installed {collection_name} collection "
+                f"({files.path.name}); not complete transcript models{left}"
+            ),
+            catalogue_sha256=catalogue,
+            bundle=str(files.path),
+            genus=genus,
+            taxonomy_status=taxonomy_status,
+            host_associations=host_assocs,
+            cancer_evidence=cancer_evidence,
+            aliases=aliases,
+        ))
     return tuple(references)
 
 

@@ -255,21 +255,30 @@ orfdata download status
 orfdata download list --missing
 ```
 
-Use `--json` / `--verify` or Python `list_data()`. Note that downloading the GDC collection does not modify the curated bundled references exposed via `viral_references()` or `Proteome.build(..., viral=...)` (remaining bundled imports are tracked in [issues #91–98](https://github.com/openvax/orfdata/issues/91)).
+Use `--json` / `--verify` or Python `list_data()`. Downloading the GDC collection makes all 200 installed GDC references discoverable through `viral_references()`, enriched by exact genome SHA-256 with the curated host, ICTV taxonomy, alias, cancer-evidence, and INSDC polyprotein product tables below.
 
-Browse and load the offline bundled viral catalogue (currently HPV16 in native RefSeq `NC_001526.4` and circularly rotated GDC `GRCh38.d1.vd1:HPV16`, 9 source CDSs each) without PyEnsembl or a host genome:
+## Curated host associations, ICTV taxonomy, and non-GDC HDV
+
+`viral_taxonomy()` returns offline curated host-association, ICTV species, genus, cancer-evidence, alias, and source-caveat metadata for all 200 historical `GRCh38.d1.vd1` GDC entries plus separately qualified non-GDC references such as **HDV** (`NC_001653.2`, IARC Group 1, absent from the historical GDC inventory):
 
 ```python
-from orfdata import viral_orfs, viral_reference, viral_references
+from orfdata import viral_orfs, viral_reference, viral_references, viral_taxonomy
 
+# Curated offline metadata for all 200 GDC entries + non-GDC HDV (201 rows)
+tax = viral_taxonomy()
+print(viral_taxonomy(host="macaque")[["virus_type", "ictv_species", "host_taxon_ids"]])
+# SV40  Betapolyomavirus macacae  9544 (natural host Macaca mulatta; NOT human)
+print(viral_taxonomy(host="chimpanzee")[["virus_type", "host_taxon_ids", "panel"]])
+# HBV (9606,9598), HTLV-1 (9606,9598), HDV (9606,9598, non-GDC)
+
+# Bundled offline coding references: HPV16 (NC_001526.4 & GDC) and non-GDC HDV (NC_001653.2)
 references = viral_references(host="human", group="HPV", virus_type="HPV16")
 print([(r.id, r.coding_models) for r in references])
 # [('NC_001526.4', 9), ('GRCh38.d1.vd1:HPV16', 9)]
 
-ref = viral_reference("NC_001526.4")  # choose the native RefSeq placement
-reference_dna = ref.dna
-for orf in ref.orfs:
-    print(orf.orf_id, orf.gene_name, orf.coding_blocks, orf.protein_sequence)
+hdv = viral_reference("NC_001653.2")  # circular minus-sense RNA: S-HDAg + ADAR1-edited L-HDAg
+for orf in hdv.orfs:
+    print(orf.orf_id, orf.transcript.gene_name, len(orf.protein_sequence), orf.recoding_events)
 ```
 
 ```python
@@ -277,12 +286,13 @@ from pyensembl import EnsemblRelease
 from orfdata import Proteome
 
 genome = EnsemblRelease(115, species="human")  # Already installed with pyensembl install.
-combined = Proteome.build(genome, nc_orf_sources="all", viral="HPV16")
-combined.write_fasta("human-hpv16.fasta")
+combined = Proteome.build(genome, nc_orf_sources="all", viral=["HPV16", "HDV"])
+combined.write_fasta("human-hpv16-hdv.fasta")
 ```
 
-- **Lazy immutable models:** `viral_references()` returns `ViralReference` objects (`.dna` and `.orfs` load lazily; `ref.to_dict()` serializes metadata without loading DNA/ORFs; `viral_reference_sequence(id)` returns forward T-alphabet DNA or raises `ValueError`). Select by exact ID (not index), since placements have different coordinates. `viral="all"` chooses the native ID per distinct host-associated viral protein set ([Build a reference proteome](proteome.md#viral-proteomes)).
-- **Taxonomy & host range:** `host` accepts species names (`"human"`) or taxon IDs (`9606`). Bundled HPV16 has viral `taxon_id=333760`, `host_taxon_ids=(9606,)` (sourced to PaVE), convenience label `group="HPV"`, and `virus_type="HPV16"` (ICTV *Alphapapillomavirus 9*), retaining association/taxonomy source URLs. Unlisted hosts are unknown (not impossible); `ref.host_taxon_ids` and `ref.host_source` match `with_viral` for external [ProteinSet](proteome.md#viral-proteomes) inputs.
+- **Lazy immutable models:** `viral_references()` returns `ViralReference` objects (`.dna` and `.orfs` load lazily; `ref.to_dict()` serializes metadata without loading DNA/ORFs; `viral_reference_sequence(id)` returns forward T-alphabet DNA or raises `ValueError`). Select by exact ID (not index), since placements have different coordinates. `viral="all"` chooses the native ID per distinct human-associated bundled viral protein set ([Build a reference proteome](proteome.md#viral-proteomes)). Curated installed GDC references with verified source hashes and curated `HostAssociation` entries can also be passed to `Proteome.build(..., viral=ref)` while uncurated, unknown-host (`HPV-mRTRX7`), or non-human-host (`SV40`) references fail closed.
+- **Taxonomy, hosts, and cancer evidence:** `host` accepts species names (`"human"`, `"macaque"`, `"chimpanzee"`) or positive NCBI taxon IDs (`9606`, `9544`, `9598`). Each `HostAssociation` records `evidence_kind` (`documented_curated`, `isolation_host`, or `experimental`) separately from the virus's `taxon_id`, ICTV `species`, `genus`, convenience `group`, `aliases` (such as `chrEBV` for EBV), and `cancer_evidence` (preserving IARC Group 1 vs Group 2B CMV vs Group 3 SV40, and direct viral drivers such as HTLV-1 vs HIV immunosuppression). Pending `HPV-m*` isolates remain `taxonomy_status="pending_classification"`, and `HPV-mRTRX7` keeps `host_taxon_ids=()` rather than guessing human from its name or GDC inclusion.
+- **Polyprotein processed products:** Installed GDC HCV-1, HCV-2, HIV-1, and HTLV-1 precursor ORFs attach verified INSDC `ProteinProduct` slices matched by exact `(genome_sha256, protein_sha256)` (`orf.products` and `orf.map_products(...)`).
 - **Exact BAM binding:** bind against the actual alignment-reference DNA (hash- and coordinate-checked; raises `ValueError` on mismatch rather than transferring by contig name):
 
 ```python

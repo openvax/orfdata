@@ -18,8 +18,8 @@ from orfdata.source_records import install_records, read_records
 pytestmark = pytest.mark.real_data
 
 NAME = "gdc-viruses-records"
-REFERENCES = 201
-ORFS = 1760
+REFERENCES = 202
+ORFS = 1762
 
 
 @pytest.fixture(scope="module")

@@ -20,6 +20,8 @@ _SPECIES = {
     9685: ("felis_catus", "cat"),
     9913: ("bos_taurus", "cattle", "cow"),
     10116: ("rattus_norvegicus", "rat"),
+    9544: ("macaca_mulatta", "rhesus_macaque", "macaque"),
+    9598: ("pan_troglodytes", "chimpanzee"),
 }
 _ALIASES = {name: taxon for taxon, names in _SPECIES.items() for name in names}
 _STRAINS = {559292: (4932, "saccharomyces_cerevisiae_s288c")}

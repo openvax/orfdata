@@ -145,12 +145,14 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
     from .sequence import GeneticCode, genetic_code, read_orf_path
     from .source_store import SourceStore, prune_source_store, source_store_dir
     from .viral import (
+        HostAssociation,
         ViralProduct,
         ViralReference,
         viral_orfs,
         viral_reference,
         viral_reference_sequence,
         viral_references,
+        viral_taxonomy,
     )
     from .viral_coverage import (
         download_viral_inventory,
@@ -248,8 +250,8 @@ EXPORTED_FROM = {name: module for module, names in {
     "sequence": ("GeneticCode", "genetic_code", "read_orf_path"),
     "source_store": ("SourceStore", "prune_source_store", "source_store_dir"),
     "viral": (
-        "ViralProduct", "ViralReference", "viral_orfs", "viral_reference", "viral_reference_sequence",
-        "viral_references",
+        "HostAssociation", "ViralProduct", "ViralReference", "viral_orfs", "viral_reference",
+        "viral_reference_sequence", "viral_references", "viral_taxonomy",
     ),
     "viral_coverage": (
         "download_viral_inventory",
@@ -315,12 +317,14 @@ def __dir__():
 
 
 __all__ = [
+    "HostAssociation",
     "ViralProduct",
     "ViralReference",
     "viral_orfs",
     "viral_reference",
     "viral_reference_sequence",
     "viral_references",
+    "viral_taxonomy",
     "viral_reference_context",
     "download_viral_inventory",
     "inspect_viral_inventory",

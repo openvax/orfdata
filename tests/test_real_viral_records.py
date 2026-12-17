@@ -61,23 +61,26 @@ def test_every_real_record_becomes_an_installed_reference(collection):
     assert {accession for _, accession in PANEL} <= found
 
 
-def test_the_group_is_the_genus_not_the_last_lineage_name(collection):
-    groups = {accession: viral_reference(accession, cache_root=collection).group
+def test_the_genus_is_preserved_alongside_the_curated_group(collection):
+    genera = {accession: viral_reference(accession, cache_root=collection).genus
               for _, accession in PANEL}
-    assert groups == {"X04615.1": "Orthohepadnavirus", "AF033817.1": "Deltaretrovirus",
+    assert genera == {"X04615.1": "Orthohepadnavirus", "AF033817.1": "Deltaretrovirus",
                       "X70828.1": "Mupapillomavirus", "AJ507799.2": "Lymphocryptovirus",
                       "KF006398.1": "Gammapapillomavirus", "KC108721.1": "Gammapapillomavirus"}
+    groups = {accession: viral_reference(accession, cache_root=collection).group
+              for _, accession in PANEL}
+    assert groups == {"X04615.1": "HBV", "AF033817.1": "HTLV", "X70828.1": "HPV",
+                      "AJ507799.2": "EBV", "KF006398.1": "HPV", "KC108721.1": "HPV"}
 
 
-def test_the_isolation_host_is_taken_from_the_record_when_it_names_one(collection):
+def test_curated_and_isolation_host_associations_are_preserved(collection):
     hosts = {accession: viral_reference(accession, cache_root=collection).host_taxon_ids
              for _, accession in PANEL}
-    assert hosts["KF006398.1"] == hosts["KC108721.1"] == (9606,)
-    assert hosts["X04615.1"] == hosts["AF033817.1"] == hosts["X70828.1"] == ()
+    assert hosts["KF006398.1"] == hosts["KC108721.1"] == hosts["X70828.1"] == hosts["AJ507799.2"] == (9606,)
+    assert hosts["X04615.1"] == hosts["AF033817.1"] == (9606, 9598)
     named = viral_reference("KF006398.1", cache_root=collection)
-    assert "X04615.1" not in {item.id for item in viral_references(
-        host="human", cache_root=collection)}
     assert "KF006398.1" in named.host_source
+    assert viral_reference("AJ507799.2", cache_root=collection).aliases == ("chrEBV", "HHV-4")
 
 
 def test_hbv_polymerase_wraps_the_circular_origin_and_is_offered(collection):
