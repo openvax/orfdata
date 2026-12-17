@@ -1925,6 +1925,15 @@ not redistributed; inspect offline counts via <code>transcode_source_coverage()<
 Source evidence stays at its declared ORF or protein-sequence scope. It is not
 automatically evidence for another isoform, a mutant protein, a fusion or
 another species.</p>
+<p>For human smORF RNA-seq, Ribo-seq, and translation-efficiency context across
+primary human tissues and cell types, build <code>chothani-human-smorf-translation</code>
+(<code>build_chothani()</code> in <code>orfdata.sources.chothani</code>; inspect offline counts via
+<code>chothani_source_coverage()</code>). It pairs 57 same-specimen GEO RNA-seq/Ribo-seq
+replicate libraries (79 Ribo-seq total across 20,423 Ensembl 92 genes) separately
+from 11 tissue/cell-type TPM aggregates covering all 7,767 translated smORFs
+(retaining all 3,889 non-AUG starts and FANTOM-CAT annotations verbatim), and
+keeps externally integrated MS PSMs (614 smORFs, 5,763 PSMs) strictly unpaired
+and distinct from whole-cell protein abundance.</p>
 <h2 id="variants-and-rna-products">Variants and RNA products<a class="headerlink" href="#variants-and-rna-products" title="Permanent link">&para;</a></h2>
 <p>Varcode keeps the reference object alongside its modification:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pyensembl</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnsemblRelease</span>
