@@ -47,6 +47,10 @@ def importer(name):
         from .transcode import import_transcode
 
         return import_transcode
+    if name == "chothani-human-smorf-v1":
+        from .chothani import import_chothani
+
+        return import_chothani
     raise ValueError(f"No packaged importer for {name!r}")
 
 
