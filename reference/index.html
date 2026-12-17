@@ -1906,9 +1906,9 @@ once and rejects conflicting facts for the same identity. Native accession
 aliases must be resolved explicitly by the source adapter. Counts from different
 metrics and sources are not summed, and a later peptide-resolved snapshot is not
 an additional independent experiment merely because it has more detail.</p>
-<p>The <a href="../catalogs/#mouse-orfs-from-openprot">OpenProt mouse catalogue</a> uses
-these summaries. OpenProt's human and yeast files are not imported yet; see
-<a href="https://github.com/openvax/orfdata/issues/18">#18</a>.</p>
+<p>The <a href="../catalogs/#mouse-orfs-from-openprot">OpenProt catalogues</a> use these
+summaries across mouse, human (<code>openprot-human</code>), and budding yeast
+(<code>openprot-yeast</code>).</p>
 <p>The distinction between translation, peptide detection and functional protein
 evidence follows the <a href="https://www.nature.com/articles/s41586-026-10459-x">TransCODE study</a>.
 Source evidence stays at its declared ORF or protein-sequence scope. It is not
@@ -1953,10 +1953,14 @@ initiation efficiency and effects on the main coding region are not established
 by these data.</p>
 <p>ORFs that a source defines on an RNA rather than in genomic coordinates use
 <code>TranscriptORF.at</code>: non-AUG starts, fragments without a known start, stop codons
-read through, and ORFs on circular or other source RNAs (<code>SourceRNA</code>). See the
-<a href="../examples/">examples</a>. The bundled catalogue contains none of these. Fusions,
-edited RNAs and programmed frameshifts in catalogue models need further model
-support, and ORF discovery is outside the current API.</p>
+read through, programmed frameshifts (<code>frameshifts=</code>), ribosome skipping or
+cis-elements (<code>RecodingEvent</code>), linked IRES elements (<code>RNAFeature</code>,
+<code>import_ires_entries</code>), precursor products (<code>ProteinProduct</code>, <code>with_products</code>,
+<code>map_products</code>, <code>products_from_genbank</code>), and ORFs on circular, retained-intron,
+edited (<code>RNAEdit</code>), fusion (<code>GenomicSegment</code>), or sequence-only RNAs
+(<code>SourceRNA</code>). See the <a href="../examples/">examples</a>. The bundled human GENCODE
+catalogue contains none of these non-standard paths, and de novo ORF discovery
+remains outside the current API.</p>
 <p><code>load_uorf_catalog()</code> preserves Isovar's upstream-only <code>UORFCatalog</code> view (3,771
 <code>uORF</code> and <code>uoORF</code> models filtered from the single bundled <code>orf-evidence</code>
 catalogue, while still reading user-supplied legacy <code>isovar.uorf_evidence.v1</code>
@@ -1988,8 +1992,8 @@ and construct <code>ORFCatalog(records, metadata)</code>. Its <code>to_dict()</c
 <code>orfdata.catalog.v1</code> JSON representation. Genomic coding blocks are 1-based,
 inclusive, sorted by genomic position, and include the terminal stop codon.</p>
 <p>The mouse catalogues come from pinned importers that check every row's
-coordinates and protein; see <a href="../catalogs/#mouse">Mouse</a>. OpenProt's human and
-yeast files are not imported yet.</p>
+coordinates and protein; see <a href="../catalogs/#mouse">Mouse</a>. OpenProt 2.2 human and
+yeast build-only catalogues are also registered in <code>CatalogRegistry</code>.</p>
 <h2 id="rebuild-and-verify">Rebuild and verify<a class="headerlink" href="#rebuild-and-verify" title="Permanent link">&para;</a></h2>
 <p>From a development checkout with the PyEnsembl dependency installed:</p>
 <div class="highlight"><pre><span></span><code>./develop.sh<span class="w">   </span><span class="c1"># python -m pip install -e '.[dev,docs]'</span>
