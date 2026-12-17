@@ -1695,5 +1695,243 @@
         "assets": {}
       }
     }
+  },
+  "gencode-riboseq-phase2-primary": {
+    "default_version": "45-1",
+    "priority": 15,
+    "optional": true,
+    "versions": {
+      "45-1": {
+        "manifest": {
+          "catalog_id": "gencode-riboseq-phase2-primary",
+          "version": "45-1",
+          "title": "GENCODE Phase 2 Primary Ribo-seq ORFs (GENCODE v45 / GRCh38)",
+          "references": [
+            {
+              "taxon_id": 9606,
+              "species": "homo_sapiens",
+              "genome_build": "GRCh38",
+              "annotation_name": "gencode",
+              "annotation_version": "45",
+              "assembly_accession": null,
+              "strain": null,
+              "strain_taxon_id": null,
+              "sequence_sha256": "43bc5f0eab276b3a765a42186d92a4318138a68fd2f60ee9fd2dd1104d02bde2",
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": "56a166e4a43c934a1910c0d09dec786ac048862fc65130731d41f3c7f451ae68"
+            }
+          ],
+          "sources": [
+            {
+              "asset_id": "bed",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/riboseq_orfs/phase2/Ribo-seq_ORFs.primary.bed",
+              "sha256": "e05acb0ab51094f0ca96f35ff37864f6c2addfac22e004f09712e93af8634f6f",
+              "size": 941538,
+              "access_terms": "GENCODE Phase 2 Ribo-seq ORF release under EMBL-EBI terms of use; cite TransCODE consortium, Nucleic Acids Res. 2026 (doi:10.1093/nar/gkag234).",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "8318bc9fd2e0dca851c0da69b079b9a9"
+              }
+            },
+            {
+              "asset_id": "fna",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/riboseq_orfs/phase2/Ribo-seq_ORFs.primary.fna",
+              "sha256": "558ee88208b60353312f23f6f3459f1ac3352d13de54353b8bcc86b5c34d0d7c",
+              "size": 1195867,
+              "access_terms": "GENCODE Phase 2 Ribo-seq ORF release under EMBL-EBI terms of use; cite TransCODE consortium, Nucleic Acids Res. 2026 (doi:10.1093/nar/gkag234).",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "c0f6107f97a827a990640cb27e8fd56d"
+              }
+            },
+            {
+              "asset_id": "faa",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/riboseq_orfs/phase2/Ribo-seq_ORFs.primary.faa",
+              "sha256": "521d95a14c49fd625b33c704452430d6fdd89dca2a97a8c66a57897ee3dadbe9",
+              "size": 788003,
+              "access_terms": "GENCODE Phase 2 Ribo-seq ORF release under EMBL-EBI terms of use; computational MS-search translations, not protein-detection evidence; cite TransCODE consortium, Nucleic Acids Res. 2026 (doi:10.1093/nar/gkag234).",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "d4ee7450953a73b52ffac48edb516b6c"
+              }
+            },
+            {
+              "asset_id": "gtf",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_45/gencode.v45.annotation.gtf.gz",
+              "sha256": "56a166e4a43c934a1910c0d09dec786ac048862fc65130731d41f3c7f451ae68",
+              "size": 49770653,
+              "access_terms": "GENCODE v45 reference annotation under EMBL-EBI terms of use.",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "b6eeb6c9791b7a43a5504a654ff09d9a"
+              }
+            },
+            {
+              "asset_id": "transcripts",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_45/gencode.v45.transcripts.fa.gz",
+              "sha256": "43bc5f0eab276b3a765a42186d92a4318138a68fd2f60ee9fd2dd1104d02bde2",
+              "size": 82663327,
+              "access_terms": "GENCODE v45 transcript sequences under EMBL-EBI terms of use.",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "415f81cc2f111fd6dbff5723de0cfa0b"
+              }
+            }
+          ],
+          "citations": [
+            "TransCODE consortium. Expanded GENCODE Phase 2 Ribo-seq translated-ORF reference catalogue. Nucleic Acids Res. 2026;54(6):gkag234. doi:10.1093/nar/gkag234"
+          ],
+          "coverage": {
+            "records": 10127,
+            "distinct_protein_sequences": 9352,
+            "evidence_summaries": 10127,
+            "source_rows": 10127,
+            "resolved_rows": 10127,
+            "unresolved_rows": 0,
+            "non_standard_start_rows": 2178
+          },
+          "processing": {
+            "importer": "gencode-riboseq-v2",
+            "source": "gencode_phase2_primary",
+            "release": "GENCODE-v45-Phase2-Primary",
+            "tier": "primary",
+            "biotypes": {
+              "PT": "processed_transcript"
+            },
+            "scope": "GENCODE Phase 2 Primary Ribo-seq ORFs (n=10,127; strict subset of Comprehensive, never additive) validated against GENCODE v45 GRCh38 spliced exons and transcript sequences; .faa translations are computational MS-search sequences, not MS protein-detection evidence"
+          },
+          "schema": "orfdata.catalog-manifest.v1"
+        },
+        "distribution": {
+          "access_terms": "Built locally from pinned EMBL-EBI GENCODE Phase 2 Primary and GENCODE v45 files under EMBL-EBI terms of use. Cite TransCODE consortium, Nucleic Acids Res. 2026 (doi:10.1093/nar/gkag234).",
+          "redistributable": true
+        },
+        "assets": {}
+      }
+    }
+  },
+  "gencode-riboseq-phase2-comprehensive": {
+    "default_version": "45-1",
+    "priority": 18,
+    "optional": true,
+    "versions": {
+      "45-1": {
+        "manifest": {
+          "catalog_id": "gencode-riboseq-phase2-comprehensive",
+          "version": "45-1",
+          "title": "GENCODE Phase 2 Comprehensive Ribo-seq ORFs (GENCODE v45 / GRCh38)",
+          "references": [
+            {
+              "taxon_id": 9606,
+              "species": "homo_sapiens",
+              "genome_build": "GRCh38",
+              "annotation_name": "gencode",
+              "annotation_version": "45",
+              "assembly_accession": null,
+              "strain": null,
+              "strain_taxon_id": null,
+              "sequence_sha256": "43bc5f0eab276b3a765a42186d92a4318138a68fd2f60ee9fd2dd1104d02bde2",
+              "taxonomy_version": "ncbi-2026-10-12",
+              "source_sha256": "56a166e4a43c934a1910c0d09dec786ac048862fc65130731d41f3c7f451ae68"
+            }
+          ],
+          "sources": [
+            {
+              "asset_id": "bed",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/riboseq_orfs/phase2/Ribo-seq_ORFs.comprehensive.bed",
+              "sha256": "0e2c9be4303c1ea7c32a0d1af958d8d02c7765891cf54fed23b2a3199d8d60c3",
+              "size": 2675766,
+              "access_terms": "GENCODE Phase 2 Ribo-seq ORF release under EMBL-EBI terms of use; cite TransCODE consortium, Nucleic Acids Res. 2026 (doi:10.1093/nar/gkag234).",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "33e9a35a21b38ed0ec238d6b60f29cd9"
+              }
+            },
+            {
+              "asset_id": "fna",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/riboseq_orfs/phase2/Ribo-seq_ORFs.comprehensive.fna",
+              "sha256": "c38e022a37e36c29ecbc470554363a6458143fcc903627cf80997b82c6bfec34",
+              "size": 4286743,
+              "access_terms": "GENCODE Phase 2 Ribo-seq ORF release under EMBL-EBI terms of use; cite TransCODE consortium, Nucleic Acids Res. 2026 (doi:10.1093/nar/gkag234).",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "7c38b05fdb00d5c019a06ad06e472548"
+              }
+            },
+            {
+              "asset_id": "faa",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/riboseq_orfs/phase2/Ribo-seq_ORFs.comprehensive.faa",
+              "sha256": "ae1de6476fffa56feb33b1c4cc120e7dc3d586f16a8b8fd1d0d925fe8453f163",
+              "size": 2517002,
+              "access_terms": "GENCODE Phase 2 Ribo-seq ORF release under EMBL-EBI terms of use; computational MS-search translations, not protein-detection evidence; cite TransCODE consortium, Nucleic Acids Res. 2026 (doi:10.1093/nar/gkag234).",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "645920023ab68b649c98e8acfd590b8e"
+              }
+            },
+            {
+              "asset_id": "gtf",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_45/gencode.v45.annotation.gtf.gz",
+              "sha256": "56a166e4a43c934a1910c0d09dec786ac048862fc65130731d41f3c7f451ae68",
+              "size": 49770653,
+              "access_terms": "GENCODE v45 reference annotation under EMBL-EBI terms of use.",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "b6eeb6c9791b7a43a5504a654ff09d9a"
+              }
+            },
+            {
+              "asset_id": "transcripts",
+              "url": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_45/gencode.v45.transcripts.fa.gz",
+              "sha256": "43bc5f0eab276b3a765a42186d92a4318138a68fd2f60ee9fd2dd1104d02bde2",
+              "size": 82663327,
+              "access_terms": "GENCODE v45 transcript sequences under EMBL-EBI terms of use.",
+              "license_url": "https://www.ebi.ac.uk/about/terms-of-use/",
+              "redistributable": true,
+              "metadata": {
+                "md5": "415f81cc2f111fd6dbff5723de0cfa0b"
+              }
+            }
+          ],
+          "citations": [
+            "TransCODE consortium. Expanded GENCODE Phase 2 Ribo-seq translated-ORF reference catalogue. Nucleic Acids Res. 2026;54(6):gkag234. doi:10.1093/nar/gkag234"
+          ],
+          "coverage": {
+            "records": 28359,
+            "distinct_protein_sequences": 26898,
+            "evidence_summaries": 28359,
+            "source_rows": 28359,
+            "resolved_rows": 28359,
+            "unresolved_rows": 0,
+            "non_standard_start_rows": 7485
+          },
+          "processing": {
+            "importer": "gencode-riboseq-v2",
+            "source": "gencode_phase2_comprehensive",
+            "release": "GENCODE-v45-Phase2-Comprehensive",
+            "tier": "comprehensive",
+            "biotypes": {
+              "PT": "processed_transcript"
+            },
+            "scope": "GENCODE Phase 2 Comprehensive Ribo-seq ORFs (n=28,359; superset of Primary, never additive) validated against GENCODE v45 GRCh38 spliced exons and transcript sequences; .faa translations are computational MS-search sequences, not MS protein-detection evidence"
+          },
+          "schema": "orfdata.catalog-manifest.v1"
+        },
+        "distribution": {
+          "access_terms": "Built locally from pinned EMBL-EBI GENCODE Phase 2 Comprehensive and GENCODE v45 files under EMBL-EBI terms of use. Cite TransCODE consortium, Nucleic Acids Res. 2026 (doi:10.1093/nar/gkag234).",
+          "redistributable": true
+        },
+        "assets": {}
+      }
+    }
   }
 }

@@ -19,3 +19,4 @@ recursive-include tests/data/kaabinejadian *.zip *.tsv
 recursive-include tests/data/peptideatlas *.zip *.gz
 recursive-include tests/data/mammary_stroma *.gz *.txt *.xml
 recursive-include tests/data/t2t *.txt
+recursive-include tests/data/gencode_phase2 *.bed *.fna *.faa *.gz *.md

@@ -464,11 +464,13 @@ class ORFCatalog:
                     for a, b in zip(positions, positions[1:])
                 ):
                     raise ValueError("Initiation-context placements disagree with strand")
+                coding_length = 3 * (len(r.protein_sequence) + 1)
                 for relative, position in zip(context.relative_positions, positions):
                     mapped = r._coding_offset(position)
-                    if (relative < 0 and mapped is not None) or (
-                        relative > 0 and mapped != relative - 1
-                    ):
+                    if relative < 0 or relative > coding_length:
+                        if mapped is not None:
+                            raise ValueError("Initiation-context placements disagree with coding path")
+                    elif mapped != relative - 1:
                         raise ValueError("Initiation-context placements disagree with coding path")
             for p in r.peptides:
                 if (

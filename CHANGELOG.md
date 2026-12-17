@@ -1,3 +1,11 @@
+# 0.67.0
+
+- Import and version the expanded GENCODE Phase 2 Ribo-seq translated-ORF reference catalogue on GENCODE v45 / GRCh38 (#16):
+  - Register optional buildable catalogues `gencode-riboseq-phase2-primary` (10,127 ORFs, priority 15) and `gencode-riboseq-phase2-comprehensive` (28,359 ORFs, priority 18) backed by checksum-pinned EMBL-EBI BED12/FNA/FAA and GENCODE v45 GTF/transcript FASTA assets via `orfdata/sources/gencode_riboseq.py` (`importer="gencode-riboseq-v2"`), keeping the bundled 7,264-ORF Phase 1 catalogue untouched as the offline default.
+  - Validate every Phase 2 ORF against pinned GENCODE v45 spliced exon paths, transcript coding DNA, start/stop codons, and NCBI table 1 translations, declaring non-table-1 starts on `ORFModel.start_codon`, preserving raw source labels (`PT` normalized to `processed_transcript`, raw `CDS` preserved verbatim on `PEG10`) separately from GENCODE host transcript biotypes, and keeping computational `.faa` translations strictly separate from MS protein-detection evidence.
+  - Add `reconcile_phase1_phase2()` and `gencode_phase2_coverage()` in `orfdata.sources.gencode_riboseq` for versioned Phase 1 to Phase 2 lineage mapping (exact matches, renamed aliases, reused-ID conflict checks, same-stop splits/merges, retirements, and cross-release biotype reclassifications).
+  - Fix `ORFCatalog` initiation-context path validation and `annotate_initiation_snv()` for 1-aa start-stop ORFs (6 nt coding length, where downstream context bases `+7..+9` extend past the stop codon).
+
 # 0.66.0
 
 - Complete viral coding-reference curation, non-GDC HDV support, and family-level qualification across all 200 GDC entries (#91, #93, #94, #95, #96, #97, #98, #104):

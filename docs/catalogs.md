@@ -5,7 +5,7 @@ The bundled human catalogue opens offline via `load_catalog()`. `CatalogRegistry
 | Species | Catalogues | ORFs |
 | --- | --- | ---: |
 | Mouse | [OpenProt's MS-supported ORFs](#mouse-orfs-from-openprot), [Chang et al.'s](#mouse-ribo-seq-orfs-chang-et-al) and [Yang et al.'s](#mouse-riborf-orfs-yang-et-al) Ribo-seq ORFs | 60,707 merged |
-| Human | the bundled GENCODE set; optionally [OpenProt's MS-supported ORFs](#openprot-human-and-yeast), [Chang et al.'s, and Yang et al.'s Ribo-seq ORFs](#human-ribo-seq-orfs-optional) | 7,264 default (113,055 OpenProt; 69,286 with Chang+Yang) |
+| Human | the bundled GENCODE Phase 1 set; optionally [GENCODE Phase 2 Primary/Comprehensive](#gencode-phase-2-ribo-seq-orfs-optional), [OpenProt's MS-supported ORFs](#openprot-human-and-yeast), [Chang et al.'s, and Yang et al.'s Ribo-seq ORFs](#human-ribo-seq-orfs-optional) | 7,264 default (10,127 Phase 2 Primary / 28,359 Comprehensive; 113,055 OpenProt; 69,286 with Chang+Yang) |
 | Zebrafish | [Yang et al.'s Ribo-seq ORFs](#zebrafish-c-elegans-and-yeast) | 15,491 |
 | C. elegans | [Yang et al.'s Ribo-seq ORFs](#zebrafish-c-elegans-and-yeast) | 4,035 |
 | Yeast | [OpenProt's MS-supported ORFs](#openprot-human-and-yeast) and [Yang et al.'s Ribo-seq ORFs](#zebrafish-c-elegans-and-yeast) | 3 OpenProt + 1,369 RibORF |
@@ -125,6 +125,15 @@ Merge order is bundled → Chang et al. → Yang et al. (first ID wins). Neither
 
 - **`ncorf-mammals-human`:** [Chang et al.](#mouse-ribo-seq-orfs-chang-et-al) (174 libraries, Table S1, Ensembl 107 GRCh38): 11,621/11,623 ORFs (2 length mismatches excluded); uORF (6,178), lncORF (2,231), uoORF (1,633), iORF (773), dORF (694), doORF (112); 997 GTG starts.
 - **`riborf-human`:** [Yang et al.](#mouse-riborf-orfs-yang-et-al) (136 samples, 30 GEO series, GENCODE V39 / Ensembl 105): 62,853/62,962 non-skipped rows (109 missing FASTA sequence); 11,679 <5 aa; uORF (28,981), lncORF (12,938), iORF (5,990), dORF (4,907), uoORF (4,679), N-terminal truncation (3,574), extension (1,046), doORF (738).
+
+### GENCODE Phase 2 Ribo-seq ORFs (optional)
+
+Two optional human catalogues import the expanded [GENCODE Phase 2 Ribo-seq ORF release](https://www.gencodegenes.org/pages/riboseq_orfs/) (TransCODE consortium, *Nucleic Acids Res.* 2026, [doi:10.1093/nar/gkag234](https://doi.org/10.1093/nar/gkag234)) against pinned GENCODE v45 / GRCh38 annotations and transcript sequences (`gencode-riboseq-v2`), keeping the bundled Phase 1 catalogue (`7,264` ORFs on GENCODE v35 / Ensembl 101) untouched as the offline default:
+
+- **`gencode-riboseq-phase2-primary` (optional, priority 15):** 10,127 Primary ORFs (9,352 distinct proteins, 2,178 non-table-1 starts; uORF 6,437, lncRNA 2,108, dORF 657, processed_transcript/raw `PT` 538, uoORF 267, intORF 107, doORF 13).
+- **`gencode-riboseq-phase2-comprehensive` (optional, priority 18):** 28,359 Comprehensive ORFs (26,898 distinct proteins, 7,485 non-table-1 starts; uORF 15,089, lncRNA 5,277, intORF 2,542, uoORF 2,128, processed_transcript/raw `PT` 1,598, dORF 1,492, doORF 232, raw `CDS` 1 on `PEG10`).
+
+Primary is a strict subset of Comprehensive, and both overlap Phase 1 (`1,999` exact locus matches in Primary; `7,092` in Comprehensive with `0` reused-ID conflicts); never sum Primary, Comprehensive, and Phase 1 counts as if disjoint. Phase 2 `.faa` sequences are computational translations of spliced coding DNA for MS search, not protein-detection evidence: both catalogues carry aggregate Ribo-seq membership summaries only (`MS()` returns empty). Use `reconcile_phase1_phase2()` and `gencode_phase2_coverage()` in `orfdata.sources.gencode_riboseq` to inspect exact matches, renamed aliases, splits/merges, retirements, and cross-release biotype reclassifications without overwriting Phase 1 records. Build with `orfdata catalogs build gencode-riboseq-phase2-primary` (or `-comprehensive`) and select with `load_catalog(species="human", catalogs=["gencode-riboseq-phase2-primary"])`.
 
 ## Zebrafish, C. elegans and yeast
 
