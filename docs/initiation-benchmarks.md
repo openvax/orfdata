@@ -121,3 +121,22 @@ report = run_initiation_benchmarks(
 )
 write_benchmark_reports(report, "initiation-benchmarks-out")
 ```
+
+To include live TITER (`zhangsaithu/titer@505e01a`) in curated checks #01
+(*MLH1* `c.1A>G`) and #03 (*BRCA2* exon 2 skip) plus optional Gao test
+validation (`767` positives / `9,914` negatives, combined AUROC `0.8918`,
+average precision `0.6186`), pass a loaded `TiterEnsemble` and
+`include_titer_gao=True`:
+
+```python
+from orfdata.models import load_titer_ensemble
+
+ensemble = load_titer_ensemble(weights_dir="/path/to/titer")
+report_with_titer = run_initiation_benchmarks(
+    controls_payload=controls,
+    include_screens=(),
+    titer_ensemble=ensemble,
+    include_titer_gao=True,
+    titer_weights_dir="/path/to/titer",
+)
+```

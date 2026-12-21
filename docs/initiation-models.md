@@ -183,3 +183,112 @@ routes fails on full transcripts (9.8–9.9%). For the full reproducible
 benchmarks across ORFdata evidence, Sample et al., Ambrosini et al., Plassmeyer
 et al., Diaz de Arce et al., and all 18 curated clinical controls, see
 [Initiation model benchmarks](initiation-benchmarks.md).
+
+## Optional TITER context scores (`#257`)
+
+ORFdata supports optional local inference for TITER (Zhang et al.,
+*Bioinformatics* 2017; PMC5870772, upstream revision
+`505e01a5b0cf27f7ebfafc16b4c510a63cfc0978`) alongside the bundled Noderer 2014
+lookup without altering Noderer's API or units.
+
+### Optional installation, provenance, and loading policy
+
+- **No mandatory dependency or import-time load**: TITER inference runs in pure
+  NumPy directly over the numeric weight datasets in the upstream Keras HDF5
+  files via `h5py` (`pip install 'orfdata[titer]'`), without TensorFlow, Keras,
+  PyTorch, model code execution, or unpickling external files. Normal Noderer
+  usage (`predict_initiation_efficiency`, `assess_initiation`, and
+  `compare_initiation` without TITER) loads zero TITER assets and does not
+  import `h5py`.
+- **No weight redistribution**: upstream `zhangsaithu/titer@505e01a` has no
+  explicit license, so weights and Gao test archives are never bundled in
+  `orfdata`. Supply a local directory (`weights_dir=...` or environment variable
+  `ORFDATA_TITER_WEIGHTS_DIR`), or pass `download=True` explicitly to fetch the
+  32 checksum-pinned HDF5 files (`TITER_WEIGHT_ASSETS`) into `SourceStore`
+  (`datacache`). Every file's byte size and SHA-256 digest are verified before
+  use.
+- **Strict 203-base context and explicit units**: `predict_titer_context`
+  requires exactly 100 observed unambiguous bases on each side of the start
+  triplet (`start_offset >= 100` and `start_offset + 103 <= len(sequence)`),
+  accepting DNA `T` or RNA `U`. Missing flanks, ambiguous bases in the window,
+  nonstandard translation tables, and unsupported codons return `None` (or an
+  inapplicable `SiteScore` with `unavailable_reason`), never `0.0`.
+- **Separate units**: `TiterPrediction.sequence_score` is the unweighted mean
+  across the 32 ensemble models (`units="titer_context_score"`). For AUG-vs-AUG
+  comparisons the Gao codon prior cancels. When near-cognate codons
+  (`CTG`, `ACG`, `GTG`, `TTG`) are scored with `include_prior=True`, the codon
+  prior and `combined_score` (`units="titer_prior_weighted_score"`) are stored
+  separately and never mixed with Noderer reporter units or in vivo translation
+  probabilities. The 32 models form a training ensemble, not 32 independent
+  biological experiments.
+
+### Using TITER alongside Noderer on transcripts and variants
+
+```python
+from orfdata.models import (
+    CoordinateMap,
+    TranscriptInput,
+    compare_initiation,
+    load_titer_ensemble,
+    predict_titer_context,
+    titer_site_scorer,
+)
+
+# Single-site context score (returns None if <100 bases on either side or non-AUG).
+pred = predict_titer_context(sequence, start_offset, weights_dir="/path/to/titer")
+
+# Reusable batch ensemble plugged into transcript-wide assessment and variant comparison.
+ensemble = load_titer_ensemble(weights_dir="/path/to/titer")
+titer_scorer = titer_site_scorer(ensemble)
+comparison = compare_initiation(
+    ref_tx,
+    alt_tx,
+    coord_map,
+    extra_scorers=(titer_scorer,),
+)
+```
+
+From the CLI, pass `--titer-weights-dir DIR` (or `--titer-download`) to
+`orfdata initiation SEQUENCE [START_OFFSET]`.
+
+### Comparing alternatives after start loss, uORF changes, or altered splicing
+
+Use `compare_initiation(..., extra_scorers=(titer_site_scorer(ensemble),))` to
+keep local sequence context scores and transcript-wide ribosome access
+explicitly separated:
+
+1. **Start loss (*MLH1* `c.1A>G`, *BRCA2* exon 2 skip)**: losing the annotated
+   start changes scanning access to downstream sites even when each downstream
+   203-base window is completely unchanged (as in *MLH1* `c.103`, where `c.1`
+   lies outside the 203-nt window, and in *BRCA2* `c.323` / `c.370`, which score
+   identically before and after removing exon 2). `compare_initiation` reports
+   the route change, keeps `frame_preserving` independent of site choice, and
+   abstains (`unresolved_alternatives` with `model_conflicts`) when Noderer and
+   TITER disagree on candidate ordering.
+2. **uORF gain/loss and overlapping starts**: an upstream AUG whose ORF crosses
+   a downstream candidate (`end_offset > start_offset`) blocks conventional
+   reinitiation regardless of how strongly the downstream 203-base window scores
+   locally. Local context models cannot see upstream capture or overlap; rely on
+   each candidate's `route` (`direct_scanning`, `leaky_scanning`,
+   `reinitiation_or_leaky_scanning`, `attenuated_by_upstream_overlap`) and
+   `canonical_output.mechanisms`.
+3. **Partial transcripts and altered splicing**: on partial RNA assemblies or
+   clipped leaders (`five_prime_complete is not True`), sites within 100 bases
+   of either end remain unscored by TITER while Noderer may still score if 6
+   upstream and 5 downstream bases are present, and upstream competition is
+   marked uncertain (`uncertain_access=True`). Model agreement between Noderer
+   and TITER is exploratory only and never establishes an endogenous protein
+   product without experimental evidence.
+
+### Verified TITER regression and Gao test replay (`505e01a`)
+
+Pure-NumPy inference over the 32 checksum-verified upstream HDF5 weights
+reproduces every `#257` reference example within numerical tolerance `1e-5`
+(context means) and `5e-4` (Gao test AUROC/AP):
+
+| Example | Site / Split | Noderer 2014 | TITER context mean (`505e01a`) | Notes |
+| --- | --- | ---: | ---: | --- |
+| COLO829 SV3 (`SMAFI23EHXSO.sv3.bam`) | `chr1:224595020` (37 aa) vs `224595033` (162 aa) | `101` vs `82` | `0.405070` vs `0.041677` | All 32/32 ensemble models order first > second; exploratory candidates on shared 502 bases |
+| *MLH1* `c.1A>G` (`ENST00000231790.6`) | `c.89` (5 aa, out of frame) vs `c.103` (722 aa, in frame) | `51` vs `92` | `0.595583` vs `0.271155` | Models disagree (GFP reporter favored `c.103`); `compare_initiation` abstains with `model_conflicts` |
+| *BRCA2* `c.67+3A>G` exon 2 skip (`ENST00000380152.7`) | `c.323` (12 aa, out of frame) vs `c.370` (3,295 aa, in frame) | `100` vs `78` | `0.222911` vs `0.325485` | Models disagree (GFP reporter favored `c.323`); local scores unchanged before/after skip while routes change |
+| Expanded Gao test set (`data.zip`, `prior >= 1.0`) | 767 positives, 9,914 negatives (`ATG/CTG/ACG/GTG/TTG`) | — | Sequence only: AUROC `0.8474`, AP `0.5220`; Combined (`x prior`): AUROC `0.8918`, AP `0.6186` | Loaded via `evaluate_titer_gao_validation` without unpickling (`allow_pickle=False` + static prior parser) |

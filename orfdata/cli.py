@@ -270,6 +270,7 @@ def initiation(argv=None, prog="orfdata initiation"):
 
     parser = initiation_parser(prog)
     args = parser.parse_args(argv)
+    use_titer = args.titer_weights_dir is not None or args.titer_download
     if args.start_offset is not None:
         if (
             args.cds_start is not None
@@ -288,16 +289,58 @@ def initiation(argv=None, prog="orfdata initiation"):
         except ValueError as error:
             parser.error(str(error))
             return
+        titer_pred = None
+        if use_titer:
+            from .models.titer import predict_titer_context
+
+            try:
+                titer_pred = predict_titer_context(
+                    args.sequence,
+                    args.start_offset,
+                    weights_dir=args.titer_weights_dir,
+                    download=args.titer_download,
+                )
+            except (ValueError, OSError, ImportError) as error:
+                parser.fail(error)
+                return
         if args.json:
-            print(json.dumps(asdict(score) if score else {"efficiency": None}))
-        elif score is None:
-            print("Unscored. Requires six upstream bases, AUG and two downstream bases without ambiguity.")
+            payload = asdict(score) if score else {"efficiency": None}
+            if use_titer:
+                payload["titer"] = titer_pred.to_dict() if titer_pred is not None else None
+            print(json.dumps(payload))
         else:
-            print(f"{score.model}  {score.efficiency} relative reporter units "
-                  f"(95% CI {score.lower_bound}–{score.upper_bound})")
+            if score is None:
+                print("Unscored. Requires six upstream bases, AUG and two downstream bases without ambiguity.")
+            else:
+                print(f"{score.model}  {score.efficiency} relative reporter units "
+                      f"(95% CI {score.lower_bound}–{score.upper_bound})")
+            if use_titer:
+                if titer_pred is None:
+                    print("titer_context  Unscored. Requires 100 upstream bases, AUG and 100 downstream bases without ambiguity.")
+                else:
+                    print(
+                        f"{titer_pred.model}  {titer_pred.sequence_score:.6f} "
+                        f"mean context score ({titer_pred.model_count} models, "
+                        f"range {titer_pred.min_score:.4f}–{titer_pred.max_score:.4f})"
+                    )
         return
 
     from .models import assess_initiation
+
+    extra_scorers = ()
+    if use_titer:
+        from .models.titer import titer_site_scorer
+
+        try:
+            extra_scorers = (
+                titer_site_scorer(
+                    weights_dir=args.titer_weights_dir,
+                    download=args.titer_download,
+                ),
+            )
+        except (ValueError, OSError, ImportError) as error:
+            parser.fail(error)
+            return
 
     try:
         assessment = assess_initiation(
@@ -306,6 +349,7 @@ def initiation(argv=None, prog="orfdata initiation"):
             cds_end=args.cds_end,
             translation_table=args.table,
             five_prime_complete=True if args.five_prime_complete else None,
+            extra_scorers=extra_scorers,
         )
     except ValueError as error:
         parser.error(str(error))
