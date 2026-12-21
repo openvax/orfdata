@@ -1,3 +1,11 @@
+# 0.74.0
+
+- Add reproducible transcript-wide initiation benchmark suite and validation reports across ORFdata evidence, three paired public screens, non-AUG reporter contexts, and all 18 curated clinical checks (#259):
+  - Add checksum-pinned public benchmark source registry in `orfdata/models/benchmark_sources.py` using `SourceStore` (`datacache`) for Sample et al. (GSE114002 / GSM3130443), Ambrosini et al. (GSE210035), Plassmeyer et al. (PMC12859497 Tables S1.3/S2.4/S3), and Diaz de Arce et al. (PMC5778536, CC BY-NC 4.0 fetched from upstream without redistribution), with local file override support and zero implicit downloads.
+  - Add `orfdata/models/benchmarks.py` (`evaluate_orfdata_evidence`, `evaluate_sample_screen`, `evaluate_ambrosini_screen`, `evaluate_plassmeyer_screen`, `evaluate_diaz_de_arce_non_aug`, `evaluate_curated_controls`, `run_initiation_benchmarks`, `render_benchmark_markdown`, `write_benchmark_reports`) keeping gene/isoform/context-grouped splits, Noderer Table S2 overlap audits, cluster-bootstrap 95% confidence intervals, occupancy vs protein output separation, and explicit baseline comparisons (`first_aug`, `first_in_frame_aug`, `longest_aug`, `max_noderer`, `orfdata.models`) on identical eligible denominators.
+  - Fix single-candidate scanning-frontier model-conflict checks in `select_leading_initiation` so optional external scorers disagreeing with Noderer on reachable immediate alternatives (such as TITER vs Noderer on *BRCA2* exon 2 skipped `c.323` vs `c.370`) abstain explicitly as `unresolved_alternatives`.
+  - Publish full reproducible validation results in `docs/initiation-benchmarks.md` and TSV tables in `docs/data/initiation-benchmarks/` (`summary.tsv`, `curated_checks.tsv`), plus compact license-clean offline fixtures (`tests/data/initiation/benchmark_fixture/`) and tests (`tests/test_initiation_benchmarks.py`).
+
 # 0.73.0
 
 - Add `orfdata.models` for transcript-wide competing translation initiation assessment and paired allele comparison (#258):

@@ -2,8 +2,9 @@ include develop.sh lint.sh test.sh deploy.sh docs.sh mkdocs.yml
 recursive-include tools *.py *.json *.md
 recursive-include tests/data/viral *.gz
 recursive-include tests/data/viral_records *.gz
-recursive-include docs *.md *.css
+recursive-include docs *.md *.css *.tsv
 recursive-include tests *.py *.json *.md *.tsv *.fasta
+recursive-include tests/data/initiation *.gz *.xlsx *.txt
 recursive-include tests/data/copy *.xlsx *.gz *.soft *.xml *.pdf
 recursive-include tests/data/storage *.sqlite
 recursive-include tests/data/pfizer_rna *.gz *.xlsx

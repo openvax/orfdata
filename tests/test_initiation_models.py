@@ -366,6 +366,26 @@ def test_mlh1_and_brca2_site_selection_vs_frame_preservation_and_titer_conflict(
     assert cmp_b2.frame_preserving.residue_delta_n_term == -123
     assert cmp_b2.canonical_output.direction == "likely_abolished_or_severely_reduced"
 
+    # Adding TITER scores from #257 (0.223 at c.323 vs 0.325 at c.370) causes explicit model conflict abstention.
+    def titer_brca2(_seq, off, codon, _table):
+        if codon != "ATG":
+            return None
+        if off == c323_alt:
+            return SiteScore("titer", 0.223, "titer_context_score", provenance="issue257")
+        if off == c370_alt:
+            return SiteScore("titer", 0.325, "titer_context_score", provenance="issue257")
+        return None
+
+    cmp_b2_titer = compare_initiation(
+        ref_b2,
+        alt_b2,
+        CoordinateMap.from_edits(len(s_b2_wt), [(e1_len, e1_len + e2_len, 0)]),
+        extra_scorers=(titer_brca2,),
+    )
+    assert cmp_b2_titer.leading_initiation.status == "unresolved_alternatives"
+    assert cmp_b2_titer.leading_initiation.primary_offset is None
+    assert cmp_b2_titer.leading_initiation.model_conflicts
+
 
 def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     controls = load_controls()["transcripts"]

@@ -472,10 +472,27 @@ def select_leading_initiation(
 
     frontier = build_scanning_frontier(primary_pool)
     if len(frontier) == 1:
+        other_reachable = [c for c in primary_pool[1:4] if c.route.reachable_by_scanning]
+        single_conflicts: list[str] = []
+        for alt_cand in other_reachable:
+            _consensus, alt_conflicts = pairwise_model_consensus(frontier[0], alt_cand)
+            single_conflicts.extend(alt_conflicts)
+        if single_conflicts:
+            reasons_list = ["comparable_models_disagree_on_ordering"]
+            if uncertain_access:
+                reasons_list.append("missing_5prime_flank_upstream_competition_uncertain")
+            return InitiationSelection(
+                status="unresolved_alternatives",
+                primary_offset=None,
+                alternative_offsets=tuple(c.start_offset for c in (frontier[0], *other_reachable)),
+                model_conflicts=tuple(dict.fromkeys(single_conflicts)),
+                uncertain_access=uncertain_access,
+                reasons=tuple(reasons_list),
+            )
         reasons_list = ["earliest_reachable_strong_or_sole_aug"]
         if uncertain_access:
             reasons_list.append("missing_5prime_flank_upstream_competition_uncertain")
-        other_alts = tuple(c.start_offset for c in primary_pool[1:4] if c.route.reachable_by_scanning)
+        other_alts = tuple(c.start_offset for c in other_reachable)
         return InitiationSelection(
             status="provisional_sequence_lead",
             primary_offset=frontier[0].start_offset,
