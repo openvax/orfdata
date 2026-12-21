@@ -1,0 +1,2626 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Reference proteomes with evidence-backed noncanonical ORFs on PyEnsembl genomes">
+      
+      
+      
+        <link rel="canonical" href="https://openvax.github.io/orfdata/initiation-benchmarks/">
+      
+      
+        <link rel="prev" href="../initiation-models/">
+      
+      
+        <link rel="next" href="../examples/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Initiation model benchmarks - orfdata</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/docs.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#initiation-model-validation-benchmarks" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="orfdata" class="md-header__button md-logo" aria-label="orfdata" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            orfdata
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Initiation model benchmarks
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/openvax/orfdata" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    openvax/orfdata
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="orfdata" class="md-nav__button md-logo" aria-label="orfdata" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    orfdata
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/openvax/orfdata" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    openvax/orfdata
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proteomes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proteomes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proteome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a reference proteome
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Viral coding references
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../downloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Discover and download data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../downstream/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downstream tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noncanonical ORFs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Noncanonical ORFs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ORFs and evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../initiation-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transcript-wide initiation models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Initiation model benchmarks
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Initiation model benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary metrics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#curated-assay-specific-checks-1818-passed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Curated assay-specific checks (18/18 passed)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orfdata-evidence-stratification-and-training-data-overlap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ORFdata evidence stratification and training-data overlap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproducing-these-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing these results
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../species/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Species, references and genetic codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optional ORF catalogues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quantitative data
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Quantitative data
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measurements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measurements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pairing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparing RNA, ribosome and protein
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../source-references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Source references and mappings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../search-references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Protein search references
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Released data and gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datasets
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Datasets
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../human-tissue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Human tissue RNA and protein
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pfizer-protein/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Human, mouse and dog protein
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pfizer-peptides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pfizer dog peptide and group evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pfizer-rna/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dog and mouse RNA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mammary-stroma/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paired canine mammary stroma
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../copy-yeast/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yeast protein and RNA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ingolia-yeast/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yeast RNA and ribosome occupancy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dog-peptides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dog MHC ligands and PeptideAtlas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dog-data-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dog paired-data and Ribo-seq source audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command-line guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI design and audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/openvax/orfdata/blob/main/CHANGELOG.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/openvax/orfdata/issues/3" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary metrics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#curated-assay-specific-checks-1818-passed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Curated assay-specific checks (18/18 passed)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orfdata-evidence-stratification-and-training-data-overlap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ORFdata evidence stratification and training-data overlap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproducing-these-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing these results
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="initiation-model-validation-benchmarks">Initiation model validation benchmarks<a class="headerlink" href="#initiation-model-validation-benchmarks" title="Permanent link">&para;</a></h1>
+<p>ORFdata 0.74.0 · Models: <code>noderer2014, kozak_prior, orfdata.models</code></p>
+<ul>
+<li><strong>Split policy</strong>: held_out (deterministic SHA-256 grouped by gene_id, keeping isoforms and studies together)</li>
+<li><strong>Combined probabilities</strong>: Combined translation probabilities are intentionally not fitted. Held-out results show low replicate agreement on weak upstream Kozak edits (50.5% in Ambrosini), modest occupancy-to-protein concordance (Spearman rho=0.225 in Plassmeyer), and coding-flank confounders (NCF1 Var 2 / Var 4). Keeping native units, abstentions, and unassigned fold_change prevents overclaiming calibration.</li>
+</ul>
+<h2 id="summary-metrics">Summary metrics<a class="headerlink" href="#summary-metrics" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th>Slice</th>
+<th>Outcome</th>
+<th>Method</th>
+<th style="text-align: right;">Eligible / Total</th>
+<th style="text-align: right;">Coverage</th>
+<th style="text-align: right;">Abstention</th>
+<th style="text-align: right;">Accuracy (resolved)</th>
+<th style="text-align: right;">Error (resolved)</th>
+<th style="text-align: right;">Top-k / frontier</th>
+<th>95% cluster CI</th>
+<th style="text-align: right;">Spearman ρ</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_with_ncorf</td>
+<td>site_recovery_any_known</td>
+<td><code>first_aug</code></td>
+<td style="text-align: right;">1939/1939</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">65.1%</td>
+<td style="text-align: right;">34.9%</td>
+<td style="text-align: right;">65.1%</td>
+<td>[62.8%, 67.1%] (1747 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.305; cds_top1=0.150</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_with_ncorf</td>
+<td>site_recovery_any_known</td>
+<td><code>longest_aug</code></td>
+<td style="text-align: right;">1939/1939</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">96.2%</td>
+<td style="text-align: right;">3.8%</td>
+<td style="text-align: right;">96.2%</td>
+<td>[95.4%, 97.1%] (1747 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.452; cds_top1=0.957</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_with_ncorf</td>
+<td>site_recovery_any_known</td>
+<td><code>max_noderer</code></td>
+<td style="text-align: right;">1939/1939</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">10.2%</td>
+<td style="text-align: right;">89.8%</td>
+<td style="text-align: right;">10.2%</td>
+<td>[8.8%, 11.8%] (1747 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.049; cds_top1=0.060</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_with_ncorf</td>
+<td>site_recovery_any_known</td>
+<td><code>orfdata_seq_only</code></td>
+<td style="text-align: right;">1939/1939</td>
+<td style="text-align: right;">41.9%</td>
+<td style="text-align: right;">58.1%</td>
+<td style="text-align: right;">66.4%</td>
+<td style="text-align: right;">33.6%</td>
+<td style="text-align: right;">89.8%</td>
+<td>[63.0%, 69.7%] (764 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.646; cds_top1=0.314</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_with_ncorf</td>
+<td>site_and_frame_cds</td>
+<td><code>first_in_frame_aug</code></td>
+<td style="text-align: right;">1939/1939</td>
+<td style="text-align: right;">99.9%</td>
+<td style="text-align: right;">0.1%</td>
+<td style="text-align: right;">98.3%</td>
+<td style="text-align: right;">1.7%</td>
+<td style="text-align: right;">98.3%</td>
+<td>[97.7%, 98.9%] (1746 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.461</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_with_ncorf</td>
+<td>site_and_frame_cds</td>
+<td><code>orfdata_annotation_frame</code></td>
+<td style="text-align: right;">1939/1939</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">100.0%</td>
+<td>[100.0%, 100.0%] (1747 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.469</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_with_ncorf</td>
+<td>site_recovery_any_known</td>
+<td><code>orfdata_evidence_informed</code></td>
+<td style="text-align: right;">1939/1939</td>
+<td style="text-align: right;">94.3%</td>
+<td style="text-align: right;">5.7%</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">100.0%</td>
+<td>[100.0%, 100.0%] (1652 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.531; cds_top1=0.000</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_general</td>
+<td>site_and_frame_cds</td>
+<td><code>first_aug</code></td>
+<td style="text-align: right;">323/323</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">58.5%</td>
+<td style="text-align: right;">41.5%</td>
+<td style="text-align: right;">58.5%</td>
+<td>[53.3%, 64.1%] (323 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td></td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_general</td>
+<td>site_and_frame_cds</td>
+<td><code>longest_aug</code></td>
+<td style="text-align: right;">323/323</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">94.4%</td>
+<td style="text-align: right;">5.6%</td>
+<td style="text-align: right;">94.4%</td>
+<td>[91.6%, 96.9%] (323 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td></td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_general</td>
+<td>site_and_frame_cds</td>
+<td><code>max_noderer</code></td>
+<td style="text-align: right;">323/323</td>
+<td style="text-align: right;">99.4%</td>
+<td style="text-align: right;">0.6%</td>
+<td style="text-align: right;">11.5%</td>
+<td style="text-align: right;">88.5%</td>
+<td style="text-align: right;">11.5%</td>
+<td>[8.1%, 15.6%] (321 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td></td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_general</td>
+<td>site_and_frame_cds</td>
+<td><code>orfdata_seq_only</code></td>
+<td style="text-align: right;">323/323</td>
+<td style="text-align: right;">59.1%</td>
+<td style="text-align: right;">40.9%</td>
+<td style="text-align: right;">66.5%</td>
+<td style="text-align: right;">33.5%</td>
+<td style="text-align: right;">81.7%</td>
+<td>[60.2%, 72.8%] (191 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td></td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_general</td>
+<td>site_and_frame_cds</td>
+<td><code>first_in_frame_aug</code></td>
+<td style="text-align: right;">323/323</td>
+<td style="text-align: right;">99.4%</td>
+<td style="text-align: right;">0.6%</td>
+<td style="text-align: right;">96.6%</td>
+<td style="text-align: right;">3.4%</td>
+<td style="text-align: right;">96.0%</td>
+<td>[94.4%, 98.4%] (321 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td></td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>coding_general</td>
+<td>site_and_frame_cds</td>
+<td><code>orfdata_annotation_frame</code></td>
+<td style="text-align: right;">323/323</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">100.0%</td>
+<td>[100.0%, 100.0%] (323 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td></td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>noncoding_catalog</td>
+<td>site_recovery_any_known</td>
+<td><code>first_aug</code></td>
+<td style="text-align: right;">965/965</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">39.5%</td>
+<td style="text-align: right;">60.5%</td>
+<td style="text-align: right;">39.5%</td>
+<td>[36.7%, 42.6%] (706 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.178</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>noncoding_catalog</td>
+<td>site_recovery_any_known</td>
+<td><code>longest_aug</code></td>
+<td style="text-align: right;">965/965</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">32.2%</td>
+<td style="text-align: right;">67.8%</td>
+<td style="text-align: right;">32.2%</td>
+<td>[29.3%, 35.0%] (706 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.182</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>noncoding_catalog</td>
+<td>site_recovery_any_known</td>
+<td><code>max_noderer</code></td>
+<td style="text-align: right;">965/965</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">10.8%</td>
+<td style="text-align: right;">89.2%</td>
+<td style="text-align: right;">10.8%</td>
+<td>[8.8%, 12.8%] (706 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.040</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>noncoding_catalog</td>
+<td>site_recovery_any_known</td>
+<td><code>orfdata_seq_only</code></td>
+<td style="text-align: right;">965/965</td>
+<td style="text-align: right;">49.4%</td>
+<td style="text-align: right;">50.6%</td>
+<td style="text-align: right;">42.1%</td>
+<td style="text-align: right;">57.9%</td>
+<td style="text-align: right;">69.4%</td>
+<td>[37.5%, 47.5%] (381 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=0.475</td>
+</tr>
+<tr>
+<td>orfdata_evidence</td>
+<td>noncoding_catalog</td>
+<td>site_recovery_any_known</td>
+<td><code>orfdata_evidence_informed</code></td>
+<td style="text-align: right;">965/965</td>
+<td style="text-align: right;">91.2%</td>
+<td style="text-align: right;">8.8%</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">100.0%</td>
+<td>[100.0%, 100.0%] (657 gene_id)</td>
+<td style="text-align: right;">-</td>
+<td>multi_start_mean_recall=1.000</td>
+</tr>
+<tr>
+<td>sample_gse114002</td>
+<td>isolated_overlapping_uaug_gain</td>
+<td>ribosome_loading_direction</td>
+<td><code>mechanistic_rule_reproduction</code></td>
+<td style="text-align: right;">37/37</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">97.3%</td>
+<td style="text-align: right;">2.7%</td>
+<td style="text-align: right;">-</td>
+<td>[91.9%, 100.0%] (37 reference_interval)</td>
+<td style="text-align: right;">-</td>
+<td>Isolated SNV rule reproduction</td>
+</tr>
+<tr>
+<td>sample_gse114002</td>
+<td>isolated_overlapping_uaug_loss</td>
+<td>ribosome_loading_direction</td>
+<td><code>mechanistic_rule_reproduction</code></td>
+<td style="text-align: right;">11/11</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td>[100.0%, 100.0%] (9 reference_interval)</td>
+<td style="text-align: right;">-</td>
+<td>Isolated SNV rule reproduction</td>
+</tr>
+<tr>
+<td>sample_gse114002</td>
+<td>isolated_uorf_gain_or_loss</td>
+<td>ribosome_loading_direction</td>
+<td><code>mechanistic_rule_reproduction</code></td>
+<td style="text-align: right;">15/15</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td>[100.0%, 100.0%] (15 reference_interval)</td>
+<td style="text-align: right;">-</td>
+<td>Isolated SNV rule reproduction</td>
+</tr>
+<tr>
+<td>sample_gse114002</td>
+<td>isolated_extension_gain_repression_countercheck</td>
+<td>ribosome_loading_direction</td>
+<td><code>mechanistic_rule_reproduction</code></td>
+<td style="text-align: right;">14/14</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">7.1%</td>
+<td style="text-align: right;">92.9%</td>
+<td style="text-align: right;">-</td>
+<td>[0.0%, 21.4%] (14 reference_interval)</td>
+<td style="text-align: right;">-</td>
+<td>Negative countercheck (extension != repression)</td>
+</tr>
+<tr>
+<td>sample_gse114002</td>
+<td>all_snv_pairs</td>
+<td>ribosome_loading_direction</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">1941/1941</td>
+<td style="text-align: right;">5.7%</td>
+<td style="text-align: right;">94.3%</td>
+<td style="text-align: right;">87.4%</td>
+<td style="text-align: right;">12.6%</td>
+<td style="text-align: right;">-</td>
+<td>[80.4%, 93.5%] (99 reference_interval)</td>
+<td style="text-align: right;">-</td>
+<td>Same eligible 1,941 SNV pairs across methods</td>
+</tr>
+<tr>
+<td>sample_gse114002</td>
+<td>all_snv_pairs</td>
+<td>ribosome_loading_direction</td>
+<td><code>uaug_count_baseline</code></td>
+<td style="text-align: right;">1941/1941</td>
+<td style="text-align: right;">4.3%</td>
+<td style="text-align: right;">95.7%</td>
+<td style="text-align: right;">78.3%</td>
+<td style="text-align: right;">21.7%</td>
+<td style="text-align: right;">-</td>
+<td>[69.0%, 87.4%] (79 reference_interval)</td>
+<td style="text-align: right;">-</td>
+<td>Same eligible 1,941 SNV pairs across methods</td>
+</tr>
+<tr>
+<td>sample_gse114002</td>
+<td>all_snv_pairs</td>
+<td>ribosome_loading_direction</td>
+<td><code>main_noderer_baseline</code></td>
+<td style="text-align: right;">1941/1941</td>
+<td style="text-align: right;">12.8%</td>
+<td style="text-align: right;">87.2%</td>
+<td style="text-align: right;">55.2%</td>
+<td style="text-align: right;">44.8%</td>
+<td style="text-align: right;">-</td>
+<td>[48.9%, 61.8%] (174 reference_interval)</td>
+<td style="text-align: right;">-</td>
+<td>Same eligible 1,941 SNV pairs across methods</td>
+</tr>
+<tr>
+<td>ambrosini_gse210035</td>
+<td>all_aug_preserving_pairs</td>
+<td>protein_output_direction_and_magnitude</td>
+<td><code>noderer_point_direction</code></td>
+<td style="text-align: right;">4988/4988</td>
+<td style="text-align: right;">87.6%</td>
+<td style="text-align: right;">12.4%</td>
+<td style="text-align: right;">56.0%</td>
+<td style="text-align: right;">44.0%</td>
+<td style="text-align: right;">-</td>
+<td>[52.9%, 59.0%] (224 reference_context)</td>
+<td style="text-align: right;">0.141</td>
+<td>tied=619; replicate_lib_agree=3091/4988 (62.0%)</td>
+</tr>
+<tr>
+<td>ambrosini_gse210035</td>
+<td>all_aug_preserving_pairs</td>
+<td>protein_output_direction_and_magnitude</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">4988/4988</td>
+<td style="text-align: right;">6.4%</td>
+<td style="text-align: right;">93.6%</td>
+<td style="text-align: right;">63.1%</td>
+<td style="text-align: right;">36.9%</td>
+<td style="text-align: right;">-</td>
+<td>[55.6%, 69.8%] (122 reference_context)</td>
+<td style="text-align: right;">0.141</td>
+<td>Conservative CI-separated upstream calls; coding-flank edits abstain</td>
+</tr>
+<tr>
+<td>ambrosini_gse210035</td>
+<td>single_kozak_minus4_to_minus1</td>
+<td>protein_output_direction_and_magnitude</td>
+<td><code>noderer_point_direction</code></td>
+<td style="text-align: right;">879/879</td>
+<td style="text-align: right;">96.1%</td>
+<td style="text-align: right;">3.9%</td>
+<td style="text-align: right;">55.9%</td>
+<td style="text-align: right;">44.1%</td>
+<td style="text-align: right;">-</td>
+<td>[52.3%, 59.5%] (224 reference_context)</td>
+<td style="text-align: right;">0.098</td>
+<td>tied=34; replicate_lib_agree=444/879 (50.5%)</td>
+</tr>
+<tr>
+<td>ambrosini_gse210035</td>
+<td>single_kozak_minus4_to_minus1</td>
+<td>protein_output_direction_and_magnitude</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">879/879</td>
+<td style="text-align: right;">14.6%</td>
+<td style="text-align: right;">85.4%</td>
+<td style="text-align: right;">56.2%</td>
+<td style="text-align: right;">43.8%</td>
+<td style="text-align: right;">-</td>
+<td>[47.9%, 64.6%] (88 reference_context)</td>
+<td style="text-align: right;">0.098</td>
+<td>Conservative CI-separated upstream calls; coding-flank edits abstain</td>
+</tr>
+<tr>
+<td>ambrosini_gse210035</td>
+<td>upstream_only_substitutions</td>
+<td>protein_output_direction_and_magnitude</td>
+<td><code>noderer_point_direction</code></td>
+<td style="text-align: right;">1324/1324</td>
+<td style="text-align: right;">96.1%</td>
+<td style="text-align: right;">3.9%</td>
+<td style="text-align: right;">57.4%</td>
+<td style="text-align: right;">42.6%</td>
+<td style="text-align: right;">-</td>
+<td>[54.1%, 60.8%] (224 reference_context)</td>
+<td style="text-align: right;">0.175</td>
+<td>tied=52; replicate_lib_agree=682/1324 (51.5%)</td>
+</tr>
+<tr>
+<td>ambrosini_gse210035</td>
+<td>upstream_only_substitutions</td>
+<td>protein_output_direction_and_magnitude</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">1324/1324</td>
+<td style="text-align: right;">21.5%</td>
+<td style="text-align: right;">78.5%</td>
+<td style="text-align: right;">65.1%</td>
+<td style="text-align: right;">34.9%</td>
+<td style="text-align: right;">-</td>
+<td>[57.4%, 71.6%] (122 reference_context)</td>
+<td style="text-align: right;">0.175</td>
+<td>Conservative CI-separated upstream calls; coding-flank edits abstain</td>
+</tr>
+<tr>
+<td>ambrosini_gse210035</td>
+<td>coding_involving_plus4_to_plus7</td>
+<td>protein_output_direction_and_magnitude</td>
+<td><code>noderer_point_direction</code></td>
+<td style="text-align: right;">3664/3664</td>
+<td style="text-align: right;">84.5%</td>
+<td style="text-align: right;">15.5%</td>
+<td style="text-align: right;">55.4%</td>
+<td style="text-align: right;">44.6%</td>
+<td style="text-align: right;">-</td>
+<td>[51.1%, 59.4%] (224 reference_context)</td>
+<td style="text-align: right;">0.133</td>
+<td>tied=567; replicate_lib_agree=2409/3664 (65.7%)</td>
+</tr>
+<tr>
+<td>ambrosini_gse210035</td>
+<td>coding_involving_plus4_to_plus7</td>
+<td>protein_output_direction_and_magnitude</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">3664/3664</td>
+<td style="text-align: right;">1.0%</td>
+<td style="text-align: right;">99.0%</td>
+<td style="text-align: right;">47.2%</td>
+<td style="text-align: right;">52.8%</td>
+<td style="text-align: right;">-</td>
+<td>[25.0%, 66.7%] (11 reference_context)</td>
+<td style="text-align: right;">0.133</td>
+<td>Conservative CI-separated upstream calls; coding-flank edits abstain</td>
+</tr>
+<tr>
+<td>plassmeyer_pmc12859497</td>
+<td>mpra_polysome_vs_luciferase_51</td>
+<td>occupancy_vs_protein_concordance</td>
+<td><code>assay_cross_comparison</code></td>
+<td style="text-align: right;">51/51</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">60.8%</td>
+<td style="text-align: right;">39.2%</td>
+<td style="text-align: right;">-</td>
+<td>[44.0%, 74.6%] (42 gene)</td>
+<td style="text-align: right;">0.225</td>
+<td>native_aug_in_1507_design_windows=639/1507</td>
+</tr>
+<tr>
+<td>plassmeyer_pmc12859497</td>
+<td>short_constructs_51</td>
+<td>ribosome_loading_direction</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">32/51</td>
+<td style="text-align: right;">6.2%</td>
+<td style="text-align: right;">93.8%</td>
+<td style="text-align: right;">50.0%</td>
+<td style="text-align: right;">50.0%</td>
+<td style="text-align: right;">-</td>
+<td>[0.0%, 100.0%] (2 gene)</td>
+<td style="text-align: right;">-</td>
+<td>Clipped short constructs (no padding); unassessed lack native AUG in window</td>
+</tr>
+<tr>
+<td>plassmeyer_pmc12859497</td>
+<td>short_constructs_51</td>
+<td>protein_output_direction</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">32/51</td>
+<td style="text-align: right;">6.2%</td>
+<td style="text-align: right;">93.8%</td>
+<td style="text-align: right;">50.0%</td>
+<td style="text-align: right;">50.0%</td>
+<td style="text-align: right;">-</td>
+<td>[0.0%, 100.0%] (2 gene)</td>
+<td style="text-align: right;">-</td>
+<td>Clipped short constructs evaluated against luciferase protein reporter</td>
+</tr>
+<tr>
+<td>plassmeyer_pmc12859497</td>
+<td>full_leaders_51</td>
+<td>ribosome_loading_direction</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">51/51</td>
+<td style="text-align: right;">7.8%</td>
+<td style="text-align: right;">92.2%</td>
+<td style="text-align: right;">50.0%</td>
+<td style="text-align: right;">50.0%</td>
+<td style="text-align: right;">-</td>
+<td>[0.0%, 100.0%] (4 gene)</td>
+<td style="text-align: right;">-</td>
+<td>Full transcript leaders (SequenceOI) evaluated against HEK polysome/total RNA</td>
+</tr>
+<tr>
+<td>plassmeyer_pmc12859497</td>
+<td>full_leaders_51</td>
+<td>protein_output_direction</td>
+<td><code>compare_initiation</code></td>
+<td style="text-align: right;">51/51</td>
+<td style="text-align: right;">7.8%</td>
+<td style="text-align: right;">92.2%</td>
+<td style="text-align: right;">50.0%</td>
+<td style="text-align: right;">50.0%</td>
+<td style="text-align: right;">-</td>
+<td>[0.0%, 100.0%] (4 gene)</td>
+<td style="text-align: right;">-</td>
+<td>Full transcript leaders (SequenceOI) evaluated against luciferase protein reporter</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_AAG</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.000</td>
+<td>med(k=0)=0.3, med(k=1)=0.3, med(k=2)=0.3, fold(2/0)=1.0</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_ACG</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.819</td>
+<td>med(k=0)=0.4, med(k=1)=1.8, med(k=2)=8.0, fold(2/0)=20.0</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_AGG</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.000</td>
+<td>med(k=0)=0.2, med(k=1)=0.2, med(k=2)=0.2, fold(2/0)=1.0</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_AUA</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.591</td>
+<td>med(k=0)=0.6, med(k=1)=1.0, med(k=2)=1.7, fold(2/0)=2.83</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_AUC</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.413</td>
+<td>med(k=0)=0.4, med(k=1)=0.6, med(k=2)=0.7, fold(2/0)=1.75</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_AUU</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.678</td>
+<td>med(k=0)=0.4, med(k=1)=1.2, med(k=2)=2.4, fold(2/0)=6.0</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_CUG</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.796</td>
+<td>med(k=0)=0.5, med(k=1)=2.2, med(k=2)=18.1, fold(2/0)=36.2</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_GUG</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.740</td>
+<td>med(k=0)=0.3, med(k=1)=1.0, med(k=2)=4.0, fold(2/0)=13.33</td>
+</tr>
+<tr>
+<td>diaz_de_arce_pmc5778536</td>
+<td>codon_UUG</td>
+<td>non_aug_context_efficiency</td>
+<td><code>kozak_key_matches</code></td>
+<td style="text-align: right;">1024/1024</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">0.0%</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td style="text-align: right;">-</td>
+<td>-</td>
+<td style="text-align: right;">0.459</td>
+<td>med(k=0)=0.3, med(k=1)=0.4, med(k=2)=2.0, fold(2/0)=6.67</td>
+</tr>
+</tbody>
+</table>
+<h2 id="curated-assay-specific-checks-1818-passed">Curated assay-specific checks (18/18 passed)<a class="headerlink" href="#curated-assay-specific-checks-1818-passed" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Gene</th>
+<th>Variant / Construct</th>
+<th>Transcript</th>
+<th>Assay</th>
+<th>Outcome</th>
+<th>Status</th>
+<th>Observed</th>
+<th>Citation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01_mlh1_c1ag_reporter</code></td>
+<td>MLH1</td>
+<td>c.1A&gt;G (GFP reporter)</td>
+<td><code>ENST00000231790.6 (Ensembl 87)</code></td>
+<td>GFP_reporter</td>
+<td>site_choice_and_frame</td>
+<td>PASS</td>
+<td>noderer_lead=318 (c.103), frame_dN=-34, with_titer=unresolved_alternatives</td>
+<td>Parsons et al. (2015) PMC4041856</td>
+</tr>
+<tr>
+<td><code>02_mlh1_c1ag_cell_free_negative</code></td>
+<td>MLH1</td>
+<td>c.1A&gt;G (cell-free + MMR)</td>
+<td><code>ENST00000231790.6 (Ensembl 87)</code></td>
+<td>cell_free_translation_and_MMR</td>
+<td>endogenous_production_and_function</td>
+<td>PASS</td>
+<td>has_negative=True, reasons=('start_specific_experimental_evidence', 'conflicting_negative_experiment_recorded')</td>
+<td>Parsons et al. (2015) PMC4041856</td>
+</tr>
+<tr>
+<td><code>03_brca2_exon2_skip</code></td>
+<td>BRCA2</td>
+<td>c.67+3A&gt;G (exon 2 skipped)</td>
+<td><code>ENST00000380152.7 (Ensembl 87)</code></td>
+<td>GFP_reporter</td>
+<td>site_choice_vs_frame_preservation</td>
+<td>PASS</td>
+<td>lead=449 (c.323), frame=496 (c.370, dN=-123), with_titer=unresolved_alternatives</td>
+<td>Parsons et al. (2015) PMC4041856</td>
+</tr>
+<tr>
+<td><code>04_elane_start_disruption</code></td>
+<td>ELANE</td>
+<td>c.1A&gt;G (start disruption)</td>
+<td><code>ENST00000263621 (Ensembl 115)</code></td>
+<td>immunoblot_and_iPSC_myelopoiesis</td>
+<td>multiple_products</td>
+<td>PASS</td>
+<td>best=221, alts=(155, 485)</td>
+<td>Tidwell et al. (2014) Blood, PMC3901069</td>
+</tr>
+<tr>
+<td><code>05_elane_c_minus3_a_to_t</code></td>
+<td>ELANE</td>
+<td>c.-3A&gt;T</td>
+<td><code>ENST00000263621 (Ensembl 115)</code></td>
+<td>immunoblot_and_reporter</td>
+<td>frame_retention_and_output_direction</td>
+<td>PASS</td>
+<td>frame=canonical_retained, output=decreased, noderer=104-&gt;89</td>
+<td>Tidwell et al. (2014) Blood, PMC3901069</td>
+</tr>
+<tr>
+<td><code>06_ifngr2_c1ag_residual_non_aug</code></td>
+<td>IFNGR2</td>
+<td>c.1A&gt;G</td>
+<td><code>ENST00000290219 (Ensembl 115)</code></td>
+<td>patient_cells_and_expression_rescue</td>
+<td>residual_protein_and_function</td>
+<td>PASS</td>
+<td>output=decreased, proximal_non_aug=(131, 140, 143, 146, 155, 158), mechanisms=('canonical_start_lost', 'residual_non_aug_possible_unresolved')</td>
+<td>Oleaga-Quintas et al. (2018) Hum Mol Genet 27(22):3919</td>
+</tr>
+<tr>
+<td><code>07_cdkn2a_c_minus34_g_to_t</code></td>
+<td>CDKN2A</td>
+<td>c.-34G&gt;T</td>
+<td><code>ENST00000304494 (Ensembl 87)</code></td>
+<td>melanoma_kindred_and_reporter</td>
+<td>protein_output_direction</td>
+<td>PASS</td>
+<td>output=decreased, mechanisms=('overlapping_uorf_gained',)</td>
+<td>Liu et al. (1999) Nat Genet, PMID 9916806</td>
+</tr>
+<tr>
+<td><code>08_hr_u2hr_start_loss</code></td>
+<td>HR</td>
+<td>U2HR 2T&gt;C</td>
+<td><code>ENST00000381418 (Ensembl 115)</code></td>
+<td>MUHH_genetics_and_luciferase</td>
+<td>protein_output_direction</td>
+<td>PASS</td>
+<td>output=increased, main_delta=0, route_changed=True</td>
+<td>Wen et al. (2009) Nat Genet, PMID 19122663</td>
+</tr>
+<tr>
+<td><code>09_gata4_c_minus6_g_to_c</code></td>
+<td>GATA4</td>
+<td>c.-6G&gt;C</td>
+<td><code>ENST00000532059 (Ensembl 115)</code></td>
+<td>functional_translation_assay</td>
+<td>protein_output_direction</td>
+<td>PASS</td>
+<td>noderer=92-&gt;91 (ci_sep=False), output=unknown</td>
+<td>Mohan et al. (2014) AJMG A, PMID 25099673</td>
+</tr>
+<tr>
+<td><code>10_f8_kozak_relative_reductions</code></td>
+<td>F8</td>
+<td>c.-3G&gt;C and c.-1C&gt;T</td>
+<td><code>ENST00000360256 (Ensembl 115)</code></td>
+<td>luciferase_Huh7_HepG2</td>
+<td>protein_output_direction_and_relative_magnitude</td>
+<td>PASS</td>
+<td>c.-3G&gt;C delta=-28 (decreased), c.-1C&gt;T delta=-18 (decreased)</td>
+<td>Gallet et al. (2026) Haemophilia, PMID 43194573</td>
+</tr>
+<tr>
+<td><code>11_ncf1_var2_coding_bases</code></td>
+<td>NCF1</td>
+<td>Var 2 (+5..+7 G&gt;A, Raji +69.2% protein)</td>
+<td><code>ENST00000289473 (Ensembl 115)</code></td>
+<td>Raji_clone_western_and_polysome</td>
+<td>protein_output_confounder_limit</td>
+<td>PASS</td>
+<td>noderer=103-&gt;81, coding_flank=True, output=unknown</td>
+<td>Ambrosini et al. (2022) NAR, PMC9561285</td>
+</tr>
+<tr>
+<td><code>12_ncf1_var4_outside_window</code></td>
+<td>NCF1</td>
+<td>Var 4 (+6..+7 G&gt;A, Raji +49.7% protein)</td>
+<td><code>ENST00000289473 (Ensembl 115)</code></td>
+<td>Raji_clone_western_and_polysome</td>
+<td>protein_output_confounder_limit</td>
+<td>PASS</td>
+<td>noderer=103-&gt;103, coding_flank=True, output=unknown</td>
+<td>Ambrosini et al. (2022) NAR, PMC9561285</td>
+</tr>
+<tr>
+<td><code>13_plassmeyer_hpr_dual_mechanism</code></td>
+<td>HPR</td>
+<td>chr16:72073929;C|T;Family=13167;ENST00000356967</td>
+<td><code>ENST00000356967</code></td>
+<td>HEK_MPRA_and_luciferase</td>
+<td>conflicting_mechanisms_and_assays</td>
+<td>PASS</td>
+<td>output=unknown, mechanisms=('uorf_overlap_resolved', 'overlapping_uorf_gained', 'multiple_conflicting_mechanisms')</td>
+<td>Plassmeyer et al. (2025) PMC12859497</td>
+</tr>
+<tr>
+<td><code>14_plassmeyer_nsd2_short_vs_full</code></td>
+<td>NSD2</td>
+<td>chr4:1952809;G|A;Family=13654;ENST00000382888</td>
+<td><code>ENST00000382888</code></td>
+<td>HEK_MPRA_vs_LCL_and_luciferase</td>
+<td>truncated_vs_full_leader</td>
+<td>PASS</td>
+<td>short=unknown, full=decreased (('uorf_gained',))</td>
+<td>Plassmeyer et al. (2025) PMC12859497</td>
+</tr>
+<tr>
+<td><code>15_plassmeyer_smc5_short_vs_full</code></td>
+<td>SMC5</td>
+<td>chr9:70258993;GGGGCGCCTGGGTGGATGGGCGCTT|G;Family=13387;ENST00000361138</td>
+<td><code>ENST00000361138</code></td>
+<td>HEK_MPRA_luciferase_and_LCL_western</td>
+<td>truncated_vs_full_leader_and_buffering</td>
+<td>PASS</td>
+<td>short=increased (conf=low), full=increased (('overlapping_uorf_lost',))</td>
+<td>Plassmeyer et al. (2025) PMC12859497</td>
+</tr>
+<tr>
+<td><code>16_brca1_185delag_met128_minigene</code></td>
+<td>BRCA1</td>
+<td>c.68_69delAG (Met128 minigene)</td>
+<td><code>ENST00000357654 (Ensembl 115)</code></td>
+<td>minigene_translation_reinitiation</td>
+<td>reinitiation_site_and_frame</td>
+<td>PASS</td>
+<td>frame_best=492 (dN=-127), met297_in_alts=True</td>
+<td>Buisson et al. (2006) Hum Mutat, PMID 16941470</td>
+</tr>
+<tr>
+<td><code>17_brca1_185delag_met297_tumor</code></td>
+<td>BRCA1</td>
+<td>c.68_69delAG (Met297 tumor cells)</td>
+<td><code>ENST00000357654 (Ensembl 115)</code></td>
+<td>tumor_cell_endogenous_isoform</td>
+<td>reinitiation_site_and_frame</td>
+<td>PASS</td>
+<td>frame_best=999 (dN=-296), met128_in_alts=True</td>
+<td>Wang et al. (2016) JCI, 87033</td>
+</tr>
+<tr>
+<td><code>18_tmprss2_erg_t1e4_m4a</code></td>
+<td>TMPRSS2-ERG</td>
+<td>T1:E4 fusion and M4a mutation</td>
+<td><code>ENST00000332149_E1:ENST00000398919_E4+</code></td>
+<td>fusion_construct_mutagenesis</td>
+<td>site_choice_and_output_direction</td>
+<td>PASS</td>
+<td>junction=78 &lt; m4a=156, lead=156, m4a_mut_output=likely_abolished_or_severely_reduced</td>
+<td>Zammarchi et al. (2013) PLoS ONE, PMC3589450</td>
+</tr>
+</tbody>
+</table>
+<h2 id="orfdata-evidence-stratification-and-training-data-overlap">ORFdata evidence stratification and training-data overlap<a class="headerlink" href="#orfdata-evidence-stratification-and-training-data-overlap" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Selected transcripts: 3232 (unassessed non-AUG CDS: 5, no AUG: 0)</li>
+<li>Start codon counts: <code>{'ATG': 5793, 'CTG': 4, 'TTG': 1}</code></li>
+<li>ORF class counts: <code>{'dORF': 253, 'doORF': 34, 'intORF': 344, 'lncRNA': 941, 'processed_transcript': 142, 'uORF': 1470, 'uoORF': 347}</code></li>
+<li>Noderer Table S2 overlap: 2247/2252 (1838 unique 11-mer AUG contexts; Noderer Table S2 exhaustively covers all 65,536 synthetic 11-nt AUG flanks; transcript competition, multi-start routes, and endogenous/paired outcomes are out-of-sample.)</li>
+</ul>
+<h2 id="reproducing-these-results">Reproducing these results<a class="headerlink" href="#reproducing-these-results" title="Permanent link">&para;</a></h2>
+<p>The machine-readable tables are stored in <code>docs/data/initiation-benchmarks/summary.tsv</code>
+and <code>docs/data/initiation-benchmarks/curated_checks.tsv</code>. Every external public dataset
+is checksum-pinned in <code>orfdata.models.BENCHMARK_SOURCES</code> and cached through
+<code>orfdata.SourceStore</code> (<code>datacache</code>) when <code>download=True</code> is passed explicitly:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pyensembl</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnsemblRelease</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_catalog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">build_orfdata_cases_from_catalog</span><span class="p">,</span>
+    <span class="n">run_initiation_benchmarks</span><span class="p">,</span>
+    <span class="n">write_benchmark_reports</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">genome</span> <span class="o">=</span> <span class="n">EnsemblRelease</span><span class="p">(</span><span class="mi">115</span><span class="p">,</span> <span class="n">species</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
+<span class="n">cases</span> <span class="o">=</span> <span class="n">build_orfdata_cases_from_catalog</span><span class="p">(</span>
+    <span class="n">genome</span><span class="p">,</span>
+    <span class="n">load_catalog</span><span class="p">(),</span>
+    <span class="n">transcript_version_label</span><span class="o">=</span><span class="s2">"ensembl115"</span><span class="p">,</span>
+    <span class="n">include_general_coding_contigs</span><span class="o">=</span><span class="p">(</span><span class="s2">"21"</span><span class="p">,</span> <span class="s2">"22"</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">controls</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"tests/data/initiation/curated_controls.json"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+<span class="n">report</span> <span class="o">=</span> <span class="n">run_initiation_benchmarks</span><span class="p">(</span>
+    <span class="n">orfdata_cases</span><span class="o">=</span><span class="n">cases</span><span class="p">,</span>
+    <span class="n">controls_payload</span><span class="o">=</span><span class="n">controls</span><span class="p">,</span>
+    <span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">split</span><span class="o">=</span><span class="s2">"held_out"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">write_benchmark_reports</span><span class="p">(</span><span class="n">report</span><span class="p">,</span> <span class="s2">"initiation-benchmarks-out"</span><span class="p">)</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "navigation.expand", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
