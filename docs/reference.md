@@ -179,6 +179,32 @@ catalog = load_catalog()
 records = catalog.query(gene="TPST1", evidence="ms")
 ```
 
+## Predict initiation efficiency
+
+ORFdata 0.72.0, 20 December 2026
+
+```python
+from orfdata import annotate_initiation_context, predict_initiation_efficiency
+
+score = predict_initiation_efficiency("AACAUCAUGUG", 6)
+assert (score.efficiency, score.lower_bound, score.upper_bound) == (101, 93, 110)
+context = annotate_initiation_context("AACATCATGTG", 6)
+assert context.initiation_efficiency == score
+```
+
+Use the zero-based offset of the proposed codon in transcript-oriented
+DNA or RNA. The command `orfdata initiation AACAUCAUGUG 6` uses the same
+offline table. A valid codon offset with a non-AUG, fewer than six bases
+upstream or two downstream, or ambiguity inside this window yields `None`.
+An offset outside the sequence or incomplete codon raises `ValueError`.
+
+The `noderer2014` model uses all 65,536 entries from
+[Noderer et al., Supplementary Table S2](https://doi.org/10.15252/msb.20145136).
+Estimates and 95% bounds are relative mammalian reporter units and may
+exceed 100. They describe local sequence preferences. The model does not
+resolve competition between starts, measure translation in the provided
+sample or establish applicability to other species or organelles.
+
 ## Identifiers
 
 Bundled ORF IDs are the source's GENCODE Phase I IDs. They start with the

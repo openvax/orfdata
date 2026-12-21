@@ -170,6 +170,7 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
     # once as a human would use it and once with an explicit complete JSON export.
     return [
         (("query",), ["--catalog", str(source)]),
+        (("initiation",), ["AACAUCAUGUG", "6"]),
         (("catalogs", "list"), []),
         (("catalogs", "info"), [name]),
         (("catalogs", "download"), [name, "--source-path", f"catalog.json.gz={artifact}"]),

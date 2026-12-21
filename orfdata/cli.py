@@ -27,6 +27,7 @@ from .command_parsers import (
     data_parser,
     datasets_parser,
     genomes_parser,
+    initiation_parser,
     lift_parser,
     proteome_parser,
     query_parser,
@@ -83,6 +84,8 @@ COMMAND_TABLE = {
     "data": Command("Discover downloadable data, inspect local files, and fetch resources",
                     "orfdata.download_cli:run", data_parser),
     "query": Command("Find ORFs and export catalogue records", "orfdata.cli:query", query_parser),
+    "initiation": Command("Predict mammalian AUG initiation efficiency", "orfdata.cli:initiation",
+                          initiation_parser),
     "catalogs": Command("Manage optional ORF catalogues", "orfdata.catalog_cli:run", catalogs_parser),
     "datasets": Command("Manage and query quantitative RNA/protein datasets", "orfdata.dataset_cli:run",
                         datasets_parser),
@@ -257,6 +260,28 @@ def run(argv=None, prog=None, *, catalog_loader=None):
         command_guide(prog).error(f"Unknown command {name!r}")  # Exits with status 2.
         raise SystemExit(2)
     return command.load()(arguments, prog=f"{prog} {name}")
+
+
+def initiation(argv=None, prog="orfdata initiation"):
+    """Show a sequence prediction without requesting or opening a catalogue."""
+    from dataclasses import asdict
+
+    from .initiation_context import predict_initiation_efficiency
+
+    parser = initiation_parser(prog)
+    args = parser.parse_args(argv)
+    try:
+        score = predict_initiation_efficiency(args.sequence, args.start_offset)
+    except ValueError as error:
+        parser.error(str(error))
+        return
+    if args.json:
+        print(json.dumps(asdict(score) if score else {"efficiency": None}))
+    elif score is None:
+        print("Unscored. Requires six upstream bases, AUG and two downstream bases without ambiguity.")
+    else:
+        print(f"{score.model}  {score.efficiency} relative reporter units "
+              f"(95% CI {score.lower_bound}–{score.upper_bound})")
 
 
 def query(argv=None, prog="orfdata query", *, catalog_loader=None):

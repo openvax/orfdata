@@ -1,3 +1,7 @@
+# 0.72.0
+
+- Predict relative mammalian AUG initiation efficiency and 95% bounds with the offline Noderer 2014 model. Use predict_initiation_efficiency, InitiationContext.initiation_efficiency or the orfdata initiation command (#254, #255).
+
 # 0.71.0
 
 - Import the Wang et al. 2021 mouse tissue/stage RNA-seq, Ribo-seq, ncORF, and linked PRIDE `PXD025201` proteomics dataset (#10):
