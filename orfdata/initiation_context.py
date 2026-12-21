@@ -1,9 +1,70 @@
 """Loose, positional initiation priors, separate from translation observations."""
 
 from dataclasses import asdict, dataclass, replace
+from functools import cache
+from importlib.resources import files
 from typing import Optional
 
 from .sequence import genetic_code, reverse_complement_dna
+
+
+@dataclass(frozen=True, slots=True)
+class InitiationEfficiency:
+    """Predicted relative reporter efficiency with the published 95% bounds.
+
+    All three values are in the model's relative units, which can exceed 100.
+    They carry no evidence that a cell uses this start.
+    """
+
+    efficiency: int
+    lower_bound: int
+    upper_bound: int
+    model: str = "noderer2014"
+
+
+@cache
+def noderer_table() -> bytes:
+    """Read Table S2 once on first use. Each context occupies three bytes."""
+    return files("orfdata").joinpath("data", "initiation", "noderer2014.bin").read_bytes()
+
+
+_BASE4 = str.maketrans("ACGT", "0123")
+
+
+def predict_initiation_efficiency(sequence: str, start_offset: int) -> InitiationEfficiency | None:
+    """Look up a mammalian AUG in Noderer et al. (2014), Table S2.
+
+    Parameters
+    ----------
+    sequence : str
+        Transcript-oriented DNA or RNA. Only the 11 bases at −6 through
+        +5 are used, with the A of AUG at +1.
+    start_offset : int
+        Zero-based index of the first nucleotide of the proposed codon.
+
+    Returns
+    -------
+    InitiationEfficiency or None
+        Predicted relative reporter units and 95% bounds. A non-AUG,
+        missing flanks or ambiguous bases in the window give None.
+
+    Raises
+    ------
+    ValueError
+        If the offset does not identify a complete codon.
+    """
+    if type(start_offset) is not int or not 0 <= start_offset <= len(sequence) - 3:
+        raise ValueError("start_offset must identify a complete codon in the sequence")
+    if start_offset < 6 or start_offset + 5 > len(sequence):
+        return None
+    window = sequence[start_offset - 6 : start_offset + 5].upper().replace("U", "T")
+    if window[6:9] != "ATG" or any(base not in "ACGT" for base in window):
+        return None
+    # Table S2 is packed in lexicographic order of the eight flanking bases.
+    index = 3 * int((window[:6] + window[9:]).translate(_BASE4), 4)
+    estimate, low, high = noderer_table()[index : index + 3]
+    return InitiationEfficiency(estimate, low, high)
+
 
 # A of ATG is +1; there is no position zero. The outer GCC is optional.
 KOZAK_PREFERENCES = {
@@ -70,6 +131,15 @@ class InitiationContext:
         """Kozak numbering for every retained base, without a position zero."""
         return tuple(range(-len(self.upstream), 0)) + tuple(
             range(1, len(self.start_codon) + len(self.downstream) + 1)
+        )
+
+    @property
+    def initiation_efficiency(self) -> InitiationEfficiency | None:
+        """Return the mammalian sequence prediction if this context supports it."""
+        if self.unavailable_reason:
+            return None
+        return predict_initiation_efficiency(
+            self.upstream + self.start_codon + self.downstream, len(self.upstream)
         )
 
     @property

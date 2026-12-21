@@ -61,7 +61,9 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
     from .initiation_context import (
         KOZAK_PREFERENCES,
         InitiationContext,
+        InitiationEfficiency,
         annotate_initiation_context,
+        predict_initiation_efficiency,
     )
     from .install import install_species
     from .liftover import (
@@ -200,7 +202,10 @@ EXPORTED_FROM = {name: module for module, names in {
     "genomes": ("PinnedEnsemblGenome", "PinnedGenome", "install_genome", "load_genome", "pinned_genomes",
                 "reference_names", "contig_aliases"),
     "gtf": ("orf_gtf_lines",),
-    "initiation_context": ("KOZAK_PREFERENCES", "InitiationContext", "annotate_initiation_context"),
+    "initiation_context": (
+        "KOZAK_PREFERENCES", "InitiationContext", "InitiationEfficiency",
+        "annotate_initiation_context", "predict_initiation_efficiency",
+    ),
     "install": ("install_species",),
     "liftover": (
         "ChainFile", "Liftover", "PinnedChain", "chain_routes", "download_chain", "download_chains",
@@ -465,5 +470,7 @@ __all__ = [
     "load_uorf_catalog",
     "KOZAK_PREFERENCES",
     "InitiationContext",
+    "InitiationEfficiency",
     "annotate_initiation_context",
+    "predict_initiation_efficiency",
 ]

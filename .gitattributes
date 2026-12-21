@@ -1,1 +1,2 @@
 *.tsv whitespace=-blank-at-eol
+orfdata/data/initiation/*.bin binary

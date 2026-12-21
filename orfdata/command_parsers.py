@@ -235,6 +235,17 @@ def add_discovery(parser, *, status=False):
         parser.set_defaults(installed=None, local=False)
 
 
+def initiation_parser(prog="orfdata initiation"):
+    """Build the parser for one transcript-oriented initiation prediction."""
+    parser = ArgumentParser(prog=prog, description=(
+        "Predict relative mammalian AUG reporter efficiency (Noderer 2014). "
+        "Requires six upstream and two downstream bases and an unambiguous AUG."))
+    parser.add_argument("sequence", help="Transcript-oriented DNA or RNA")
+    parser.add_argument("start_offset", type=int, help="Zero-based offset of the proposed start codon")
+    add_json(parser)
+    return parser
+
+
 def query_parser(prog="orfdata query", *, species=True):
     """Return the parser of ``orfdata query``, which finds ORFs and exports catalogue records.
 
