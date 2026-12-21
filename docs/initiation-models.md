@@ -179,6 +179,7 @@ paired SNV perturbations from Sample et al. (GSE114002, 1,941 SNV pairs):
 The noncoding/lncRNA slice demonstrates why length alone is insufficient (33.0%
 top-1 for Longest AUG vs 42.8% resolved accuracy and 70.5% scanning-frontier
 recall for `orfdata.models`) and why local Noderer scoring without scanning
-routes fails on full transcripts (9.8–9.9%). Full reproducible benchmarks across
-ORFdata evidence, Sample et al., Ambrosini et al., Plassmeyer et al., Diaz de
-Arce et al., and the 18 curated clinical controls are tracked in #259.
+routes fails on full transcripts (9.8–9.9%). For the full reproducible
+benchmarks across ORFdata evidence, Sample et al., Ambrosini et al., Plassmeyer
+et al., Diaz de Arce et al., and all 18 curated clinical controls, see
+[Initiation model benchmarks](initiation-benchmarks.md).

@@ -1,0 +1,48 @@
+benchmark	slice_name	outcome_dimension	method	total	eligible	unassessed	resolved	correct	coverage	abstention_rate	accuracy_resolved	error_resolved	topk_recall	magnitude_spearman	ci_low	ci_high	cluster_unit	cluster_count	notes
+orfdata_evidence	coding_with_ncorf	site_recovery_any_known	first_aug	1939	1939	0	1939	1262	1.0	0.0	0.6509	0.3491	0.6509		0.6283	0.6708	gene_id	1747	multi_start_mean_recall=0.305; cds_top1=0.150
+orfdata_evidence	coding_with_ncorf	site_recovery_any_known	longest_aug	1939	1939	0	1939	1866	1.0	0.0	0.9624	0.0376	0.9624		0.9537	0.9713	gene_id	1747	multi_start_mean_recall=0.452; cds_top1=0.957
+orfdata_evidence	coding_with_ncorf	site_recovery_any_known	max_noderer	1939	1939	0	1939	198	1.0	0.0	0.1021	0.8979	0.1021		0.088	0.1181	gene_id	1747	multi_start_mean_recall=0.049; cds_top1=0.060
+orfdata_evidence	coding_with_ncorf	site_recovery_any_known	orfdata_seq_only	1939	1939	0	813	540	0.4193	0.5807	0.6642	0.3358	0.8984		0.63	0.6974	gene_id	764	multi_start_mean_recall=0.646; cds_top1=0.314
+orfdata_evidence	coding_with_ncorf	site_and_frame_cds	first_in_frame_aug	1939	1939	0	1938	1906	0.9995	0.0005	0.9835	0.0165	0.983		0.9768	0.9895	gene_id	1746	multi_start_mean_recall=0.461
+orfdata_evidence	coding_with_ncorf	site_and_frame_cds	orfdata_annotation_frame	1939	1939	0	1939	1939	1.0	0.0	1.0	0.0	1.0		1.0	1.0	gene_id	1747	multi_start_mean_recall=0.469
+orfdata_evidence	coding_with_ncorf	site_recovery_any_known	orfdata_evidence_informed	1939	1939	0	1829	1829	0.9433	0.0567	1.0	0.0	1.0		1.0	1.0	gene_id	1652	multi_start_mean_recall=0.531; cds_top1=0.000
+orfdata_evidence	coding_general	site_and_frame_cds	first_aug	323	323	0	323	189	1.0	0.0	0.5851	0.4149	0.5851		0.5325	0.6409	gene_id	323	
+orfdata_evidence	coding_general	site_and_frame_cds	longest_aug	323	323	0	323	305	1.0	0.0	0.9443	0.0557	0.9443		0.9164	0.969	gene_id	323	
+orfdata_evidence	coding_general	site_and_frame_cds	max_noderer	323	323	0	321	37	0.9938	0.0062	0.1153	0.8847	0.1146		0.081	0.1558	gene_id	321	
+orfdata_evidence	coding_general	site_and_frame_cds	orfdata_seq_only	323	323	0	191	127	0.5913	0.4087	0.6649	0.3351	0.8173		0.6021	0.7277	gene_id	191	
+orfdata_evidence	coding_general	site_and_frame_cds	first_in_frame_aug	323	323	0	321	310	0.9938	0.0062	0.9657	0.0343	0.9598		0.9439	0.9844	gene_id	321	
+orfdata_evidence	coding_general	site_and_frame_cds	orfdata_annotation_frame	323	323	0	323	323	1.0	0.0	1.0	0.0	1.0		1.0	1.0	gene_id	323	
+orfdata_evidence	noncoding_catalog	site_recovery_any_known	first_aug	965	965	0	965	381	1.0	0.0	0.3948	0.6052	0.3948		0.3673	0.4255	gene_id	706	multi_start_mean_recall=0.178
+orfdata_evidence	noncoding_catalog	site_recovery_any_known	longest_aug	965	965	0	965	311	1.0	0.0	0.3223	0.6777	0.3223		0.2934	0.3504	gene_id	706	multi_start_mean_recall=0.182
+orfdata_evidence	noncoding_catalog	site_recovery_any_known	max_noderer	965	965	0	965	104	1.0	0.0	0.1078	0.8922	0.1078		0.0875	0.1276	gene_id	706	multi_start_mean_recall=0.040
+orfdata_evidence	noncoding_catalog	site_recovery_any_known	orfdata_seq_only	965	965	0	477	201	0.4943	0.5057	0.4214	0.5786	0.6943		0.3747	0.4749	gene_id	381	multi_start_mean_recall=0.475
+orfdata_evidence	noncoding_catalog	site_recovery_any_known	orfdata_evidence_informed	965	965	0	880	880	0.9119	0.0881	1.0	0.0	1.0		1.0	1.0	gene_id	657	multi_start_mean_recall=1.000
+sample_gse114002	isolated_overlapping_uaug_gain	ribosome_loading_direction	mechanistic_rule_reproduction	37	37	0	37	36	1.0	0.0	0.973	0.027			0.9189	1.0	reference_interval	37	Isolated SNV rule reproduction
+sample_gse114002	isolated_overlapping_uaug_loss	ribosome_loading_direction	mechanistic_rule_reproduction	11	11	0	11	11	1.0	0.0	1.0	0.0			1.0	1.0	reference_interval	9	Isolated SNV rule reproduction
+sample_gse114002	isolated_uorf_gain_or_loss	ribosome_loading_direction	mechanistic_rule_reproduction	15	15	0	15	15	1.0	0.0	1.0	0.0			1.0	1.0	reference_interval	15	Isolated SNV rule reproduction
+sample_gse114002	isolated_extension_gain_repression_countercheck	ribosome_loading_direction	mechanistic_rule_reproduction	14	14	0	14	1	1.0	0.0	0.0714	0.9286			0.0	0.2143	reference_interval	14	Negative countercheck (extension != repression)
+sample_gse114002	all_snv_pairs	ribosome_loading_direction	compare_initiation	1941	1941	0	111	97	0.0572	0.9428	0.8739	0.1261			0.8036	0.9346	reference_interval	99	Same eligible 1,941 SNV pairs across methods
+sample_gse114002	all_snv_pairs	ribosome_loading_direction	uaug_count_baseline	1941	1941	0	83	65	0.0428	0.9572	0.7831	0.2169			0.6897	0.8736	reference_interval	79	Same eligible 1,941 SNV pairs across methods
+sample_gse114002	all_snv_pairs	ribosome_loading_direction	main_noderer_baseline	1941	1941	0	248	137	0.1278	0.8722	0.5524	0.4476			0.4894	0.6179	reference_interval	174	Same eligible 1,941 SNV pairs across methods
+ambrosini_gse210035	all_aug_preserving_pairs	protein_output_direction_and_magnitude	noderer_point_direction	4988	4988	0	4369	2447	0.8759	0.1241	0.5601	0.4399		0.1414	0.5293	0.5902	reference_context	224	tied=619; replicate_lib_agree=3091/4988 (62.0%)
+ambrosini_gse210035	all_aug_preserving_pairs	protein_output_direction_and_magnitude	compare_initiation	4988	4988	0	320	202	0.0642	0.9358	0.6312	0.3688		0.1414	0.5559	0.6984	reference_context	122	Conservative CI-separated upstream calls; coding-flank edits abstain
+ambrosini_gse210035	single_kozak_minus4_to_minus1	protein_output_direction_and_magnitude	noderer_point_direction	879	879	0	845	472	0.9613	0.0387	0.5586	0.4414		0.0976	0.5226	0.5953	reference_context	224	tied=34; replicate_lib_agree=444/879 (50.5%)
+ambrosini_gse210035	single_kozak_minus4_to_minus1	protein_output_direction_and_magnitude	compare_initiation	879	879	0	128	72	0.1456	0.8544	0.5625	0.4375		0.0976	0.4793	0.6457	reference_context	88	Conservative CI-separated upstream calls; coding-flank edits abstain
+ambrosini_gse210035	upstream_only_substitutions	protein_output_direction_and_magnitude	noderer_point_direction	1324	1324	0	1272	730	0.9607	0.0393	0.5739	0.4261		0.1745	0.5409	0.6078	reference_context	224	tied=52; replicate_lib_agree=682/1324 (51.5%)
+ambrosini_gse210035	upstream_only_substitutions	protein_output_direction_and_magnitude	compare_initiation	1324	1324	0	284	185	0.2145	0.7855	0.6514	0.3486		0.1745	0.5744	0.7157	reference_context	122	Conservative CI-separated upstream calls; coding-flank edits abstain
+ambrosini_gse210035	coding_involving_plus4_to_plus7	protein_output_direction_and_magnitude	noderer_point_direction	3664	3664	0	3097	1717	0.8453	0.1547	0.5544	0.4456		0.1329	0.5113	0.594	reference_context	224	tied=567; replicate_lib_agree=2409/3664 (65.7%)
+ambrosini_gse210035	coding_involving_plus4_to_plus7	protein_output_direction_and_magnitude	compare_initiation	3664	3664	0	36	17	0.0098	0.9902	0.4722	0.5278		0.1329	0.25	0.6667	reference_context	11	Conservative CI-separated upstream calls; coding-flank edits abstain
+plassmeyer_pmc12859497	mpra_polysome_vs_luciferase_51	occupancy_vs_protein_concordance	assay_cross_comparison	51	51	0	51	31	1.0	0.0	0.6078	0.3922		0.2245	0.44	0.7458	gene	42	native_aug_in_1507_design_windows=639/1507
+plassmeyer_pmc12859497	short_constructs_51	ribosome_loading_direction	compare_initiation	51	32	19	2	1	0.0625	0.9375	0.5	0.5			0.0	1.0	gene	2	Clipped short constructs (no padding); unassessed lack native AUG in window
+plassmeyer_pmc12859497	short_constructs_51	protein_output_direction	compare_initiation	51	32	19	2	1	0.0625	0.9375	0.5	0.5			0.0	1.0	gene	2	Clipped short constructs evaluated against luciferase protein reporter
+plassmeyer_pmc12859497	full_leaders_51	ribosome_loading_direction	compare_initiation	51	51	0	4	2	0.0784	0.9216	0.5	0.5			0.0	1.0	gene	4	Full transcript leaders (SequenceOI) evaluated against HEK polysome/total RNA
+plassmeyer_pmc12859497	full_leaders_51	protein_output_direction	compare_initiation	51	51	0	4	2	0.0784	0.9216	0.5	0.5			0.0	1.0	gene	4	Full transcript leaders (SequenceOI) evaluated against luciferase protein reporter
+diaz_de_arce_pmc5778536	codon_AAG	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.0			context_8mer	1024	med(k=0)=0.3, med(k=1)=0.3, med(k=2)=0.3, fold(2/0)=1.0
+diaz_de_arce_pmc5778536	codon_ACG	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.819			context_8mer	1024	med(k=0)=0.4, med(k=1)=1.8, med(k=2)=8.0, fold(2/0)=20.0
+diaz_de_arce_pmc5778536	codon_AGG	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.0			context_8mer	1024	med(k=0)=0.2, med(k=1)=0.2, med(k=2)=0.2, fold(2/0)=1.0
+diaz_de_arce_pmc5778536	codon_AUA	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.591			context_8mer	1024	med(k=0)=0.6, med(k=1)=1.0, med(k=2)=1.7, fold(2/0)=2.83
+diaz_de_arce_pmc5778536	codon_AUC	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.4133			context_8mer	1024	med(k=0)=0.4, med(k=1)=0.6, med(k=2)=0.7, fold(2/0)=1.75
+diaz_de_arce_pmc5778536	codon_AUU	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.6784			context_8mer	1024	med(k=0)=0.4, med(k=1)=1.2, med(k=2)=2.4, fold(2/0)=6.0
+diaz_de_arce_pmc5778536	codon_CUG	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.7965			context_8mer	1024	med(k=0)=0.5, med(k=1)=2.2, med(k=2)=18.1, fold(2/0)=36.2
+diaz_de_arce_pmc5778536	codon_GUG	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.7397			context_8mer	1024	med(k=0)=0.3, med(k=1)=1.0, med(k=2)=4.0, fold(2/0)=13.33
+diaz_de_arce_pmc5778536	codon_UUG	non_aug_context_efficiency	kozak_key_matches	1024	1024	0	1024		1.0	0.0				0.4588			context_8mer	1024	med(k=0)=0.3, med(k=1)=0.4, med(k=2)=2.0, fold(2/0)=6.67

@@ -28,6 +28,7 @@ nav:
   - Noncanonical ORFs:
       - ORFs and evidence: reference.md
       - Transcript-wide initiation models: initiation-models.md
+      - Initiation model benchmarks: initiation-benchmarks.md
       - Examples: examples.md
       - Species, references and genetic codes: species.md
       - Optional ORF catalogues: catalogs.md
