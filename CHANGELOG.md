@@ -1,3 +1,13 @@
+# 0.73.0
+
+- Add `orfdata.models` for transcript-wide competing translation initiation assessment and paired allele comparison (#258):
+  - Add `assess_initiation(transcript)` and `compare_initiation(reference, alternate, coordinate_map)` in `orfdata.models` (`transcript.py`, `candidates.py`, `routes.py`, `scoring.py`, `ranking.py`, `compare.py`), keeping prediction methods distinct from `orfdata.model` reference ORF types and keeping the existing Noderer API unchanged.
+  - Enumerate `ATG`, near-cognate `CTG`/`GTG`/`TTG`, genetic-code starts (tables 1, 2, and 3), and annotated or experimentally supported starts (such as `ACG`), tracking codon class, genetic-code eligibility, start-specific support, and model applicability independently.
+  - Discover first in-frame stops or partial 3′ boundaries in one linear reverse pass per reading frame (`find_stop_offsets_by_frame`), materializing protein sequences lazily and preserving very short competing ORFs (1-aa/2-aa uORFs) before export filters.
+  - Evaluate scanning, leaky scanning, short-uORF reinitiation, overlapping attenuation, internal initiation (IRES), and missing-5′-flank uncertainty in one `O(K log K)` sweep (`assess_routes`), preserving native Noderer units/95% CIs and optional external site scorers without raw score averaging or uncalibrated cross-codon numeric comparisons.
+  - Keep three outputs strictly independent (`leading_initiation`, `frame_preserving`, and `canonical_output` with unassigned `fold_change`), reporting model conflicts, multiple products, and conservative abstentions explicitly.
+  - Extend `orfdata initiation SEQUENCE` (when `START_OFFSET` is omitted) to print the compact per-site table or `--json` assessment, document assumptions and held-out ORFdata evidence metrics in `docs/initiation-models.md`, and add offline tests with real Ensembl and Plassmeyer control sequences (`tests/test_initiation_models.py`, `tests/data/initiation/curated_controls.json`).
+
 # 0.72.0
 
 - Predict relative mammalian AUG initiation efficiency and 95% bounds with the offline Noderer 2014 model. Use predict_initiation_efficiency, InitiationContext.initiation_efficiency or the orfdata initiation command (#254, #255).

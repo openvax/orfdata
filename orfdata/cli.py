@@ -263,25 +263,62 @@ def run(argv=None, prog=None, *, catalog_loader=None):
 
 
 def initiation(argv=None, prog="orfdata initiation"):
-    """Show a sequence prediction without requesting or opening a catalogue."""
+    """Show a single-site Noderer prediction or a transcript-wide initiation assessment."""
     from dataclasses import asdict
 
     from .initiation_context import predict_initiation_efficiency
 
     parser = initiation_parser(prog)
     args = parser.parse_args(argv)
+    if args.start_offset is not None:
+        if (
+            args.cds_start is not None
+            or args.cds_end is not None
+            or args.table != 1
+            or args.five_prime_complete
+            or args.include_near_cognate
+        ):
+            parser.error(
+                "Transcript-wide options (--cds-start, --cds-end, --table, "
+                "--five-prime-complete, --include-near-cognate) require omitting START_OFFSET"
+            )
+            return
+        try:
+            score = predict_initiation_efficiency(args.sequence, args.start_offset)
+        except ValueError as error:
+            parser.error(str(error))
+            return
+        if args.json:
+            print(json.dumps(asdict(score) if score else {"efficiency": None}))
+        elif score is None:
+            print("Unscored. Requires six upstream bases, AUG and two downstream bases without ambiguity.")
+        else:
+            print(f"{score.model}  {score.efficiency} relative reporter units "
+                  f"(95% CI {score.lower_bound}–{score.upper_bound})")
+        return
+
+    from .models import assess_initiation
+
     try:
-        score = predict_initiation_efficiency(args.sequence, args.start_offset)
+        assessment = assess_initiation(
+            args.sequence,
+            cds_start=args.cds_start,
+            cds_end=args.cds_end,
+            translation_table=args.table,
+            five_prime_complete=True if args.five_prime_complete else None,
+        )
     except ValueError as error:
         parser.error(str(error))
         return
     if args.json:
-        print(json.dumps(asdict(score) if score else {"efficiency": None}))
-    elif score is None:
-        print("Unscored. Requires six upstream bases, AUG and two downstream bases without ambiguity.")
-    else:
-        print(f"{score.model}  {score.efficiency} relative reporter units "
-              f"(95% CI {score.lower_bound}–{score.upper_bound})")
+        print(json.dumps(assessment.to_dict(), indent=2))
+        return
+    lead = assessment.leading_initiation
+    frame = assessment.frame_preserving
+    print(f"Leading initiation: {lead.status} (primary={lead.primary_offset}, alternatives={list(lead.alternative_offsets)})")
+    print(f"Frame preserving:   {frame.status} (best={frame.best_offset}, dN={frame.residue_delta_n_term})")
+    print()
+    print(assessment.format_table(limit=args.limit, include_near_cognate=args.include_near_cognate))
 
 
 def query(argv=None, prog="orfdata query", *, catalog_loader=None):

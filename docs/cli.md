@@ -39,7 +39,7 @@ ORFdata installs.
 | --- | --- | --- |
 | `data` | Discover and acquire resources across all sources | `list`, `status`, `info`, `path`, `fetch`, `dirs`, `prune`, `catalog`, `dataset`, `reference`, `genome`, `chains`, `viral` |
 | `query` | Preview or export ORF records | Use `--gene`, `--transcript`, `--orf-id`, `--species`, or `--catalog` |
-| `initiation` | Predict relative mammalian AUG initiation efficiency | `orfdata initiation AACAUCAUGUG 6` |
+| `initiation` | Predict single-site AUG efficiency or assess competing transcript starts | `orfdata initiation AACAUCAUGUG 6`, `orfdata initiation SEQUENCE` |
 | `catalogs` | Manage optional ORF catalogues | `list`, `status`, `info`, `inspect`, `download`, `build`, `query` |
 | `datasets` | Manage quantitative measurements and their source references | `list`, `info`, `inspect`, `download`, `build`, `query`, `pairs`, `references`, `download-reference`, `inspect-reference`, `query-reference` |
 | `proteome` | Export a reference proteome as FASTA | Use `--species` and `--release`, or `--genome` |

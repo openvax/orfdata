@@ -236,12 +236,48 @@ def add_discovery(parser, *, status=False):
 
 
 def initiation_parser(prog="orfdata initiation"):
-    """Build the parser for one transcript-oriented initiation prediction."""
+    """Build the parser for single-site or transcript-wide initiation assessment."""
     parser = ArgumentParser(prog=prog, description=(
-        "Predict relative mammalian AUG reporter efficiency (Noderer 2014). "
-        "Requires six upstream and two downstream bases and an unambiguous AUG."))
+        "Predict mammalian AUG initiation efficiency (Noderer 2014) for one offset, "
+        "or assess all competing initiation sites across a mature transcript when "
+        "START_OFFSET is omitted."))
     parser.add_argument("sequence", help="Transcript-oriented DNA or RNA")
-    parser.add_argument("start_offset", type=int, help="Zero-based offset of the proposed start codon")
+    parser.add_argument(
+        "start_offset",
+        nargs="?",
+        type=int,
+        default=None,
+        help="Zero-based offset of one proposed start codon; omit for transcript-wide assessment",
+    )
+    parser.add_argument(
+        "--cds-start",
+        type=int,
+        default=None,
+        help="Optional zero-based annotated CDS start offset (transcript-wide mode)",
+    )
+    parser.add_argument(
+        "--cds-end",
+        type=int,
+        default=None,
+        help="Optional zero-based exclusive annotated CDS end offset (transcript-wide mode)",
+    )
+    parser.add_argument(
+        "--table",
+        type=int,
+        default=1,
+        help="NCBI genetic code table ID (default: 1; transcript-wide mode)",
+    )
+    parser.add_argument(
+        "--five-prime-complete",
+        action="store_true",
+        help="Declare that the sequence begins at a verified 5' cap (transcript-wide mode)",
+    )
+    parser.add_argument(
+        "--include-near-cognate",
+        action="store_true",
+        help="Show near-cognate CTG/GTG/TTG sites in the per-site table (transcript-wide mode)",
+    )
+    add_limit(parser)
     add_json(parser)
     return parser
 
