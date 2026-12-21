@@ -280,8 +280,9 @@ def test_titer_site_scorer_batch_integration_and_model_conflict(tmp_path):
     t2 = c2.score_by_model("titer_context")
     p1, p2 = predict_titer_contexts(seq, (s1, s2), ensemble=ensemble)
     assert t1 is not None and t2 is not None and p1 is not None and p2 is not None
-    assert abs(float(t1.value) - p1.sequence_score) < 1e-12
-    assert abs(float(t2.value) - p2.sequence_score) < 1e-12
+    # Float32 BLAS tiling can vary by ~1e-9 across different batch sizes.
+    assert abs(float(t1.value) - p1.sequence_score) < 1e-6
+    assert abs(float(t2.value) - p2.sequence_score) < 1e-6
     # Upstream start near 5' end (<100) keeps TITER explicitly unscored.
     early = next(c for c in ass.aug_candidates() if c.start_offset < 100)
     early_titer = early.score_by_model("titer_context")
