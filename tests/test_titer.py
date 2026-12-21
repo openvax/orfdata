@@ -428,9 +428,10 @@ def has_real_titer_weights() -> bool:
         return False
 
 
-@pytest.mark.skipif(not has_real_titer_weights(), reason="Upstream TITER 505e01a weights not present locally")
 def test_titer_upstream_505e01a_regressions():
     """Verify exact #257 regression scores on COLO829 SV3, MLH1 c.1A>G, and BRCA2 exon 2 skip."""
+    if not has_real_titer_weights():
+        pytest.skip("Upstream TITER 505e01a weights not present in active test environment")
     weights_dir = local_real_titer_dir()
     ensemble = load_titer_ensemble(weights_dir=weights_dir, download=False, verify_checksums=True)
     assert ensemble.model_count == 32
@@ -482,9 +483,10 @@ def test_titer_upstream_505e01a_regressions():
     assert len(checks) == 18 and all(c.passed for c in checks)
 
 
-@pytest.mark.skipif(not has_real_titer_weights(), reason="Upstream TITER 505e01a weights not present locally")
 def test_titer_upstream_505e01a_gao_validation():
     """Optional replay of expanded Gao test set (767 pos, 9,914 neg -> AUROC 0.8918, AP 0.6186)."""
+    if not has_real_titer_weights():
+        pytest.skip("Upstream TITER 505e01a weights not present in active test environment")
     weights_dir = local_real_titer_dir()
     try:
         resolve_titer_asset(TITER_GAO_TEST_ASSET, weights_dir=weights_dir, download=False)
