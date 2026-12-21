@@ -203,7 +203,10 @@ The `noderer2014` model uses all 65,536 entries from
 Estimates and 95% bounds are relative mammalian reporter units and may
 exceed 100. They describe local sequence preferences. The model does not
 resolve competition between starts, measure translation in the provided
-sample or establish applicability to other species or organelles.
+sample or establish applicability to other species or organelles. To compare
+competing initiation sites, non-AUG starts, uORFs, and paired allele changes
+across a mature transcript, see
+[Transcript-wide initiation models](initiation-models.md) (`orfdata.models`).
 
 ## Identifiers
 
