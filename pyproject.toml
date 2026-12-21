@@ -35,13 +35,15 @@ dependencies = [
 # APSW's custom VFS is needed only for explicit vendor-database extraction.
 # Downloaded dataset queries and rebuilds from normalized sources do not use it.
 canine-extraction = ["apsw>=3.54,<4"]
+# Optional TITER context score reader (pure-NumPy inference over HDF5 weights).
+titer = ["h5py>=3.10,<4"]
 # gb-io and biopython are development dependencies only, used as independent
 # format/translation oracles: tests compare ORFdata's GenBank reader with
 # gb-io, and tools/verify_riborf_native.py independently audits native mouse
 # RibORF translations with Biopython. Neither is imported by orfdata itself.
 dev = [
     "pytest", "ruff", "ty>=1.1,<2", "pandas-stubs>=3,<4", "build", "twine", "gb-io>=0.4,<0.5", "apsw>=3.54,<4",
-    "biopython>=1.88,<2",
+    "biopython>=1.88,<2", "h5py>=3.10,<4",
 ]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10"]
 

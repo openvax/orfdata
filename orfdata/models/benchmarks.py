@@ -1414,8 +1414,16 @@ def evaluate_diaz_de_arce_non_aug(
 
 def evaluate_curated_controls(
     controls_payload: Mapping[str, Any],
+    *,
+    titer_scorer: SiteScorer | None = None,
 ) -> tuple[CuratedCheckResult, ...]:
-    """Run all 18 assay-specific curated checks on real Ensembl and Plassmeyer sequences."""
+    """Run all 18 assay-specific curated checks on real Ensembl and Plassmeyer sequences.
+
+    When ``titer_scorer`` is supplied (for example from
+    :func:`~orfdata.models.titer_site_scorer`), checks #01 (*MLH1* ``c.1A>G``)
+    and #03 (*BRCA2* exon 2 skip) score competing starts directly with TITER
+    rather than using the recorded #257 reference values.
+    """
     tx = controls_payload["transcripts"]
     plass = controls_payload["plassmeyer_controls"]
     checks: list[CuratedCheckResult] = []
@@ -1428,16 +1436,17 @@ def evaluate_curated_controls(
     alt_mlh1 = TranscriptInput(s_mut, transcript_id=mlh1["transcript_id"] + ":c.1A>G", gene_name="MLH1", five_prime_complete=True, three_prime_complete=True)
     cmp_mlh1 = compare_initiation(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)))
 
-    def titer_mlh1(_seq: str, off: int, codon: str, _table: int) -> SiteScore | None:
+    def titer_mlh1_recorded(_seq: str, off: int, codon: str, _table: int) -> SiteScore | None:
         if codon != "ATG":
             return None
         if off == st + 88:
-            return SiteScore("titer", 0.596, "titer_context_score", provenance="issue257")
+            return SiteScore("titer_context", 0.595583, "titer_context_score", provenance="issue257")
         if off == st + 102:
-            return SiteScore("titer", 0.271, "titer_context_score", provenance="issue257")
+            return SiteScore("titer_context", 0.271155, "titer_context_score", provenance="issue257")
         return None
 
-    cmp_mlh1_titer = compare_initiation(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)), extra_scorers=(titer_mlh1,))
+    mlh1_scorer = titer_scorer if titer_scorer is not None else titer_mlh1_recorded
+    cmp_mlh1_titer = compare_initiation(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)), extra_scorers=(mlh1_scorer,))
     ok1 = (
         cmp_mlh1.leading_initiation.primary_offset == st + 102
         and (st + 88) in cmp_mlh1.leading_initiation.alternative_offsets
@@ -1531,16 +1540,17 @@ def evaluate_curated_controls(
     c323_ref, c370_ref = brca2["cds_start"] + 322, brca2["cds_start"] + 369
     c323_alt, c370_alt = c323_ref - e2_len, c370_ref - e2_len
 
-    def titer_brca2(_seq: str, off: int, codon: str, _table: int) -> SiteScore | None:
+    def titer_brca2_recorded(_seq: str, off: int, codon: str, _table: int) -> SiteScore | None:
         if codon != "ATG":
             return None
         if off == c323_alt:
-            return SiteScore("titer", 0.223, "titer_context_score", provenance="issue257")
+            return SiteScore("titer_context", 0.222911, "titer_context_score", provenance="issue257")
         if off == c370_alt:
-            return SiteScore("titer", 0.325, "titer_context_score", provenance="issue257")
+            return SiteScore("titer_context", 0.325485, "titer_context_score", provenance="issue257")
         return None
 
-    cmp_b2_titer = compare_initiation(ref_b2, alt_b2, cm_b2, extra_scorers=(titer_brca2,))
+    brca2_scorer = titer_scorer if titer_scorer is not None else titer_brca2_recorded
+    cmp_b2_titer = compare_initiation(ref_b2, alt_b2, cm_b2, extra_scorers=(brca2_scorer,))
     p323 = cmp_b2.pair_for_ref(c323_ref)
     p370 = cmp_b2.pair_for_ref(c370_ref)
     ok3 = (
@@ -2096,10 +2106,23 @@ def run_initiation_benchmarks(
     split: str = "held_out",
     include_screens: Sequence[str] = ("sample", "ambrosini", "plassmeyer", "diaz_de_arce"),
     n_boot: int = 500,
+    titer_ensemble: Any | None = None,
+    include_titer_gao: bool = False,
+    titer_weights_dir: str | PathLike[str] | None = None,
+    titer_data_zip_path: str | PathLike[str] | None = None,
+    titer_prior_path: str | PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """Run all configured initiation benchmark suites and assemble a unified report dictionary."""
     all_rows: list[BenchmarkMetricRow] = []
     sections: dict[str, Any] = {}
+    model_versions: list[str] = ["noderer2014", "kozak_prior", "orfdata.models"]
+    active_titer_scorer: SiteScorer | None = None
+
+    if titer_ensemble is not None:
+        from .titer import titer_site_scorer
+
+        active_titer_scorer = titer_site_scorer(titer_ensemble)
+        model_versions.append("titer_context")
 
     if orfdata_cases:
         orf_res = evaluate_orfdata_evidence(orfdata_cases, split=split, n_boot=n_boot)
@@ -2134,9 +2157,81 @@ def run_initiation_benchmarks(
         sections["diaz_de_arce"] = d_res
         all_rows.extend(d_res["rows"])
 
+    if include_titer_gao:
+        from .titer import evaluate_titer_gao_validation
+
+        gao_res = evaluate_titer_gao_validation(
+            ensemble=titer_ensemble,
+            weights_dir=titer_weights_dir,
+            data_zip_path=titer_data_zip_path,
+            prior_path=titer_prior_path,
+            cache_root=cache_root,
+            download=download,
+        )
+        sections["titer_gao_test"] = gao_res
+        if "titer_context" not in model_versions:
+            model_versions.append("titer_context")
+        total_gao = gao_res["positives"] + gao_res["negatives"]
+        all_rows.append(
+            BenchmarkMetricRow(
+                benchmark="titer_gao_test",
+                slice_name="active_codons_all",
+                outcome_dimension="qti_seq_tis_classification",
+                method="titer_sequence_score",
+                total=total_gao,
+                eligible=total_gao,
+                unassessed=0,
+                resolved=total_gao,
+                correct=None,
+                coverage=1.0,
+                abstention_rate=0.0,
+                accuracy_resolved=None,
+                error_resolved=None,
+                topk_recall=None,
+                magnitude_spearman=None,
+                ci_low=None,
+                ci_high=None,
+                cluster_unit="site",
+                cluster_count=total_gao,
+                notes=(
+                    f"pos={gao_res['positives']}; neg={gao_res['negatives']}; "
+                    f"AUROC={gao_res['sequence_score_auroc']:.4f}; "
+                    f"AP={gao_res['sequence_score_ap']:.4f}"
+                ),
+            )
+        )
+        all_rows.append(
+            BenchmarkMetricRow(
+                benchmark="titer_gao_test",
+                slice_name="active_codons_all",
+                outcome_dimension="qti_seq_tis_classification",
+                method="titer_combined_score",
+                total=total_gao,
+                eligible=total_gao,
+                unassessed=0,
+                resolved=total_gao,
+                correct=None,
+                coverage=1.0,
+                abstention_rate=0.0,
+                accuracy_resolved=None,
+                error_resolved=None,
+                topk_recall=None,
+                magnitude_spearman=None,
+                ci_low=None,
+                ci_high=None,
+                cluster_unit="site",
+                cluster_count=total_gao,
+                notes=(
+                    f"pos={gao_res['positives']}; neg={gao_res['negatives']}; "
+                    f"AUROC={gao_res['combined_score_auroc']:.4f}; "
+                    f"AP={gao_res['combined_score_ap']:.4f}"
+                ),
+            )
+        )
+
     curated: tuple[CuratedCheckResult, ...] = ()
     if controls_payload is not None:
-        curated = evaluate_curated_controls(controls_payload)
+        curated = evaluate_curated_controls(controls_payload, titer_scorer=active_titer_scorer)
         sections["curated_controls"] = {
             "total": len(curated),
             "passed": sum(1 for c in curated if c.passed),
@@ -2145,7 +2240,7 @@ def run_initiation_benchmarks(
 
     return {
         "orfdata_version": __version__,
-        "model_versions": ("noderer2014", "kozak_prior", "orfdata.models"),
+        "model_versions": tuple(model_versions),
         "split_policy": (
             f"{split} (deterministic SHA-256 grouped by gene_id, keeping isoforms and studies together)"
         ),

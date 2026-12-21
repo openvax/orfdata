@@ -88,6 +88,18 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
         TargetMapping,
     )
     from .model import ORFModel, ReferenceORF, TranscriptORF
+    from .models.titer import (
+        TITER_UPSTREAM_REVISION,
+        TITER_WEIGHT_ASSETS,
+        TiterEnsemble,
+        TiterPrediction,
+        TiterSiteScorer,
+        evaluate_titer_gao_validation,
+        load_titer_ensemble,
+        predict_titer_context,
+        predict_titer_contexts,
+        titer_site_scorer,
+    )
     from .pairing import (
         AssayPair,
         MatchedMeasurements,
@@ -205,6 +217,18 @@ EXPORTED_FROM = {name: module for module, names in {
     "initiation_context": (
         "KOZAK_PREFERENCES", "InitiationContext", "InitiationEfficiency",
         "annotate_initiation_context", "predict_initiation_efficiency",
+    ),
+    "models.titer": (
+        "TITER_UPSTREAM_REVISION",
+        "TITER_WEIGHT_ASSETS",
+        "TiterEnsemble",
+        "TiterPrediction",
+        "TiterSiteScorer",
+        "evaluate_titer_gao_validation",
+        "load_titer_ensemble",
+        "predict_titer_context",
+        "predict_titer_contexts",
+        "titer_site_scorer",
     ),
     "install": ("install_species",),
     "liftover": (
@@ -473,4 +497,14 @@ __all__ = [
     "InitiationEfficiency",
     "annotate_initiation_context",
     "predict_initiation_efficiency",
+    "TITER_UPSTREAM_REVISION",
+    "TITER_WEIGHT_ASSETS",
+    "TiterEnsemble",
+    "TiterPrediction",
+    "TiterSiteScorer",
+    "evaluate_titer_gao_validation",
+    "load_titer_ensemble",
+    "predict_titer_context",
+    "predict_titer_contexts",
+    "titer_site_scorer",
 ]

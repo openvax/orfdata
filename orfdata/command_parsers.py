@@ -277,6 +277,17 @@ def initiation_parser(prog="orfdata initiation"):
         action="store_true",
         help="Show near-cognate CTG/GTG/TTG sites in the per-site table (transcript-wide mode)",
     )
+    parser.add_argument(
+        "--titer-weights-dir",
+        metavar="DIR",
+        default=None,
+        help="Optional local directory containing TITER HDF5 weights (bestmodel_0.hdf5..31.hdf5)",
+    )
+    parser.add_argument(
+        "--titer-download",
+        action="store_true",
+        help="Explicitly download checksum-pinned TITER weights into ORFdata's cache if absent",
+    )
     add_limit(parser)
     add_json(parser)
     return parser

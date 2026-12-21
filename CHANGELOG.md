@@ -1,3 +1,10 @@
+# 0.75.0
+
+- Add optional local TITER translation initiation context scoring (`orfdata.models.titer`) alongside Noderer 2014 without changing Noderer's API or units (#257):
+  - Add pure-NumPy inference (`predict_titer_context`, `predict_titer_contexts`, `TiterEnsemble`, `load_titer_ensemble`, `titer_site_scorer`, `TiterSiteScorer`) reading numeric tensors directly from upstream Keras 2.1.4 HDF5 weights (`zhangsaithu/titer@505e01a`) via optional `h5py` (`pip install 'orfdata[titer]'`), with zero TensorFlow/Keras/PyTorch dependencies, zero import-time loading, and zero unpickling.
+  - Pin byte sizes and SHA-256 checksums for all 32 upstream weights (`TITER_WEIGHT_ASSETS`), Gao codon priors (`TITER_PRIOR_ASSET`, parsed statically without unpickling via `read_titer_prior_dict`), and Gao test archive (`TITER_GAO_TEST_ASSET`) as non-redistributable assets resolved from `weights_dir` / `ORFDATA_TITER_WEIGHTS_DIR` or explicit `SourceStore` downloads (`download=True`).
+  - Add vectorized batch scoring (`score_batch`) in `enumerate_candidates`, optional live TITER support in `evaluate_curated_controls`, `run_initiation_benchmarks`, `format_candidate_table`, and `orfdata initiation --titer-weights-dir`, plus optional `evaluate_titer_gao_validation` reproducing the expanded Gao test set (767 positives, 9,914 negatives; combined AUROC 0.8918, average precision 0.6186) and the COLO829 SV3, *MLH1* `c.1A>G`, and *BRCA2* exon 2 skip regression checks.
+
 # 0.74.0
 
 - Add reproducible transcript-wide initiation benchmark suite and validation reports across ORFdata evidence, three paired public screens, non-AUG reporter contexts, and all 18 curated clinical checks (#259):

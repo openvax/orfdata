@@ -993,7 +993,19 @@ def format_candidate_table(
     """Format an :class:`InitiationAssessment` as a compact aligned per-site table."""
     rows = assessment.to_rows(include_near_cognate=include_near_cognate)
     display_rows = rows if limit <= 0 else rows[:limit]
-    headers = ("OFFSET", "CODON", "CLASS", "AA", "STOP", "KOZAK", "NODERER", "ROUTE", "TIER")
+    titer_key = next(
+        (
+            key
+            for key in ("titer_context", "titer_combined")
+            if any(key in row["extra_scores"] for row in display_rows)
+        ),
+        None,
+    )
+    headers: tuple[str, ...] = (
+        ("OFFSET", "CODON", "CLASS", "AA", "STOP", "KOZAK", "NODERER", "TITER", "ROUTE", "TIER")
+        if titer_key is not None
+        else ("OFFSET", "CODON", "CLASS", "AA", "STOP", "KOZAK", "NODERER", "ROUTE", "TIER")
+    )
     formatted: list[tuple[str, ...]] = []
     for row in display_rows:
         nod_val = row["noderer_efficiency"]
@@ -1002,19 +1014,37 @@ def format_candidate_table(
         else:
             nod_str = f"- ({row['noderer_unavailable'] or 'unscored'})"
         stop_str = str(row["stop_offset"]) if row["stop_offset"] is not None else "partial"
-        formatted.append(
-            (
-                str(row["start_offset"]),
-                str(row["codon"]),
-                str(row["orf_class"]),
-                str(row["aa_length"]),
-                stop_str,
-                f"{row['kozak_key_matches']}/2",
-                nod_str,
-                str(row["access_route"]),
-                str(row["tier"] or "-"),
+        if titer_key is not None:
+            t_val = row["extra_scores"].get(titer_key)
+            t_str = f"{t_val:.4f}" if isinstance(t_val, (int, float)) else "-"
+            formatted.append(
+                (
+                    str(row["start_offset"]),
+                    str(row["codon"]),
+                    str(row["orf_class"]),
+                    str(row["aa_length"]),
+                    stop_str,
+                    f"{row['kozak_key_matches']}/2",
+                    nod_str,
+                    t_str,
+                    str(row["access_route"]),
+                    str(row["tier"] or "-"),
+                )
             )
-        )
+        else:
+            formatted.append(
+                (
+                    str(row["start_offset"]),
+                    str(row["codon"]),
+                    str(row["orf_class"]),
+                    str(row["aa_length"]),
+                    stop_str,
+                    f"{row['kozak_key_matches']}/2",
+                    nod_str,
+                    str(row["access_route"]),
+                    str(row["tier"] or "-"),
+                )
+            )
     if not formatted:
         return "No candidate initiation sites."
     widths = [

@@ -411,6 +411,20 @@ def enumerate_candidates(
         reasons=(),
     )
 
+    precomputed_extra: list[Sequence[SiteScore | None] | None] = []
+    for scorer in extra_scorers:
+        batch_fn = getattr(scorer, "score_batch", None)
+        if callable(batch_fn):
+            batch_result = batch_fn(seq, candidate_offsets, transcript.translation_table)
+            if len(batch_result) != len(candidate_offsets):
+                raise ValueError(
+                    f"Batch scorer {scorer!r} returned {len(batch_result)} scores for "
+                    f"{len(candidate_offsets)} candidates"
+                )
+            precomputed_extra.append(batch_result)
+        else:
+            precomputed_extra.append(None)
+
     preliminary: list[CandidateStart] = []
     frame_anchor = transcript.reference_frame_offset
     for idx, off in enumerate(candidate_offsets):
@@ -436,8 +450,12 @@ def enumerate_candidates(
         scores_list: list[SiteScore] = [
             score_noderer(seq, off, translation_table=transcript.translation_table)
         ]
-        for scorer in extra_scorers:
-            extra = scorer(seq, off, codon, transcript.translation_table)
+        for scorer, batch_scores in zip(extra_scorers, precomputed_extra, strict=True):
+            extra = (
+                batch_scores[idx]
+                if batch_scores is not None
+                else scorer(seq, off, codon, transcript.translation_table)
+            )
             if extra is not None:
                 scores_list.append(extra)
         support = tuple(evidence_by_offset.get(off, ()))
