@@ -638,6 +638,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#optional-titer-context-scores-257" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional TITER context scores (#257)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Optional TITER context scores (#257)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optional-installation-provenance-and-loading-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional installation, provenance, and loading policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#using-titer-alongside-noderer-on-transcripts-and-variants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using TITER alongside Noderer on transcripts and variants
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#comparing-alternatives-after-start-loss-uorf-changes-or-altered-splicing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing alternatives after start loss, uORF changes, or altered splicing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verified-titer-regression-and-gao-test-replay-505e01a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified TITER regression and Gao test replay (505e01a)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1594,6 +1655,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#optional-titer-context-scores-257" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional TITER context scores (#257)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Optional TITER context scores (#257)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#optional-installation-provenance-and-loading-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional installation, provenance, and loading policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#using-titer-alongside-noderer-on-transcripts-and-variants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using TITER alongside Noderer on transcripts and variants
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#comparing-alternatives-after-start-loss-uorf-changes-or-altered-splicing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparing alternatives after start loss, uORF changes, or altered splicing
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verified-titer-regression-and-gao-test-replay-505e01a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified TITER regression and Gao test replay (505e01a)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1893,6 +2015,140 @@ routes fails on full transcripts (9.8–9.9%). For the full reproducible
 benchmarks across ORFdata evidence, Sample et al., Ambrosini et al., Plassmeyer
 et al., Diaz de Arce et al., and all 18 curated clinical controls, see
 <a href="../initiation-benchmarks/">Initiation model benchmarks</a>.</p>
+<h2 id="optional-titer-context-scores-257">Optional TITER context scores (<code>#257</code>)<a class="headerlink" href="#optional-titer-context-scores-257" title="Permanent link">&para;</a></h2>
+<p>ORFdata supports optional local inference for TITER (Zhang et al.,
+<em>Bioinformatics</em> 2017; PMC5870772, upstream revision
+<code>505e01a5b0cf27f7ebfafc16b4c510a63cfc0978</code>) alongside the bundled Noderer 2014
+lookup without altering Noderer's API or units.</p>
+<h3 id="optional-installation-provenance-and-loading-policy">Optional installation, provenance, and loading policy<a class="headerlink" href="#optional-installation-provenance-and-loading-policy" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>No mandatory dependency or import-time load</strong>: TITER inference runs in pure
+  NumPy directly over the numeric weight datasets in the upstream Keras HDF5
+  files via <code>h5py</code> (<code>pip install 'orfdata[titer]'</code>), without TensorFlow, Keras,
+  PyTorch, model code execution, or unpickling external files. Normal Noderer
+  usage (<code>predict_initiation_efficiency</code>, <code>assess_initiation</code>, and
+  <code>compare_initiation</code> without TITER) loads zero TITER assets and does not
+  import <code>h5py</code>.</li>
+<li><strong>No weight redistribution</strong>: upstream <code>zhangsaithu/titer@505e01a</code> has no
+  explicit license, so weights and Gao test archives are never bundled in
+  <code>orfdata</code>. Supply a local directory (<code>weights_dir=...</code> or environment variable
+  <code>ORFDATA_TITER_WEIGHTS_DIR</code>), or pass <code>download=True</code> explicitly to fetch the
+  32 checksum-pinned HDF5 files (<code>TITER_WEIGHT_ASSETS</code>) into <code>SourceStore</code>
+  (<code>datacache</code>). Every file's byte size and SHA-256 digest are verified before
+  use.</li>
+<li><strong>Strict 203-base context and explicit units</strong>: <code>predict_titer_context</code>
+  requires exactly 100 observed unambiguous bases on each side of the start
+  triplet (<code>start_offset &gt;= 100</code> and <code>start_offset + 103 &lt;= len(sequence)</code>),
+  accepting DNA <code>T</code> or RNA <code>U</code>. Missing flanks, ambiguous bases in the window,
+  nonstandard translation tables, and unsupported codons return <code>None</code> (or an
+  inapplicable <code>SiteScore</code> with <code>unavailable_reason</code>), never <code>0.0</code>.</li>
+<li><strong>Separate units</strong>: <code>TiterPrediction.sequence_score</code> is the unweighted mean
+  across the 32 ensemble models (<code>units="titer_context_score"</code>). For AUG-vs-AUG
+  comparisons the Gao codon prior cancels. When near-cognate codons
+  (<code>CTG</code>, <code>ACG</code>, <code>GTG</code>, <code>TTG</code>) are scored with <code>include_prior=True</code>, the codon
+  prior and <code>combined_score</code> (<code>units="titer_prior_weighted_score"</code>) are stored
+  separately and never mixed with Noderer reporter units or in vivo translation
+  probabilities. The 32 models form a training ensemble, not 32 independent
+  biological experiments.</li>
+</ul>
+<h3 id="using-titer-alongside-noderer-on-transcripts-and-variants">Using TITER alongside Noderer on transcripts and variants<a class="headerlink" href="#using-titer-alongside-noderer-on-transcripts-and-variants" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">CoordinateMap</span><span class="p">,</span>
+    <span class="n">TranscriptInput</span><span class="p">,</span>
+    <span class="n">compare_initiation</span><span class="p">,</span>
+    <span class="n">load_titer_ensemble</span><span class="p">,</span>
+    <span class="n">predict_titer_context</span><span class="p">,</span>
+    <span class="n">titer_site_scorer</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Single-site context score (returns None if &lt;100 bases on either side or non-AUG).</span>
+<span class="n">pred</span> <span class="o">=</span> <span class="n">predict_titer_context</span><span class="p">(</span><span class="n">sequence</span><span class="p">,</span> <span class="n">start_offset</span><span class="p">,</span> <span class="n">weights_dir</span><span class="o">=</span><span class="s2">"/path/to/titer"</span><span class="p">)</span>
+
+<span class="c1"># Reusable batch ensemble plugged into transcript-wide assessment and variant comparison.</span>
+<span class="n">ensemble</span> <span class="o">=</span> <span class="n">load_titer_ensemble</span><span class="p">(</span><span class="n">weights_dir</span><span class="o">=</span><span class="s2">"/path/to/titer"</span><span class="p">)</span>
+<span class="n">titer_scorer</span> <span class="o">=</span> <span class="n">titer_site_scorer</span><span class="p">(</span><span class="n">ensemble</span><span class="p">)</span>
+<span class="n">comparison</span> <span class="o">=</span> <span class="n">compare_initiation</span><span class="p">(</span>
+    <span class="n">ref_tx</span><span class="p">,</span>
+    <span class="n">alt_tx</span><span class="p">,</span>
+    <span class="n">coord_map</span><span class="p">,</span>
+    <span class="n">extra_scorers</span><span class="o">=</span><span class="p">(</span><span class="n">titer_scorer</span><span class="p">,),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>From the CLI, pass <code>--titer-weights-dir DIR</code> (or <code>--titer-download</code>) to
+<code>orfdata initiation SEQUENCE [START_OFFSET]</code>.</p>
+<h3 id="comparing-alternatives-after-start-loss-uorf-changes-or-altered-splicing">Comparing alternatives after start loss, uORF changes, or altered splicing<a class="headerlink" href="#comparing-alternatives-after-start-loss-uorf-changes-or-altered-splicing" title="Permanent link">&para;</a></h3>
+<p>Use <code>compare_initiation(..., extra_scorers=(titer_site_scorer(ensemble),))</code> to
+keep local sequence context scores and transcript-wide ribosome access
+explicitly separated:</p>
+<ol>
+<li><strong>Start loss (<em>MLH1</em> <code>c.1A&gt;G</code>, <em>BRCA2</em> exon 2 skip)</strong>: losing the annotated
+   start changes scanning access to downstream sites even when each downstream
+   203-base window is completely unchanged (as in <em>MLH1</em> <code>c.103</code>, where <code>c.1</code>
+   lies outside the 203-nt window, and in <em>BRCA2</em> <code>c.323</code> / <code>c.370</code>, which score
+   identically before and after removing exon 2). <code>compare_initiation</code> reports
+   the route change, keeps <code>frame_preserving</code> independent of site choice, and
+   abstains (<code>unresolved_alternatives</code> with <code>model_conflicts</code>) when Noderer and
+   TITER disagree on candidate ordering.</li>
+<li><strong>uORF gain/loss and overlapping starts</strong>: an upstream AUG whose ORF crosses
+   a downstream candidate (<code>end_offset &gt; start_offset</code>) blocks conventional
+   reinitiation regardless of how strongly the downstream 203-base window scores
+   locally. Local context models cannot see upstream capture or overlap; rely on
+   each candidate's <code>route</code> (<code>direct_scanning</code>, <code>leaky_scanning</code>,
+   <code>reinitiation_or_leaky_scanning</code>, <code>attenuated_by_upstream_overlap</code>) and
+   <code>canonical_output.mechanisms</code>.</li>
+<li><strong>Partial transcripts and altered splicing</strong>: on partial RNA assemblies or
+   clipped leaders (<code>five_prime_complete is not True</code>), sites within 100 bases
+   of either end remain unscored by TITER while Noderer may still score if 6
+   upstream and 5 downstream bases are present, and upstream competition is
+   marked uncertain (<code>uncertain_access=True</code>). Model agreement between Noderer
+   and TITER is exploratory only and never establishes an endogenous protein
+   product without experimental evidence.</li>
+</ol>
+<h3 id="verified-titer-regression-and-gao-test-replay-505e01a">Verified TITER regression and Gao test replay (<code>505e01a</code>)<a class="headerlink" href="#verified-titer-regression-and-gao-test-replay-505e01a" title="Permanent link">&para;</a></h3>
+<p>Pure-NumPy inference over the 32 checksum-verified upstream HDF5 weights
+reproduces every <code>#257</code> reference example within numerical tolerance <code>1e-5</code>
+(context means) and <code>5e-4</code> (Gao test AUROC/AP):</p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Site / Split</th>
+<th style="text-align: right;">Noderer 2014</th>
+<th style="text-align: right;">TITER context mean (<code>505e01a</code>)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>COLO829 SV3 (<code>SMAFI23EHXSO.sv3.bam</code>)</td>
+<td><code>chr1:224595020</code> (37 aa) vs <code>224595033</code> (162 aa)</td>
+<td style="text-align: right;"><code>101</code> vs <code>82</code></td>
+<td style="text-align: right;"><code>0.405070</code> vs <code>0.041677</code></td>
+<td>All 32/32 ensemble models order first &gt; second; exploratory candidates on shared 502 bases</td>
+</tr>
+<tr>
+<td><em>MLH1</em> <code>c.1A&gt;G</code> (<code>ENST00000231790.6</code>)</td>
+<td><code>c.89</code> (5 aa, out of frame) vs <code>c.103</code> (722 aa, in frame)</td>
+<td style="text-align: right;"><code>51</code> vs <code>92</code></td>
+<td style="text-align: right;"><code>0.595583</code> vs <code>0.271155</code></td>
+<td>Models disagree (GFP reporter favored <code>c.103</code>); <code>compare_initiation</code> abstains with <code>model_conflicts</code></td>
+</tr>
+<tr>
+<td><em>BRCA2</em> <code>c.67+3A&gt;G</code> exon 2 skip (<code>ENST00000380152.7</code>)</td>
+<td><code>c.323</code> (12 aa, out of frame) vs <code>c.370</code> (3,295 aa, in frame)</td>
+<td style="text-align: right;"><code>100</code> vs <code>78</code></td>
+<td style="text-align: right;"><code>0.222911</code> vs <code>0.325485</code></td>
+<td>Models disagree (GFP reporter favored <code>c.323</code>); local scores unchanged before/after skip while routes change</td>
+</tr>
+<tr>
+<td>Expanded Gao test set (<code>data.zip</code>, <code>prior &gt;= 1.0</code>)</td>
+<td>767 positives, 9,914 negatives (<code>ATG/CTG/ACG/GTG/TTG</code>)</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">Sequence only: AUROC <code>0.8474</code>, AP <code>0.5220</code>; Combined (<code>x prior</code>): AUROC <code>0.8918</code>, AP <code>0.6186</code></td>
+<td>Loaded via <code>evaluate_titer_gao_validation</code> without unpickling (<code>allow_pickle=False</code> + static prior parser)</td>
+</tr>
+</tbody>
+</table>
 
 
 
