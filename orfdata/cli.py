@@ -81,7 +81,7 @@ class Command:
 
 # Every top-level command, in the command guide's order. Adding one here lists it and runs it.
 COMMAND_TABLE = {
-    "data": Command("Discover downloadable data, inspect local files, and fetch resources",
+    "data": Command("Find, inspect and download data",
                     "orfdata.download_cli:run", data_parser),
     "query": Command("Find ORFs and export catalogue records", "orfdata.cli:query", query_parser),
     "initiation": Command("Predict mammalian AUG initiation efficiency", "orfdata.cli:initiation",
@@ -90,9 +90,9 @@ COMMAND_TABLE = {
     "datasets": Command("Manage and query quantitative RNA/protein datasets", "orfdata.dataset_cli:run",
                         datasets_parser),
     "proteome": Command("Build a reference proteome and export FASTA", "orfdata.proteome_cli:run", proteome_parser),
-    "viral": Command("Inspect viral coverage, subsets, and installed reference layers", "orfdata.viral_cli:run",
+    "viral": Command("Inspect viral coverage, subsets and installed layers", "orfdata.viral_cli:run",
                      viral_parser),
-    "setup": Command("Install a species' default catalogues and reference collections", "orfdata.cli:setup",
+    "setup": Command("Install default catalogues and references for a species", "orfdata.cli:setup",
                      setup_parser),
     "genomes": Command("Manage pinned genome annotations", "orfdata.genomes_cli:run", genomes_parser),
     "chains": Command("List and download assembly mapping files", "orfdata.liftover_cli:chains", chains_parser),
