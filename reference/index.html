@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../stylesheets/docs.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -592,6 +592,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#predict-initiation-efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predict initiation efficiency
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1579,6 +1590,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#predict-initiation-efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predict initiation efficiency
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#identifiers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1843,6 +1865,26 @@ transcript. To inspect source records without a genome:</p>
 <span class="n">catalog</span> <span class="o">=</span> <span class="n">load_catalog</span><span class="p">()</span>
 <span class="n">records</span> <span class="o">=</span> <span class="n">catalog</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">gene</span><span class="o">=</span><span class="s2">"TPST1"</span><span class="p">,</span> <span class="n">evidence</span><span class="o">=</span><span class="s2">"ms"</span><span class="p">)</span>
 </code></pre></div>
+<h2 id="predict-initiation-efficiency">Predict initiation efficiency<a class="headerlink" href="#predict-initiation-efficiency" title="Permanent link">&para;</a></h2>
+<p>ORFdata 0.72.0, 20 December 2026</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotate_initiation_context</span><span class="p">,</span> <span class="n">predict_initiation_efficiency</span>
+
+<span class="n">score</span> <span class="o">=</span> <span class="n">predict_initiation_efficiency</span><span class="p">(</span><span class="s2">"AACAUCAUGUG"</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
+<span class="k">assert</span> <span class="p">(</span><span class="n">score</span><span class="o">.</span><span class="n">efficiency</span><span class="p">,</span> <span class="n">score</span><span class="o">.</span><span class="n">lower_bound</span><span class="p">,</span> <span class="n">score</span><span class="o">.</span><span class="n">upper_bound</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="mi">101</span><span class="p">,</span> <span class="mi">93</span><span class="p">,</span> <span class="mi">110</span><span class="p">)</span>
+<span class="n">context</span> <span class="o">=</span> <span class="n">annotate_initiation_context</span><span class="p">(</span><span class="s2">"AACATCATGTG"</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">context</span><span class="o">.</span><span class="n">initiation_efficiency</span> <span class="o">==</span> <span class="n">score</span>
+</code></pre></div>
+<p>Use the zero-based offset of the proposed codon in transcript-oriented
+DNA or RNA. The command <code>orfdata initiation AACAUCAUGUG 6</code> uses the same
+offline table. A valid codon offset with a non-AUG, fewer than six bases
+upstream or two downstream, or ambiguity inside this window yields <code>None</code>.
+An offset outside the sequence or incomplete codon raises <code>ValueError</code>.</p>
+<p>The <code>noderer2014</code> model uses all 65,536 entries from
+<a href="https://doi.org/10.15252/msb.20145136">Noderer et al., Supplementary Table S2</a>.
+Estimates and 95% bounds are relative mammalian reporter units and may
+exceed 100. They describe local sequence preferences. The model does not
+resolve competition between starts, measure translation in the provided
+sample or establish applicability to other species or organelles.</p>
 <h2 id="identifiers">Identifiers<a class="headerlink" href="#identifiers" title="Permanent link">&para;</a></h2>
 <p>Bundled ORF IDs are the source's GENCODE Phase I IDs. They start with the
 chromosome: <code>c7riboseqorf56</code> is on chromosome 7. The 3,085 <code>c…riboseqorf…</code>
