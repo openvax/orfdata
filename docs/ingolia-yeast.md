@@ -19,7 +19,8 @@ titles identify the modality, condition and nominal replicate. In particular,
 GSM346114 is `Footprints-rich-2` despite its `fp_rich1` filename.
 
 ```python
-from orfdata import DatasetRegistry, ScopedTarget
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry
 
 dataset = DatasetRegistry().open("ingolia-yeast-rna-ribo")
 reference, = dataset.manifest.references

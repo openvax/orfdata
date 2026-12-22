@@ -27,7 +27,8 @@ orfdata data fetch gdc-viruses-inventory
 Python API and compatibility aliases (`data viral/catalog/dataset/reference/genome/chains`, `catalogs download/build`, `datasets download/build/download-reference`, `genomes install`, `chains download`, `viral inventory download` all delegate to `fetch_data`):
 
 ```python
-from orfdata import DataStatus, data_info, data_path, fetch_data, list_data
+from orfdata.data_resources import data_info, data_path, fetch_data
+from orfdata.downloads import DataStatus, list_data
 
 details = data_info("openprot-mouse")  # Offline; shows the build route and terms.
 result = fetch_data("openprot-mouse")  # Explicit source download and processing.
@@ -91,7 +92,7 @@ In Python: `orfdata.prune_source_store(cache_root=..., apply=True)`.
 ```python
 from pandas import DataFrame
 
-from orfdata import ViralCollection, viral_collection, viral_collections
+from orfdata.viral import ViralCollection, viral_collection, viral_collections
 
 human_collections: tuple[ViralCollection, ...] = viral_collections(species="human")
 collection: ViralCollection = viral_collection("gdc-viruses")
@@ -132,7 +133,7 @@ orfdata download viral --subset cancer-associated
 | `proteome` | protein | `proteins.fasta` | The source translation of each coding transcript |
 
 ```python
-from orfdata import open_viral_references
+from orfdata.viral import open_viral_references
 
 references = open_viral_references(species="human")
 for layer in references.layers:
@@ -158,7 +159,7 @@ Downloads write to canonical, versioned paths under `ORFDATA_CACHE`, `OPENVAX_DA
 Explicit acquisition and offline lookup are separate (`download_if_missing=False` by default across APIs):
 
 ```python
-from orfdata import ViralReferenceFiles, download_viral_references, open_viral_references, select_viral_references
+from orfdata.viral import ViralReferenceFiles, download_viral_references, open_viral_references, select_viral_references
 
 download_viral_references(collection="gdc-viruses")
 references: ViralReferenceFiles = open_viral_references(collection="gdc-viruses")
@@ -183,7 +184,7 @@ integrated_drivers = select_viral_references(
 - **Pruning viral generations (~10 MB per collection):** replaced copies (including pre-0.43 installs) remain for active readers until pruned:
 
 ```python
-from orfdata import prune_viral_references
+from orfdata.viral import prune_viral_references
 
 prune_viral_references(species="human", collection="gdc-viruses", keep=1)
 ```

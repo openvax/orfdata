@@ -8,7 +8,8 @@ import os
 import zlib
 from pathlib import Path
 
-from orfdata import DatasetRegistry, QuantitativeDataset
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry
 from orfdata.sources.pfizer_attribution import CanineEvidence
 from orfdata.sources.pfizer_native import IMPORTER, file_sha256, selection_sha256
 from tools import verify_dog_dataset

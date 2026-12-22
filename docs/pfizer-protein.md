@@ -28,7 +28,8 @@ orfdata datasets query pfizer-atlas-dog-protein --quantity protein_abundance --u
 ```
 
 ```python
-from orfdata import DatasetRegistry, ScopedTarget
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry
 
 registry = DatasetRegistry()
 dataset = registry.open("pfizer-atlas-dog-protein")  # After explicit download.

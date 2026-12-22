@@ -7,8 +7,8 @@ import sys
 import time
 from pathlib import Path
 
-from orfdata import DatasetManifest, SourceAsset
 from orfdata.artifact_archives import archive_options
+from orfdata.measurements import DatasetManifest, SourceAsset
 from orfdata.sources.pfizer import protein_manifest
 from orfdata.sources.pfizer_attribution import CanineEvidence
 from orfdata.sources.pfizer_evidence import EvidenceStore

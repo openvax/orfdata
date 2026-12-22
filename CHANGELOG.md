@@ -1,3 +1,11 @@
+# 0.78.0
+
+- Slim the top-level `orfdata` public namespace from 161 to 38 core entry points and deprecate flat submodule re-exports and legacy aliases for removal in `orfdata 1.0.0` (#268):
+  - Consolidate all 28 public viral API symbols onto `orfdata.viral` via lazy PEP 562 re-exports from `viral_panel`, `viral_coverage`, `viral_registry`, and `viral_subsets`, eliminating the `viral_subsets` module/function collision on canonical imports.
+  - Keep all deprecated top-level flat re-exports (`DEPRECATED_EXPORTS`) and legacy aliases (`DEPRECATED_ALIASES`: `UORFCatalog`, `UORFRecord`, `UORFPeptide`, `load_uorf_catalog`, `PinnedEnsemblGenome`) working with `DeprecationWarning` messages naming `orfdata 1.0.0` and the canonical submodule or replacement.
+  - Emit `DeprecationWarning` on `UORFRecord`, `UORFCatalog`, `load_uorf_catalog()`, and `orfdata.genomes.PinnedEnsemblGenome`, and remove the redundant private `orfdata.genomes._pinned` wrapper in favor of `resolve_pinned_genome`.
+  - Update documentation and `tools/` examples to use canonical submodule imports (`orfdata.viral`, `orfdata.liftover`, `orfdata.models`, `orfdata.datasets`, `orfdata.catalogs`, `orfdata.rna`, `orfdata.downloads`, `orfdata.data_resources`, `orfdata.genomes`, `orfdata.pairing`).
+
 # 0.77.0
 
 - Expose all sorted, deduplicated full placements from `ChainFile.locate(contig, start, end)` by default (`prefer_same_contig=False`), matching its docstring and eliminating the need for downstream callers such as `varcode` to inspect `ChainFile._index` (#253):

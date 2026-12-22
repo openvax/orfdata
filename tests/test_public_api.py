@@ -1,13 +1,19 @@
-"""Every public name is importable from ``orfdata``, although its submodule is imported on first use."""
+"""Core top-level exports, consolidated submodule namespaces, and 1.0.0 deprecations."""
 
 import ast
+import warnings
 from importlib import import_module
 from pathlib import Path
 
 import pytest
 
 import orfdata
-from orfdata import EXPORTED_FROM
+from orfdata import (
+    API_REMOVAL_VERSION,
+    DEPRECATED_ALIASES,
+    DEPRECATED_EXPORTS,
+    EXPORTED_FROM,
+)
 
 
 def type_checking_imports():
@@ -18,35 +24,128 @@ def type_checking_imports():
 
 
 @pytest.mark.parametrize("name", orfdata.__all__)
-def test_every_public_name_resolves_to_its_submodule_object(name):
-    value = getattr(orfdata, name)
+def test_every_core_public_name_resolves_without_warning(name):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        value = getattr(orfdata, name)
+        namespace = {}
+        exec(f"from orfdata import {name}", namespace)
+    assert not [w for w in caught if issubclass(w.category, DeprecationWarning)]
     assert value is not None
     if name in EXPORTED_FROM:
         assert value is getattr(import_module(f"orfdata.{EXPORTED_FROM[name]}"), name)
-    namespace = {}
-    exec(f"from orfdata import {name}", namespace)
     assert namespace[name] is value
 
 
-def test_all_lists_every_public_name_once_and_dir_shows_them():
+def test_all_and_dir_expose_only_the_slim_core_namespace():
     assert len(orfdata.__all__) == len(set(orfdata.__all__))
-    assert set(EXPORTED_FROM) | {"__version__", "viral_subsets", "normalize_viral_subsets",
-                                 "viral_subset_abbreviations"} == set(orfdata.__all__)
-    assert set(orfdata.__all__) <= set(dir(orfdata))
+    assert set(EXPORTED_FROM) | {"__version__"} == set(orfdata.__all__)
+    assert not (set(orfdata.__all__) & (set(DEPRECATED_EXPORTS) | set(DEPRECATED_ALIASES) | {"viral_subsets"}))
+    assert dir(orfdata) == sorted(orfdata.__all__)
     namespace = {}
     exec("from orfdata import *", namespace)
-    assert set(orfdata.__all__) <= set(namespace)
+    assert set(orfdata.__all__) == {k for k in namespace if k != "__builtins__"}
 
 
-def test_type_checkers_see_the_same_names_as_the_lazy_imports():
-    assert type_checking_imports() == EXPORTED_FROM
+def test_type_checkers_see_core_and_deprecated_lazy_exports():
+    expected = {
+        **EXPORTED_FROM,
+        **{name: source for name, (source, _canonical) in DEPRECATED_EXPORTS.items()},
+        **{name: source for name, (source, _replacement) in DEPRECATED_ALIASES.items()},
+    }
+    assert type_checking_imports() == expected
 
 
-def test_viral_subsets_stays_the_function_after_its_module_is_imported():
+@pytest.mark.parametrize("name", sorted(DEPRECATED_EXPORTS))
+def test_deprecated_flat_exports_resolve_with_deprecation_warning(name, monkeypatch):
+    source_module, canonical_module = DEPRECATED_EXPORTS[name]
+    monkeypatch.delitem(orfdata.__dict__, name, raising=False)
+    namespace = {}
+    with pytest.warns(DeprecationWarning, match=rf"{API_REMOVAL_VERSION}.*orfdata\.{canonical_module}") as record:
+        exec(f"from orfdata import {name}", namespace)
+    # Emits exactly one DeprecationWarning per fresh `from orfdata import <name>` (not two).
+    assert len([w for w in record if issubclass(w.category, DeprecationWarning)]) == 1
+    assert namespace[name] is getattr(import_module(f"orfdata.{source_module}"), name)
+    assert namespace[name] is getattr(import_module(f"orfdata.{canonical_module}"), name)
+    assert dir(orfdata) == sorted(orfdata.__all__)
+
+
+@pytest.mark.parametrize("name", sorted(DEPRECATED_ALIASES))
+def test_deprecated_aliases_resolve_with_deprecation_warning(name, monkeypatch):
+    source_module, _replacement = DEPRECATED_ALIASES[name]
+    monkeypatch.delitem(orfdata.__dict__, name, raising=False)
+    namespace = {}
+    with pytest.warns(DeprecationWarning, match=API_REMOVAL_VERSION) as record:
+        exec(f"from orfdata import {name}", namespace)
+    assert len([w for w in record if issubclass(w.category, DeprecationWarning)]) == 1
+    assert namespace[name] is getattr(import_module(f"orfdata.{source_module}"), name)
+    assert dir(orfdata) == sorted(orfdata.__all__)
+
+
+def test_deprecated_viral_subsets_shim_warns_while_orfdata_viral_is_clean():
     import orfdata.viral_panel  # noqa: F401  Imports the orfdata.viral_subsets module.
-    from orfdata.viral_subsets import viral_subsets
+    from orfdata.viral import viral_subsets as canonical_viral_subsets
+    from orfdata.viral_subsets import viral_subsets as raw_viral_subsets
 
-    assert orfdata.viral_subsets is viral_subsets and callable(orfdata.viral_subsets)
+    assert canonical_viral_subsets is raw_viral_subsets
+    assert callable(orfdata.viral_subsets)
+    with pytest.warns(DeprecationWarning, match=rf"{API_REMOVAL_VERSION}.*orfdata\.viral"):
+        rows = orfdata.viral_subsets()
+    assert rows == canonical_viral_subsets()
+
+
+def test_consolidated_viral_namespace_exposes_all_viral_public_names():
+    import orfdata.viral as viral
+
+    assert len(viral.__all__) == len(set(viral.__all__))
+    assert dir(viral) == sorted(viral.__all__)
+    assert set(viral.VIRAL_REEXPORTS) < set(viral.__all__)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        for name in viral.__all__:
+            value = getattr(viral, name)
+            assert value is not None
+            if name in viral.VIRAL_REEXPORTS:
+                assert value is getattr(import_module(f"orfdata.{viral.VIRAL_REEXPORTS[name]}"), name)
+    assert not [w for w in caught if issubclass(w.category, DeprecationWarning)]
+    with pytest.raises(AttributeError, match="no attribute 'not_a_viral_name'"):
+        viral.not_a_viral_name  # noqa: B018
+
+
+def test_legacy_uorf_and_pinned_genome_helpers_emit_deprecation_warnings(monkeypatch):
+    from orfdata import genomes
+    from orfdata.catalog import UORFCatalog, UORFRecord, load_uorf_catalog
+
+    with pytest.warns(DeprecationWarning, match=API_REMOVAL_VERSION) as uorf_warnings:
+        record = UORFRecord(
+            orf_id="legacy_uorf_1",
+            biotype="uORF",
+            gene_id="ENSG00000000001",
+            gene_name="TEST1",
+            transcript_id="ENST00000000001",
+            contig="1",
+            strand="+",
+            coding_blocks=((1, 6),),
+            protein_sequence="M",
+            ribosome_studies=("study1",),
+            peptides=(),
+            genome_build="GRCh38",
+        )
+    assert any(w.filename == __file__ for w in uorf_warnings)
+    with pytest.warns(DeprecationWarning, match=API_REMOVAL_VERSION) as cat_warnings:
+        UORFCatalog([record], {"genome_build": "GRCh38"})
+    assert any(w.filename == __file__ for w in cat_warnings)
+    with pytest.warns(DeprecationWarning, match=API_REMOVAL_VERSION) as load_warnings:
+        loaded = load_uorf_catalog()
+    assert len(loaded.records) > 0
+    assert any(w.filename == __file__ for w in load_warnings)
+    monkeypatch.delitem(genomes.__dict__, "PinnedEnsemblGenome", raising=False)
+    with pytest.warns(DeprecationWarning, match=API_REMOVAL_VERSION) as genome_warnings:
+        from orfdata.genomes import PinnedEnsemblGenome
+
+        assert PinnedEnsemblGenome.__module__ == "orfdata._pinned_genome"
+    assert len([w for w in genome_warnings if issubclass(w.category, DeprecationWarning)]) == 1
+    assert any(w.filename == __file__ for w in genome_warnings)
 
 
 def test_submodules_are_attributes_and_unknown_names_are_not():

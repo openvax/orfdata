@@ -34,7 +34,7 @@ orfdata viral summary --subset cancer-causing
 ```python
 from varcode import Variant
 
-from orfdata import select_viral_references, viral_genome
+from orfdata.viral import select_viral_references, viral_genome
 
 references = select_viral_references(
     subsets=["cancer-causing"], species="human", download_if_missing=True
@@ -88,7 +88,7 @@ against the analysis host. `viral_reference_context(references)` states it, for
 the species the collection targets, and validates against `viral_genome()`:
 
 ```python
-from orfdata import viral_genome, viral_reference_context
+from orfdata.viral import viral_genome, viral_reference_context
 
 genome = viral_genome(references)
 context = viral_reference_context(references)  # Pass as vaxrank's reference_context.

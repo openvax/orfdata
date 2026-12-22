@@ -5,12 +5,39 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass
 from functools import cached_property, lru_cache
-from typing import Any
+from importlib import import_module
+from typing import TYPE_CHECKING, Any
 
 from .reference import ReferenceContext, species_name_for_taxon, species_taxon
 from .reference_table import CheckedTSV, packaged_bytes
 from .rna import ProteinProduct, RNAEdit
 from .source_cds import source_cds_orf
+
+if TYPE_CHECKING:
+    from .viral_coverage import (
+        download_viral_inventory,
+        inspect_viral_inventory,
+        viral_contexts,
+        viral_inventory_path,
+        viral_panel_coverage,
+    )
+    from .viral_panel import (
+        ViralReferenceFiles,
+        download_viral_references,
+        open_viral_references,
+        prune_viral_references,
+        select_viral_references,
+        viral_annotation_survey,
+        viral_genome,
+        viral_reference_context,
+        viral_reference_summary,
+    )
+    from .viral_registry import ViralCollection, viral_collection, viral_collections
+    from .viral_subsets import (
+        normalize_viral_subsets,
+        viral_subset_abbreviations,
+        viral_subsets,
+    )
 
 _CATALOG_SHA256 = "aca0c72948d4cda896d14b32203981bce4759e0c70212c05dca6f3d0e16ed4b4"
 _HDV_CATALOG_SHA256 = "d6b6096eac200eade9611e37db1a3fd5e92b76643c2cb15752eb71e9f77086cc"
@@ -590,3 +617,86 @@ def viral_orfs(reference_sequence=None, *, reference_id=None, contig=None, insta
             raise ValueError(f"Source coding boundaries do not translate exactly: {protein_id}")
         result.append(orf)
     return tuple(result)
+
+
+VIRAL_REEXPORTS = {
+    name: module
+    for module, names in {
+        "viral_coverage": (
+            "download_viral_inventory",
+            "inspect_viral_inventory",
+            "viral_contexts",
+            "viral_inventory_path",
+            "viral_panel_coverage",
+        ),
+        "viral_panel": (
+            "ViralReferenceFiles",
+            "download_viral_references",
+            "open_viral_references",
+            "prune_viral_references",
+            "select_viral_references",
+            "viral_annotation_survey",
+            "viral_genome",
+            "viral_reference_context",
+            "viral_reference_summary",
+        ),
+        "viral_registry": (
+            "ViralCollection",
+            "viral_collection",
+            "viral_collections",
+        ),
+        "viral_subsets": (
+            "normalize_viral_subsets",
+            "viral_subset_abbreviations",
+            "viral_subsets",
+        ),
+    }.items()
+    for name in names
+}
+
+
+def __getattr__(name):
+    """Lazily expose consolidated viral collection, panel, coverage, and subset helpers."""
+    module = VIRAL_REEXPORTS.get(name)
+    if module is not None:
+        value = getattr(import_module(f".{module}", __package__), name)
+        globals()[name] = value
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__():
+    """Return the consolidated public viral API namespace."""
+    return sorted(__all__)
+
+
+__all__ = [
+    "HostAssociation",
+    "ViralCollection",
+    "ViralProduct",
+    "ViralReference",
+    "ViralReferenceFiles",
+    "download_viral_inventory",
+    "download_viral_references",
+    "inspect_viral_inventory",
+    "normalize_viral_subsets",
+    "open_viral_references",
+    "prune_viral_references",
+    "select_viral_references",
+    "viral_annotation_survey",
+    "viral_collection",
+    "viral_collections",
+    "viral_contexts",
+    "viral_genome",
+    "viral_inventory_path",
+    "viral_orfs",
+    "viral_panel_coverage",
+    "viral_reference",
+    "viral_reference_context",
+    "viral_reference_sequence",
+    "viral_reference_summary",
+    "viral_references",
+    "viral_subset_abbreviations",
+    "viral_subsets",
+    "viral_taxonomy",
+]

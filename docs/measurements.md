@@ -39,7 +39,8 @@ Install `orfdata` to manage datasets. Creating a registry and listing
 releases reads metadata only:
 
 ```python
-from orfdata import DatasetRegistry, ScopedTarget
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry
 
 registry = DatasetRegistry()  # Metadata only; no download.
 releases = registry.list(species="dog", assay="digest_ms")

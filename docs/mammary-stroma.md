@@ -14,7 +14,7 @@ orfdata data path canine-mammary-stroma
 ```
 
 ```python
-from orfdata import DatasetRegistry
+from orfdata.datasets import DatasetRegistry
 
 registry = DatasetRegistry()
 dataset = registry.open("canine-mammary-stroma")  # Offline; no implicit download.

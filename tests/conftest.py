@@ -6,16 +6,9 @@ import json
 import pandas as pd
 import pytest
 
-from orfdata import (
-    Assay,
-    DatasetManifest,
-    Measurement,
-    ReferenceContext,
-    Sample,
-    ScopedTarget,
-    SourceAsset,
-)
+from orfdata import ReferenceContext, ScopedTarget
 from orfdata import viral_panel as viral_panel_module
+from orfdata.measurements import Assay, DatasetManifest, Measurement, Sample, SourceAsset
 from orfdata.record_sources import GENBANK_SOURCE, reference_source
 from orfdata.reference_ledger import PUBLISHED, empty_ledger, ledger_from_rows
 from orfdata.viral_registry import GDC_VIRUSES
