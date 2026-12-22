@@ -1,3 +1,10 @@
+# 0.76.1
+
+- Fix spurious directional changes and broken ties on identical TITER 203-base windows across different batch shapes (#264):
+  - Deduplicate and LRU-cache normalized 203-base windows on `TiterEnsemble` (`predict_windows`, `max_window_cache=8192`, `clear_window_cache`) so identical windows across `reference` and `alternate` in `compare_initiation` receive bit-identical scores (`delta == 0.0`) and avoid redundant forward passes.
+  - Add floating-point tie tolerance (`scores_numerically_equal`, `SCORE_FLOAT_RTOL=1e-6`, `SCORE_FLOAT_ATOL=1e-6`) in `compare_site_scores` and `compare_allele_scores` so sub-epsilon float32 BLAS batch roundoff never flips `unchanged`/`tie` into `increased`/`decreased` even across uncached ensembles with different batch shapes.
+  - Add full paired *BRCA2* exon 2 skip regression tests in `tests/test_titer.py` covering both cached and uncached batch shapes.
+
 # 0.76.0
 
 - Add a simple, explicitly exploratory sequential/competing-ORF ribosome scanning-flux prototype in `orfdata.models.flux` (`simulate_scanning_flux`, `compare_scanning_flux`, `ScanningFluxParams`, `ScanningFluxResult`, `SiteFlux`, `FluxComparison`, `estimate_capture_fraction`) without changing default `assess_initiation` or `compare_initiation` selection/abstention rules (#263):

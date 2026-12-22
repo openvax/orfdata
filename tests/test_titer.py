@@ -24,11 +24,14 @@ from orfdata.models import (
     TITER_WEIGHT_ASSETS,
     TITER_WEIGHTS_ENV_VAR,
     CoordinateMap,
+    SiteScore,
     TiterEnsemble,
     TranscriptInput,
     assess_initiation,
     clear_titer_cache,
+    compare_allele_scores,
     compare_initiation,
+    compare_site_scores,
     compute_binary_roc_pr,
     encode_titer_windows,
     evaluate_curated_controls,
@@ -303,6 +306,87 @@ def test_titer_site_scorer_batch_integration_and_model_conflict(tmp_path):
     assert titer_delta.delta is None and titer_delta.direction == "incomparable"
 
 
+def test_identical_windows_across_paired_transcript_and_batch_shapes_never_flip_direction(tmp_path):
+    """Regression test for #264: float32 batch roundoff must not turn identical windows into directional changes."""
+    w0 = write_synthetic_titer_hdf5(tmp_path / "bestmodel_0.hdf5", seed=51, layer_idx=1)
+    w1 = write_synthetic_titer_hdf5(tmp_path / "bestmodel_1.hdf5", seed=52, layer_idx=2)
+    ens_cached = TiterEnsemble.load(weight_paths=(w0, w1), verify_checksums=False)
+    ens_uncached = TiterEnsemble(ens_cached.models, weight_paths=ens_cached.weight_paths, max_window_cache=0)
+
+    controls = json.loads(CONTROLS_PATH.read_text())["transcripts"]
+    brca2 = controls["BRCA2"]
+    e1, e2 = brca2["exon_lengths"][0], brca2["exon_lengths"][1]
+    s_wt = brca2["sequence"]
+    s_alt = s_wt[:e1] + s_wt[e1 + e2 :]
+    c323_ref, c370_ref = brca2["cds_start"] + 322, brca2["cds_start"] + 369
+    c323_alt, c370_alt = c323_ref - e2, c370_ref - e2
+    assert s_wt[c323_ref - 100 : c323_ref + 103] == s_alt[c323_alt - 100 : c323_alt + 103]
+    assert s_wt[c370_ref - 100 : c370_ref + 103] == s_alt[c370_alt - 100 : c370_alt + 103]
+
+    ref_b2 = TranscriptInput(
+        s_wt,
+        transcript_id=brca2["transcript_id"],
+        cds_start=brca2["cds_start"],
+        cds_end=brca2["cds_end"],
+        five_prime_complete=True,
+        three_prime_complete=True,
+    )
+    alt_b2 = TranscriptInput(
+        s_alt,
+        transcript_id=brca2["transcript_id"] + ":skip_ex2",
+        five_prime_complete=True,
+        three_prime_complete=True,
+    )
+    cm_b2 = CoordinateMap.from_edits(len(s_wt), [(e1, e1 + e2, 0)])
+
+    # Check both cached (exact bit-identical across ref/alt) and uncached (different batch shapes).
+    for ensemble, expect_exact_values in ((ens_cached, True), (ens_uncached, False)):
+        cmp_b2 = compare_initiation(ref_b2, alt_b2, cm_b2, extra_scorers=(titer_site_scorer(ensemble),))
+        for ref_off in (c323_ref, c370_ref):
+            pair = cmp_b2.pair_for_ref(ref_off)
+            assert pair is not None and pair.route_changed is True
+            td = next(d for d in pair.score_deltas if d.model == "titer_context")
+            assert td.delta == 0.0 and td.direction == "unchanged"
+            if expect_exact_values:
+                assert td.ref_value == td.alt_value
+        ident_count = 0
+        for pair in cmp_b2.paired_candidates:
+            if (
+                pair.status == "retained"
+                and pair.ref_codon == "ATG"
+                and pair.ref_offset is not None
+                and pair.alt_offset is not None
+                and pair.ref_offset >= 100
+                and pair.alt_offset >= 100
+                and pair.ref_offset + 103 <= len(s_wt)
+                and pair.alt_offset + 103 <= len(s_alt)
+                and s_wt[pair.ref_offset - 100 : pair.ref_offset + 103]
+                == s_alt[pair.alt_offset - 100 : pair.alt_offset + 103]
+            ):
+                td = next(d for d in pair.score_deltas if d.model == "titer_context")
+                assert td.delta == 0.0 and td.direction == "unchanged"
+                if expect_exact_values:
+                    assert td.ref_value == td.alt_value
+                ident_count += 1
+        assert ident_count >= 200
+
+    # Direct float roundoff check in compare_allele_scores and compare_site_scores.
+    s_ref = SiteScore("titer_context", 0.2229113131937906, "titer_context_score")
+    s_alt_eps = SiteScore("titer_context", 0.22291131591826654, "titer_context_score")
+    s_alt_real = SiteScore("titer_context", 0.2235, "titer_context_score")
+    d_eps = compare_allele_scores(s_ref, s_alt_eps, ref_codon="ATG", alt_codon="ATG")
+    assert d_eps.delta == 0.0 and d_eps.direction == "unchanged"
+    c_eps = compare_site_scores(s_ref, s_alt_eps, codon_a="ATG", codon_b="ATG")
+    assert c_eps.delta == 0.0 and c_eps.relation == "tie"
+    d_real = compare_allele_scores(s_ref, s_alt_real, ref_codon="ATG", alt_codon="ATG")
+    assert d_real.direction == "increased" and d_real.delta is not None and d_real.delta > 0
+    # Integer Noderer scores still distinguish 1-unit differences exactly.
+    n_ref = SiteScore("noderer2014", 100, "relative_reporter_units")
+    n_alt = SiteScore("noderer2014", 101, "relative_reporter_units")
+    d_nod = compare_allele_scores(n_ref, n_alt, ref_codon="ATG", alt_codon="ATG")
+    assert d_nod.delta == 1 and d_nod.direction == "increased"
+
+
 def test_offline_gao_validation_and_roc_pr_metrics(tmp_path):
     auroc, ap = compute_binary_roc_pr([1, 1, 0, 0], [0.9, 0.4, 0.6, 0.1])
     assert auroc == pytest.approx(0.75)
@@ -477,6 +561,31 @@ def test_titer_upstream_505e01a_regressions():
     assert abs(b_alt2.sequence_score - 0.325485) < 1e-5
     assert abs(b_wt1.sequence_score - b_alt1.sequence_score) < 1e-12
     assert abs(b_wt2.sequence_score - b_alt2.sequence_score) < 1e-12
+
+    # Full paired BRCA2 transcript comparison (#264): identical windows stay unchanged with 0.0 delta.
+    cmp_b2 = compare_initiation(
+        TranscriptInput(
+            s_b2_wt,
+            transcript_id=brca2["transcript_id"],
+            cds_start=brca2["cds_start"],
+            cds_end=brca2["cds_end"],
+            five_prime_complete=True,
+            three_prime_complete=True,
+        ),
+        TranscriptInput(
+            s_b2_alt,
+            transcript_id=brca2["transcript_id"] + ":skip_ex2",
+            five_prime_complete=True,
+            three_prime_complete=True,
+        ),
+        CoordinateMap.from_edits(len(s_b2_wt), [(e1, e1 + e2, 0)]),
+        extra_scorers=(scorer,),
+    )
+    for ref_off in (c323_wt, c370_wt):
+        pair = cmp_b2.pair_for_ref(ref_off)
+        assert pair is not None and pair.route_changed is True
+        td = next(d for d in pair.score_deltas if d.model == "titer_context")
+        assert td.delta == 0.0 and td.direction == "unchanged" and td.ref_value == td.alt_value
 
     # Live TITER scorer passes all 18 curated checks including model-conflict abstentions on MLH1 and BRCA2.
     checks = evaluate_curated_controls(controls, titer_scorer=scorer)

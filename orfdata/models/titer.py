@@ -32,6 +32,7 @@ import os
 import pickletools
 import struct
 import zipfile
+from collections import OrderedDict
 from dataclasses import dataclass
 from os import PathLike
 from pathlib import Path
@@ -812,9 +813,12 @@ class TiterEnsemble:
         codon_priors: Mapping[str, float] | None = None,
         revision: str = TITER_UPSTREAM_REVISION,
         provenance: str = TITER_PROVENANCE,
+        max_window_cache: int = 8192,
     ) -> None:
         if not models:
             raise ValueError("TiterEnsemble requires at least one loaded model")
+        if max_window_cache < 0:
+            raise ValueError("max_window_cache must be nonnegative")
         self.models: tuple[TiterModelWeights, ...] = tuple(models)
         self.weight_paths: tuple[Path, ...] = tuple(weight_paths)
         self.codon_priors: dict[str, float] | None = (
@@ -824,6 +828,12 @@ class TiterEnsemble:
         )
         self.revision = revision
         self.provenance = provenance
+        self.max_window_cache = int(max_window_cache)
+        self._window_cache: OrderedDict[str, tuple[float, ...]] = OrderedDict()
+
+    def clear_window_cache(self) -> None:
+        """Clear cached per-window scores stored on this ensemble instance."""
+        self._window_cache.clear()
 
     @property
     def model_count(self) -> int:
@@ -880,18 +890,66 @@ class TiterEnsemble:
     ) -> np.ndarray:
         """Predict per-model sequence context scores for a batch of 203-nt windows.
 
+        Deduplicates identical 203-nt windows within the batch and reuses
+        cached scores across calls (when ``allow_pad_char=False`` and
+        ``max_window_cache > 0``) so identical windows always receive
+        bit-identical scores regardless of batch size or ordering (#264).
+
         Returns a ``float64`` matrix of shape ``(model_count, len(windows))``.
         """
         import numpy as np
 
-        encoded = encode_titer_windows(windows, allow_pad_char=allow_pad_char)
-        if len(windows) == 0:
+        n = len(windows)
+        if n == 0:
             return np.empty((self.model_count, 0), dtype=np.float64)
-        rows = [
-            forward_titer_model(encoded, model_weights, batch_size=batch_size)
-            for model_weights in self.models
-        ]
-        return np.stack(rows, axis=0)
+
+        allowed = set("ACGT$") if allow_pad_char else set("ACGT")
+        norm_windows: list[str] = []
+        for idx, win in enumerate(windows):
+            norm = win.upper().replace("U", "T")
+            if len(norm) != TITER_WINDOW_LENGTH:
+                raise ValueError(
+                    f"TITER window at index {idx} has length {len(norm)}, expected {TITER_WINDOW_LENGTH}"
+                )
+            if not set(norm).issubset(allowed):
+                bad = sorted(set(norm) - allowed)
+                raise ValueError(
+                    f"TITER window at index {idx} contains unsupported characters: {bad}"
+                )
+            norm_windows.append(norm)
+
+        use_cache = (not allow_pad_char) and self.max_window_cache > 0
+        uncached_unique: list[str] = []
+        seen_uncached: set[str] = set()
+        for norm in norm_windows:
+            if use_cache and norm in self._window_cache:
+                self._window_cache.move_to_end(norm)
+            elif norm not in seen_uncached:
+                seen_uncached.add(norm)
+                uncached_unique.append(norm)
+
+        computed_map: dict[str, tuple[float, ...]] = {}
+        if uncached_unique:
+            encoded = encode_titer_windows(uncached_unique, allow_pad_char=allow_pad_char)
+            rows = [
+                forward_titer_model(encoded, model_weights, batch_size=batch_size)
+                for model_weights in self.models
+            ]
+            new_matrix = np.stack(rows, axis=0)
+            for col, norm in enumerate(uncached_unique):
+                vec = tuple(float(x) for x in new_matrix[:, col])
+                computed_map[norm] = vec
+                if use_cache:
+                    self._window_cache[norm] = vec
+                    self._window_cache.move_to_end(norm)
+                    while len(self._window_cache) > self.max_window_cache:
+                        self._window_cache.popitem(last=False)
+
+        result = np.empty((self.model_count, n), dtype=np.float64)
+        for col, norm in enumerate(norm_windows):
+            vec = self._window_cache[norm] if (use_cache and norm in self._window_cache) else computed_map[norm]
+            result[:, col] = vec
+        return result
 
     def predict_contexts(
         self,
