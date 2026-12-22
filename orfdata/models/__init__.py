@@ -85,6 +85,8 @@ from .routes import (
 from .scoring import (
     NODERER_STRONG_THRESHOLD,
     NODERER_WEAK_THRESHOLD,
+    SCORE_FLOAT_ATOL,
+    SCORE_FLOAT_RTOL,
     KozakSummary,
     ScoreComparison,
     ScoreDelta,
@@ -94,6 +96,7 @@ from .scoring import (
     compare_site_scores,
     score_kozak,
     score_noderer,
+    scores_numerically_equal,
 )
 from .titer import (
     TITER_FLANK_LENGTH,
@@ -168,6 +171,8 @@ __all__ = [
     "RouteAssessment",
     "SAMPLE_EGFP_SEQUENCE",
     "SAMPLE_LEADER_25NT",
+    "SCORE_FLOAT_ATOL",
+    "SCORE_FLOAT_RTOL",
     "START_SPECIFIC_EVIDENCE_TYPES",
     "SUPPORTING_EVIDENCE_TYPES",
     "ScanningFluxParams",
@@ -244,6 +249,7 @@ __all__ = [
     "run_initiation_benchmarks",
     "score_kozak",
     "score_noderer",
+    "scores_numerically_equal",
     "select_frame_preserving",
     "select_leading_initiation",
     "select_provisional_main_orfs",

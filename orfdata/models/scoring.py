@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -13,6 +14,12 @@ from ..initiation_context import annotate_initiation_context, predict_initiation
 # These are qualitative scanning/leaky-scanning anchors, not calibrated in vivo probabilities.
 NODERER_WEAK_THRESHOLD = 70
 NODERER_STRONG_THRESHOLD = 85
+
+# Numerical tie tolerance for floating-point site/allele score comparisons (#264).
+# Prevents float32 BLAS batch-tiling roundoff (~1e-9 to 1e-8) from turning
+# identical scored windows into spurious directional changes or broken ties.
+SCORE_FLOAT_RTOL = 1e-6
+SCORE_FLOAT_ATOL = 1e-6
 
 SiteScorer = Callable[[str, int, str, int], "SiteScore | None"]
 
@@ -291,6 +298,25 @@ def score_kozak(
     )
 
 
+def scores_numerically_equal(
+    value_a: float | int,
+    value_b: float | int,
+    *,
+    rel_tol: float = SCORE_FLOAT_RTOL,
+    abs_tol: float = SCORE_FLOAT_ATOL,
+) -> bool:
+    """Return whether two numeric site scores are equal within float tie tolerance.
+
+    Exact ``int`` pairs (such as Noderer integer reporter units) use exact
+    equality; floating-point pairs use :func:`math.isclose` so float32 batch
+    roundoff cannot turn identical windows into spurious directional changes or
+    break model ties.
+    """
+    if isinstance(value_a, int) and isinstance(value_b, int):
+        return value_a == value_b
+    return math.isclose(float(value_a), float(value_b), rel_tol=rel_tol, abs_tol=abs_tol)
+
+
 def compare_site_scores(
     score_a: SiteScore,
     score_b: SiteScore,
@@ -346,7 +372,6 @@ def compare_site_scores(
             units=score_a.units,
         )
     assert score_a.value is not None and score_b.value is not None
-    delta = float(score_a.value) - float(score_b.value)
     ci_separated = False
     if (
         score_a.lower_bound is not None
@@ -358,12 +383,12 @@ def compare_site_scores(
             score_a.lower_bound > score_b.upper_bound
             or score_b.lower_bound > score_a.upper_bound
         )
-    if delta > 0:
-        relation = "stronger"
-    elif delta < 0:
-        relation = "weaker"
-    else:
+    if scores_numerically_equal(score_a.value, score_b.value):
+        delta = 0.0
         relation = "tie"
+    else:
+        delta = float(score_a.value) - float(score_b.value)
+        relation = "stronger" if delta > 0 else "weaker"
     return ScoreComparison(
         model=score_a.model,
         relation=relation,
@@ -420,7 +445,6 @@ def compare_allele_scores(
             unavailable_reason=reason,
         )
     assert ref_score.value is not None and alt_score.value is not None
-    raw_delta = alt_score.value - ref_score.value
     ci_separated = False
     if (
         ref_score.lower_bound is not None
@@ -432,7 +456,16 @@ def compare_allele_scores(
             alt_score.lower_bound > ref_score.upper_bound
             or ref_score.lower_bound > alt_score.upper_bound
         )
-    direction = "increased" if raw_delta > 0 else "decreased" if raw_delta < 0 else "unchanged"
+    if scores_numerically_equal(ref_score.value, alt_score.value):
+        raw_delta: float | int = (
+            0
+            if isinstance(ref_score.value, int) and isinstance(alt_score.value, int)
+            else 0.0
+        )
+        direction = "unchanged"
+    else:
+        raw_delta = alt_score.value - ref_score.value
+        direction = "increased" if raw_delta > 0 else "decreased"
     return ScoreDelta(
         model=model,
         ref_value=ref_score.value,
