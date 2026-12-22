@@ -699,6 +699,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#exploratory-sequentialcompeting-orf-scanning-flux-263" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exploratory sequential/competing-ORF scanning flux (#263)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exploratory sequential/competing-ORF scanning flux (#263)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-structure-and-caveats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model structure and caveats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#held-out-sample-et-al-gse114002-multi-uaug-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Held-out Sample et al. (GSE114002) multi-uAUG benchmark
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1716,6 +1755,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#exploratory-sequentialcompeting-orf-scanning-flux-263" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exploratory sequential/competing-ORF scanning flux (#263)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Exploratory sequential/competing-ORF scanning flux (#263)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#model-structure-and-caveats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model structure and caveats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#held-out-sample-et-al-gse114002-multi-uaug-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Held-out Sample et al. (GSE114002) multi-uAUG benchmark
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2149,6 +2227,107 @@ reproduces every <code>#257</code> reference example within numerical tolerance 
 </tr>
 </tbody>
 </table>
+<h2 id="exploratory-sequentialcompeting-orf-scanning-flux-263">Exploratory sequential/competing-ORF scanning flux (<code>#263</code>)<a class="headerlink" href="#exploratory-sequentialcompeting-orf-scanning-flux-263" title="Permanent link">&para;</a></h2>
+<p>For callers exploring quantitative integration across chains of competing or
+sequential uAUGs/uORFs, <code>orfdata.models</code> provides a simple, explicitly
+exploratory two-scalar Markov prototype (<code>simulate_scanning_flux</code>,
+<code>compare_scanning_flux</code>) without altering the conservative abstention and
+ranking rules of <code>assess_initiation</code> and <code>compare_initiation</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">compare_scanning_flux</span><span class="p">,</span> <span class="n">simulate_scanning_flux</span>
+
+<span class="n">flux</span> <span class="o">=</span> <span class="n">simulate_scanning_flux</span><span class="p">(</span>
+    <span class="n">transcript_seq</span><span class="p">,</span>
+    <span class="n">cds_start</span><span class="o">=</span><span class="mi">271</span><span class="p">,</span>
+    <span class="n">cds_end</span><span class="o">=</span><span class="mi">742</span><span class="p">,</span>
+    <span class="n">five_prime_complete</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">flux</span><span class="o">.</span><span class="n">canonical_cds_flux</span><span class="p">,</span> <span class="n">flux</span><span class="o">.</span><span class="n">canonical_frame_flux</span><span class="p">,</span> <span class="n">flux</span><span class="o">.</span><span class="n">top_sites</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</code></pre></div>
+<h3 id="model-structure-and-caveats">Model structure and caveats<a class="headerlink" href="#model-structure-and-caveats" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Two conserved scalars</strong>: walks AUG candidates 5′ → 3′ tracking <code>f_ready</code>
+  (competent 43S complexes starting at <code>1.0</code>) and <code>f_reload</code> (post-termination
+  40S subunits from short uORFs <code>&lt;= 40</code> aa recharging at rate
+  <code>1 / 40 nt</code> per nucleotide scanned via <code>1 - exp(-dx / 40)</code>).</li>
+<li><strong>Capture &amp; reinitiation defaults (zero fitted parameters)</strong>: local Noderer
+  efficiency maps linearly to single-pass capture <code>min(0.95, E / 130)</code> (with
+  Kozak-median fallback flagged via <code>used_fallback_capture=True</code> when flanks
+  are missing); short terminating uORFs return
+  <code>init_flux * 0.55 * exp(-aa_length / 20)</code> to <code>f_reload</code> at their stop codon,
+  while overlapping uORFs (<code>end_offset &gt; start_offset</code>) and long ORFs
+  (<code>&gt; 40</code> aa) contribute zero reinitiation before downstream starts.</li>
+<li><strong>In-frame extensions vs main start</strong>: <code>canonical_frame_flux</code> sums initiation
+  flux at <code>cds_start</code> plus upstream in-frame N-terminal extensions sharing the
+  canonical stop codon; <code>canonical_cds_flux</code> tracks <code>cds_start</code> alone.</li>
+<li><strong>Explicit non-probability caveat</strong>: outputs carry
+  <code>model="exploratory_scanning_flux"</code> and <code>units="relative_scanning_flux"</code>.
+  They are uncalibrated mechanistic relative flux scores, not calibrated in vivo
+  translation probabilities or protein fold changes.</li>
+</ul>
+<h3 id="held-out-sample-et-al-gse114002-multi-uaug-benchmark">Held-out Sample et al. (GSE114002) multi-uAUG benchmark<a class="headerlink" href="#held-out-sample-et-al-gse114002-multi-uaug-benchmark" title="Permanent link">&para;</a></h3>
+<p>Evaluated via <code>evaluate_sample_multi_uaug_flux</code> on the strictly gene-grouped
+50% held-out split of Sample et al. <code>human_utrs</code> (<code>total &gt;= 100</code>, <code>n = 20,736</code>)
+with zero fitted parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Held-out human 5′ UTR slice</th>
+<th style="text-align: right;"><code>-uAUG count</code> ($\rho$)</th>
+<th style="text-align: right;"><code>main Noderer</code> ($\rho$)</th>
+<th style="text-align: right;"><code>flux</code> main-only ($\rho$)</th>
+<th style="text-align: right;"><code>flux</code> no-reinit ($\rho$)</th>
+<th style="text-align: right;"><strong>Exploratory scanning flux</strong> ($\rho$ / Pearson $r$)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>all</code> (<code>n = 20,736</code>)</td>
+<td style="text-align: right;"><code>0.543</code></td>
+<td style="text-align: right;"><code>0.122</code></td>
+<td style="text-align: right;"><code>0.514</code></td>
+<td style="text-align: right;"><code>0.548</code></td>
+<td style="text-align: right;"><strong><code>0.549</code> / <code>0.667</code></strong></td>
+</tr>
+<tr>
+<td><code>uAUG &gt;= 1</code> (<code>n = 6,247</code>)</td>
+<td style="text-align: right;"><code>0.194</code></td>
+<td style="text-align: right;"><code>0.094</code></td>
+<td style="text-align: right;"><code>0.431</code></td>
+<td style="text-align: right;"><code>0.644</code></td>
+<td style="text-align: right;"><strong><code>0.658</code> / <code>0.681</code></strong></td>
+</tr>
+<tr>
+<td><code>uAUG == 1</code> (<code>n = 4,720</code>)</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;"><code>0.093</code></td>
+<td style="text-align: right;"><code>0.439</code></td>
+<td style="text-align: right;"><code>0.623</code></td>
+<td style="text-align: right;"><strong><code>0.639</code> / <code>0.647</code></strong></td>
+</tr>
+<tr>
+<td><code>uAUG &gt;= 2</code> (<code>n = 1,527</code>)</td>
+<td style="text-align: right;"><code>0.089</code></td>
+<td style="text-align: right;"><code>0.098</code></td>
+<td style="text-align: right;"><code>0.257</code></td>
+<td style="text-align: right;"><code>0.628</code></td>
+<td style="text-align: right;"><strong><code>0.626</code> / <code>0.732</code></strong></td>
+</tr>
+<tr>
+<td><code>uAUG &gt;= 3</code> (<code>n = 311</code>)</td>
+<td style="text-align: right;"><code>-0.048</code></td>
+<td style="text-align: right;"><code>0.182</code></td>
+<td style="text-align: right;"><code>0.047</code></td>
+<td style="text-align: right;"><code>0.594</code></td>
+<td style="text-align: right;"><strong><code>0.594</code> / <code>0.799</code></strong></td>
+</tr>
+</tbody>
+</table>
+<p>On the Sample et al. multi-uAUG SNV pairs (<code>max(ref_uAUG, alt_uAUG) &gt;= 2</code>,
+<code>n = 52</code>), <code>|delta_flux| &gt;= 0.05</code> yields 15/15 (100.0%) direction accuracy. On
+curated clinical controls, it correctly ranks <em>MLH1</em> <code>c.1A&gt;G</code> <code>c.103</code> (<code>0.280</code>)
+above <code>c.89</code> (<code>0.255</code>), <em>BRCA2</em> exon 2 skip <code>c.323</code> (<code>0.769</code>) above <code>c.370</code>
+(<code>0.164</code>), <em>CDKN2A</em> <code>c.-34G&gt;T</code> repressive (<code>0.608 -&gt; 0.140</code>), and <em>HR</em> U2HR
+<code>2T&gt;C</code> derepressive (<code>0.017 -&gt; 0.045</code>).</p>
 
 
 
