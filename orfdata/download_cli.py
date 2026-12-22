@@ -545,8 +545,8 @@ _FETCH_HANDLERS = {
 }
 
 
-def run(argv=None, prog="orfdata download"):
-    """Run the ``orfdata data`` (and ``download`` alias) command line."""
+def run(argv=None, prog="orfdata data"):
+    """Run the ``orfdata data`` (and deprecated ``download`` / ``downloads`` aliases) command line."""
     parser = data_parser(prog)
     args = parser.parse_args(argv)
     try:

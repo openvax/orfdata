@@ -1,3 +1,10 @@
+# 0.79.0
+
+- Deprecate the `orfdata download` and `orfdata downloads` CLI aliases for removal in `orfdata 1.0.0`, pointing callers to `orfdata data` (#268):
+  - Emit a `DeprecationWarning` and `stderr` notice (leaving `stdout` / `--json` output unchanged) when invoking `orfdata download` or `orfdata downloads`.
+  - Update `data_parser()` and `download_cli.run()` default `prog` from `"orfdata download"` to `"orfdata data"`.
+  - Update CLI documentation examples from `orfdata download` to `orfdata data`.
+
 # 0.78.0
 
 - Slim the top-level `orfdata` public namespace from 161 to 38 core entry points and deprecate flat submodule re-exports and legacy aliases for removal in `orfdata 1.0.0` (#268):

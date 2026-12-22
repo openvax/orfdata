@@ -35,7 +35,7 @@ RESOURCE_KIND_CHOICES = (
 )
 
 
-def data_parser(prog="orfdata download"):
+def data_parser(prog="orfdata data"):
     """Return the parser of ``orfdata data``, which discovers and fetches every kind of resource.
 
     Parameters

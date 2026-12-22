@@ -27,7 +27,7 @@ models and no proteins, which is what the other two layers supply.
 Install the collection, or one cancer subset of it, and open it as a genome:
 
 ```sh
-orfdata download viral --species human --subset cancer-causing
+orfdata data viral --species human --subset cancer-causing
 orfdata viral summary --subset cancer-causing
 ```
 

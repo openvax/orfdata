@@ -32,7 +32,7 @@ from normalized sources do not need it.
 
 Viral support is part of the base install; only the data is downloaded. Get
 the human GDC viral references — genomes, coding transcripts and proteins, as
-three named layers — with `orfdata download viral --species human`. Use
+three named layers — with `orfdata data viral --species human`. Use
 `orfdata data list` to see every known resource and `orfdata data status` to
 see what is local. To annotate variants in viral transcripts or noncanonical
 ORFs with varcode, isovar, topiary or vaxrank, see

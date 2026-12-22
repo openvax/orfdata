@@ -85,7 +85,7 @@ Frame schemas are fixed and tested against `orfdata.viral_coverage.COVERAGE_COLU
 ## Download viral genomes, coding transcripts and proteins
 
 ```sh
-orfdata download viral --species human
+orfdata data viral --species human
 ```
 
 - **Install & cache:** included in standard `pip install orfdata` (also installed by `orfdata setup --species human`; skip with `--collections none`). Stores the verified collection under `ORFDATA_CACHE` / OpenVax DataCache (override with `--cache-root DIRECTORY`; refresh/repair with `--force`, which installs a new generation atomically and keeps old copies until `prune_viral_references()`). Look up the active directory via `orfdata data path gdc-viruses`.
@@ -130,9 +130,9 @@ Both agree on all 200 records and 1,678 CDS features; ORFdata keeps `order(...)`
 
 ```sh
 orfdata viral subsets
-orfdata download viral --subset cancer-integrated-driver  # 15 references
-orfdata download viral --subset cancer-causing            # 20 references
-orfdata download viral --subset cancer-associated         # 37 references
+orfdata data viral --subset cancer-integrated-driver  # 15 references
+orfdata data viral --subset cancer-causing            # 20 references
+orfdata data viral --subset cancer-associated         # 37 references
 ```
 
 - **`cancer-causing` (20):** [IARC Group 1](https://monographs.iarc.who.int/agents-classified-by-the-iarc/) agents.
@@ -249,10 +249,10 @@ print(summary["complete_transcript_count"])
 ```
 
 ```sh
-orfdata download list
-orfdata download list --kind viral --species human
-orfdata download status
-orfdata download list --missing
+orfdata data list
+orfdata data list --kind viral --species human
+orfdata data status
+orfdata data list --missing
 ```
 
 Use `--json` / `--verify` or Python `list_data()`. Downloading the GDC collection makes all 200 installed GDC references discoverable through `viral_references()`, enriched by exact genome SHA-256 with the curated host, ICTV taxonomy, alias, cancer-evidence, and INSDC polyprotein product tables below.

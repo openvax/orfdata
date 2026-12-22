@@ -57,9 +57,13 @@ def test_each_command_runs_its_function_with_its_own_arguments(name, recorded):
 
 
 @pytest.mark.parametrize("alias", sorted(COMMAND_ALIASES))
-def test_an_alias_runs_its_command_under_the_name_typed(alias, recorded):
-    run([alias, "list"])
-    assert recorded == [(COMMAND_TABLE[COMMAND_ALIASES[alias]].function, ["list"], f"orfdata {alias}")]
+def test_an_alias_runs_its_command_under_the_name_typed(alias, recorded, capsys):
+    canonical = COMMAND_ALIASES[alias]
+    with pytest.warns(DeprecationWarning, match=ROOT_QUERY_REMOVAL_VERSION):
+        run([alias, "list"])
+    err = capsys.readouterr().err
+    assert "deprecated" in err and ROOT_QUERY_REMOVAL_VERSION in err and f"orfdata {canonical}" in err
+    assert recorded == [(COMMAND_TABLE[canonical].function, ["list"], f"orfdata {alias}")]
 
 
 def test_query_alone_takes_the_catalogue_loader(monkeypatch, capsys):
