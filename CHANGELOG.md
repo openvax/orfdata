@@ -1,3 +1,9 @@
+# 0.77.0
+
+- Expose all sorted, deduplicated full placements from `ChainFile.locate(contig, start, end)` by default (`prefer_same_contig=False`), matching its docstring and eliminating the need for downstream callers such as `varcode` to inspect `ChainFile._index` (#253):
+  - Preserve `ChainFile.map()` and `lift_catalog()` fix-patch / same-contig disambiguation via `locate(..., prefer_same_contig=True)`.
+  - Validate 1-based inclusive coordinates (`1 <= start <= end`) in `ChainFile.locate` and remove the redundant internal `_pinned` wrapper in `orfdata/liftover.py` in favor of `find_pinned_chain`.
+
 # 0.76.1
 
 - Fix spurious directional changes and broken ties on identical TITER 203-base windows across different batch shapes (#264):
