@@ -126,26 +126,55 @@ class ChainFile:
         ungapped block. Where a region also aligns to fix patches or alternate
         haplotypes, the block on the same-named contig is used.
         """
-        hits, _ = self.locate(contig, start, end)
+        hits, _ = self.locate(contig, start, end, prefer_same_contig=True)
         return hits[0] if len(hits) == 1 else None
 
-    def locate(self, contig, start, end):
-        """Every placement of a whole 1-based inclusive interval, and whether a block covers only part of it."""
+    def locate(self, contig, start, end, *, prefer_same_contig=False):
+        """Every full placement of a 1-based inclusive interval, and whether a block covers only part of it.
+
+        Parameters
+        ----------
+        contig : str
+            Source contig name (normalized for ``source_build``).
+        start, end : int
+            1-based inclusive coordinates on ``contig``.
+        prefer_same_contig : bool, optional
+            If ``True``, discard competing placements on other contigs (such as
+            fix patches or alternate haplotypes) when exactly one placement
+            lands on the same normalized contig name as the input. Defaults to
+            ``False`` so callers see every full placement for ambiguity checks.
+
+        Returns
+        -------
+        tuple of (list of tuple[str, str, int, int], bool)
+            ``(hits, partial)`` where ``hits`` is the sorted, deduplicated list
+            of ``(target_contig, orientation, target_start, target_end)``
+            1-based inclusive placements and ``partial`` is ``True`` when at
+            least one alignment block overlaps only part of ``[start, end]``.
+        """
         from .model import normalize_contig
 
+        if type(start) is not int or type(end) is not int or start < 1 or end < start:
+            raise ValueError(f"Expected 1-based inclusive coordinates with 1 <= start <= end, got ({start!r}, {end!r})")
         source = normalize_contig(contig, self.liftover.source_build)
         starts, widest, items = self._index.get(source, ((), 0, ()))
         low, high = start - 1, end
-        hits, partial = [], False
-        for t, t_end, target, strand, q, length in items[bisect_left(starts, low - widest) : bisect_left(starts, high)]:
+        hits_set = set()
+        partial = False
+        for t, t_end, target, strand, q, length in items[bisect_left(starts, low - widest + 1) : bisect_left(starts, high)]:
             if t <= low and high <= t_end:
                 a, b = q + low - t, q + high - t
-                hits.append((target, strand) + ((length - b, length - a) if strand == "-" else (a, b)))
+                if strand == "-":
+                    a, b = length - b, length - a
+                hits_set.add((target, strand, a + 1, b))
             elif t < high and low < t_end:
                 partial = True
-        hits = [(target, strand, a + 1, b) for target, strand, a, b in hits]
-        same = [h for h in hits if h[0] == source]
-        return (same if len(hits) > 1 and len(same) == 1 else hits), partial
+        hits = sorted(hits_set)
+        if prefer_same_contig and len(hits) > 1:
+            same = [h for h in hits if h[0] == source]
+            if len(same) == 1:
+                return same, partial
+        return hits, partial
 
 
 @dataclass(frozen=True)
@@ -183,10 +212,6 @@ def pinned_chains(*, species=None):
 
 def find_pinned_chain(source_build, target_build, *, species=None):
     """Return the :class:`PinnedChain` mapping ``source_build`` to ``target_build``."""
-    return _pinned(source_build, target_build, species)
-
-
-def _pinned(source_build, target_build, species):
     found = [c for c in pinned_chains(species=species) if (c.source_build, c.target_build) == (source_build, target_build)]
     if not found:
         known = ", ".join(c.name for c in pinned_chains(species=species)) or "none"
@@ -296,7 +321,7 @@ def download_chain(source_build, target_build, *, species=None, accept_terms=Fal
     chain with usage restrictions, such as UCSC's non-commercial terms, needs
     ``accept_terms=True``.
     """
-    chain = _pinned(source_build, target_build, species)
+    chain = find_pinned_chain(source_build, target_build, species=species)
     if chain.restricted and accept_terms is not True:
         raise TermsNotAccepted(
             f"{chain.filename} comes from {chain.provider} with these terms: {chain.terms} "
@@ -327,7 +352,7 @@ def _download_hint(chain, cache_root, *, force=False):
 
 def load_chain(source_build, target_build, *, species=None, cache_root=None):
     """The downloaded pinned chain file from ``source_build`` to ``target_build``, opened offline."""
-    chain = _pinned(source_build, target_build, species)
+    chain = find_pinned_chain(source_build, target_build, species=species)
     registry = chain_registry(chain, cache_root)
     status = registry.inspect(chain.name, "1", verify_files=False).status
     if status == "missing":
@@ -385,7 +410,7 @@ def _lift(record, chain):
 
     mapped = []
     for a, b in record.coding_blocks:
-        hits, partial = chain.locate(record.contig, a, b)
+        hits, partial = chain.locate(record.contig, a, b, prefer_same_contig=True)
         if len(hits) > 1:
             raise _NotLifted("A coding block aligns to several places", sorted({h[0] for h in hits}))
         if not hits:

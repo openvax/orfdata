@@ -69,7 +69,11 @@ def test_chain_blocks_map_whole_intervals_only(chain):
     assert chain.map("2", 1, 40) == ("5", "-", 61, 100)
     assert chain.map("2", 51, 60) == ("5", "-", 41, 50)
     assert chain.map("2", 35, 55) is None  # Spans the alignment gap.
-    # chr3 also aligns to a fix patch: the same-named contig wins. chr6 aligns to two others: no answer.
+    # chr3 also aligns to a fix patch: locate() exposes all placements by default, while
+    # prefer_same_contig=True and map() keep the same-named contig. chr6 aligns to two others: no map() answer.
+    assert chain.locate("3", 60, 70) == ([("3", "+", 60, 70), ("HG1_PATCH", "+", 10, 20)], False)
+    assert chain.locate("3", 60, 70, prefer_same_contig=True) == ([("3", "+", 60, 70)], False)
+    assert chain.locate("3", 40, 60) == ([("3", "+", 40, 60)], True)
     assert chain.map("3", 60, 70) == ("3", "+", 60, 70) and chain.map("3", 10, 20) == ("3", "+", 10, 20)
     assert chain.locate("6", 10, 20) == ([("7", "+", 10, 20), ("8", "+", 10, 20)], False)
     assert chain.map("6", 10, 20) is None and chain.locate("5", 10, 20) == ([], False)
@@ -77,6 +81,33 @@ def test_chain_blocks_map_whole_intervals_only(chain):
                         contig_names={"NC_000009.12": "9"})
     assert renamed.map("9", 1, 10) == ("9", "+", 1, 10) and chain.map("9", 1, 10)[0] == "NC_000009.12"
     assert chain.liftover.source_build == "GRCm38" and len(chain.liftover.sha256) == 64
+
+
+def test_locate_exposes_all_full_placements_before_same_contig_preference(tmp_path):
+    """Regression test for #253: locate() returns unfiltered placements while map() and catalog lifting keep same-contig preference."""
+    path = tmp_path / "ambig_same_contig.chain"
+    path.write_text(
+        "chain 10 1 100 + 0 6 1 100 + 0 6 1\n6\n\n"
+        "chain 10 1 100 + 0 6 2 100 + 0 6 2\n6\n\n"
+        # Duplicate block mapping to the exact same placement on contig 1 (must deduplicate).
+        "chain 5 1 100 + 1 6 1 100 + 1 6 3\n5\n\n"
+        # Partially overlapping block on contig 3 covering [3, 6) -> 1-based [4, 6].
+        "chain 5 1 100 + 3 6 3 100 + 0 3 4\n3\n"
+    )
+    chain = ChainFile(path, source_build="GRCm38", target_build="GRCm39")
+    assert chain.locate("1", 3, 3) == ([("1", "+", 3, 3), ("2", "+", 3, 3)], False)
+    assert chain.locate("1", 3, 3, prefer_same_contig=True) == ([("1", "+", 3, 3)], False)
+    assert chain.map("1", 3, 3) == ("1", "+", 3, 3)
+    # Interval [3, 5] hits full blocks on contigs 1 and 2 AND partially overlaps contig 3's block [4, 6].
+    assert chain.locate("1", 3, 5) == ([("1", "+", 3, 5), ("2", "+", 3, 5)], True)
+    assert chain.locate("1", 3, 5, prefer_same_contig=True) == ([("1", "+", 3, 5)], True)
+    # Catalog liftover still prefers the same-named contig cleanly.
+    record = replace(orf("same_contig", blocks=((1, 6),), protein="M"), contig="1", genome_build="GRCm38")
+    lifted = lift_catalog(ORFCatalog([record], dict(make_catalog().metadata, genome_build="GRCm38")), chain)
+    assert len(lifted.records) == 1 and lifted.records[0].contig == "1" and lifted.records[0].coding_blocks == ((1, 6),)
+    for bad in ((0, 3), (4, 3)):
+        with pytest.raises(ValueError, match="1-based inclusive"):
+            chain.locate("1", *bad)
 
 
 def shifted(record, offset=1000):

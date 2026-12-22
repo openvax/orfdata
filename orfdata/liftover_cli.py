@@ -58,9 +58,9 @@ def lift(argv=None, prog=None):
 def require_terms(source_build, target_build, species, accept_terms):
     """Raise :class:`~orfdata.errors.TermsNotAccepted` when a restricted chain lacks ``accept_terms``."""
     from .errors import TermsNotAccepted
-    from .liftover import _pinned
+    from .liftover import find_pinned_chain
 
-    chain = _pinned(source_build, target_build, species)
+    chain = find_pinned_chain(source_build, target_build, species=species)
     if chain.restricted and not accept_terms:
         raise TermsNotAccepted(
             f"The {chain.name} chain file requires --accept-terms: {chain.terms} ({chain.terms_url})"
