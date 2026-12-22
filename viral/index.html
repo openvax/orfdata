@@ -1925,7 +1925,7 @@ orfdata<span class="w"> </span>viral<span class="w"> </span>coverage<span class=
 </table>
 <p><code>viral_contexts()</code> carries <code>name</code>, <code>title</code>, <code>description</code>, <code>source</code> (<code>str</code>), <code>references</code> (row count), and <code>aliases</code> (tuple of shorter names).</p>
 <h2 id="download-viral-genomes-coding-transcripts-and-proteins">Download viral genomes, coding transcripts and proteins<a class="headerlink" href="#download-viral-genomes-coding-transcripts-and-proteins" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
+<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
 </code></pre></div>
 <ul>
 <li><strong>Install &amp; cache:</strong> included in standard <code>pip install orfdata</code> (also installed by <code>orfdata setup --species human</code>; skip with <code>--collections none</code>). Stores the verified collection under <code>ORFDATA_CACHE</code> / OpenVax DataCache (override with <code>--cache-root DIRECTORY</code>; refresh/repair with <code>--force</code>, which installs a new generation atomically and keeps old copies until <code>prune_viral_references()</code>). Look up the active directory via <code>orfdata data path gdc-viruses</code>.</li>
@@ -1958,9 +1958,9 @@ initiation: alternative 3, atg 1686, declared 1, non_canonical 2, partial 66
 <p>Both agree on all 200 records and 1,678 CDS features; ORFdata keeps <code>order(...)</code> distinct from <code>join(...)</code>, parses EBV's <code>complement(order(&gt;104408,...))</code>, and raises on unsupported location forms (<code>123^124</code>, <code>(1.5)</code>, cross-record coordinates) instead of guessing.</p>
 <h2 id="cancer-subsets">Cancer subsets<a class="headerlink" href="#cancer-subsets" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>viral<span class="w"> </span>subsets
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-integrated-driver<span class="w">  </span><span class="c1"># 15 references</span>
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-causing<span class="w">            </span><span class="c1"># 20 references</span>
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-associated<span class="w">         </span><span class="c1"># 37 references</span>
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-integrated-driver<span class="w">  </span><span class="c1"># 15 references</span>
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-causing<span class="w">            </span><span class="c1"># 20 references</span>
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-associated<span class="w">         </span><span class="c1"># 37 references</span>
 </code></pre></div>
 <ul>
 <li><strong><code>cancer-causing</code> (20):</strong> <a href="https://monographs.iarc.who.int/agents-classified-by-the-iarc/">IARC Group 1</a> agents.</li>
@@ -2103,10 +2103,10 @@ orfdata<span class="w"> </span>viral<span class="w"> </span>summary<span class="
 <span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"genome_count"</span><span class="p">],</span> <span class="n">summary</span><span class="p">[</span><span class="s2">"transcript_count"</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"complete_transcript_count"</span><span class="p">])</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>download<span class="w"> </span>list
-orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="w"> </span>--kind<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
-orfdata<span class="w"> </span>download<span class="w"> </span>status
-orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="w"> </span>--missing
+<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>data<span class="w"> </span>list
+orfdata<span class="w"> </span>data<span class="w"> </span>list<span class="w"> </span>--kind<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
+orfdata<span class="w"> </span>data<span class="w"> </span>status
+orfdata<span class="w"> </span>data<span class="w"> </span>list<span class="w"> </span>--missing
 </code></pre></div>
 <p>Use <code>--json</code> / <code>--verify</code> or Python <code>list_data()</code>. Downloading the GDC collection makes all 200 installed GDC references discoverable through <code>viral_references()</code>, enriched by exact genome SHA-256 with the curated host, ICTV taxonomy, alias, cancer-evidence, and INSDC polyprotein product tables below.</p>
 <h2 id="curated-host-associations-ictv-taxonomy-and-non-gdc-hdv">Curated host associations, ICTV taxonomy, and non-GDC HDV<a class="headerlink" href="#curated-host-associations-ictv-taxonomy-and-non-gdc-hdv" title="Permanent link">&para;</a></h2>

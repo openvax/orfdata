@@ -1671,16 +1671,16 @@ orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w">
 <span class="n">installed</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">DataStatus</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">list_data</span><span class="p">(</span><span class="n">installed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">machine_record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="n">all_resources</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="w"> </span>--kind<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
-orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="w"> </span>--all-versions
-orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="w"> </span>--missing
-orfdata<span class="w"> </span>download<span class="w"> </span>status<span class="w"> </span>--json
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
-orfdata<span class="w"> </span>download<span class="w"> </span>catalog<span class="w"> </span>NAME
-orfdata<span class="w"> </span>download<span class="w"> </span>dataset<span class="w"> </span>NAME
-orfdata<span class="w"> </span>download<span class="w"> </span>reference<span class="w"> </span>DATASET
-orfdata<span class="w"> </span>download<span class="w"> </span>genome<span class="w"> </span>NAME
-orfdata<span class="w"> </span>download<span class="w"> </span>chains<span class="w"> </span>--species<span class="w"> </span>human
+<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>data<span class="w"> </span>list<span class="w"> </span>--kind<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
+orfdata<span class="w"> </span>data<span class="w"> </span>list<span class="w"> </span>--all-versions
+orfdata<span class="w"> </span>data<span class="w"> </span>list<span class="w"> </span>--missing
+orfdata<span class="w"> </span>data<span class="w"> </span>status<span class="w"> </span>--json
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
+orfdata<span class="w"> </span>data<span class="w"> </span>catalog<span class="w"> </span>NAME
+orfdata<span class="w"> </span>data<span class="w"> </span>dataset<span class="w"> </span>NAME
+orfdata<span class="w"> </span>data<span class="w"> </span>reference<span class="w"> </span>DATASET
+orfdata<span class="w"> </span>data<span class="w"> </span>genome<span class="w"> </span>NAME
+orfdata<span class="w"> </span>data<span class="w"> </span>chains<span class="w"> </span>--species<span class="w"> </span>human
 </code></pre></div>
 <p>Each <code>DataStatus</code> reports kind, name, version, default flag, species, download/installed sizes, contexts, local state (<code>RESOURCE_STATES</code>: <code>available</code>, <code>bundled</code>, <code>missing</code>, <code>damaged</code>, <code>inaccessible</code>), raw <code>datacache_status</code>, acquisition method/command, and cache path. <code>data fetch</code> and <code>setup</code> share <code>ACQUISITION_ACTIONS</code> (<code>downloaded</code>, <code>built</code>, <code>repaired</code>, <code>replaced</code>, <code>already installed</code>, <code>skipped</code>, <code>failed</code>). Unknown kinds, species, or contexts raise rather than returning empty results.</p>
 <h2 id="interrupted-downloads-and-shared-source-cache">Interrupted downloads and shared source cache<a class="headerlink" href="#interrupted-downloads-and-shared-source-cache" title="Permanent link">&para;</a></h2>
@@ -1699,13 +1699,13 @@ orfdata<span class="w"> </span>download<span class="w"> </span>chains<span class
 <li>Live record-by-record viral builds do not resume, and <code>--resume</code> is ignored with <code>--source-path</code>. Checksum mismatches discard the bad partial so rerunning <code>--resume</code> re-downloads only that file.</li>
 </ul>
 <h3 id="content-addressed-source-store-and-pruning">Content-addressed source store and pruning<a class="headerlink" href="#content-addressed-source-store-and-pruning" title="Permanent link">&para;</a></h3>
-<p>Catalogue/dataset builds and <code>orfdata setup</code> cache verified pinned inputs under <code>&lt;orfdata-cache&gt;/sources/&lt;sha256&gt;/</code> (<code>orfdata.SourceStore</code>), re-verifying SHA-256 on every lookup and seeding offline from matching local PyEnsembl caches when available.</p>
+<p>Catalogue/dataset builds and <code>orfdata setup</code> cache verified pinned inputs under <code>&lt;orfdata-cache&gt;/sources/&lt;sha256&gt;/</code> (<code>orfdata.source_store.SourceStore</code>), re-verifying SHA-256 on every lookup and seeding offline from matching local PyEnsembl caches when available.</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>data<span class="w"> </span>prune<span class="w">                     </span><span class="c1"># Dry-run: stale bundle generations</span>
 orfdata<span class="w"> </span>data<span class="w"> </span>prune<span class="w"> </span>--yes<span class="w">               </span><span class="c1"># Delete stale bundle generations</span>
 orfdata<span class="w"> </span>data<span class="w"> </span>prune<span class="w"> </span>--sources<span class="w">           </span><span class="c1"># Dry-run: include cached build sources</span>
 orfdata<span class="w"> </span>data<span class="w"> </span>prune<span class="w"> </span>--sources<span class="w"> </span>--yes<span class="w">     </span><span class="c1"># Delete stale generations and sources/</span>
 </code></pre></div>
-<p>In Python: <code>orfdata.prune_source_store(cache_root=..., apply=True)</code>.</p>
+<p>In Python: <code>orfdata.source_store.prune_source_store(cache_root=..., apply=True)</code>.</p>
 <h2 id="viral-collections-and-contexts">Viral collections and contexts<a class="headerlink" href="#viral-collections-and-contexts" title="Permanent link">&para;</a></h2>
 <p><code>ViralCollection</code> unifies discovery, inventories, source summaries, downloads, and offline opens (<code>viral_collection()</code> resolves collection names, panel names, and aliases; unknown names raise):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataFrame</span>
@@ -1746,15 +1746,15 @@ orfdata<span class="w"> </span>data<span class="w"> </span>prune<span class="w">
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
+<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--species<span class="w"> </span>human
 orfdata<span class="w"> </span>viral<span class="w"> </span>contexts
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--context<span class="w"> </span>cancer<span class="w">  </span><span class="c1"># all 200 GDC screening references</span>
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--context<span class="w"> </span>cancer<span class="w">  </span><span class="c1"># all 200 GDC screening references</span>
 <span class="c1"># Once another listed context is published, select its union or intersection:</span>
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--context<span class="w"> </span>cancer-transcriptome-screening<span class="w"> </span>--context<span class="w"> </span>&lt;another-listed-context&gt;
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--context<span class="w"> </span>cancer-transcriptome-screening<span class="w"> </span>--context<span class="w"> </span>&lt;another-listed-context&gt;<span class="w"> </span>--context-match<span class="w"> </span>all
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-integrated-driver
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-causing
-orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-associated
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--context<span class="w"> </span>cancer-transcriptome-screening<span class="w"> </span>--context<span class="w"> </span>&lt;another-listed-context&gt;
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--context<span class="w"> </span>cancer-transcriptome-screening<span class="w"> </span>--context<span class="w"> </span>&lt;another-listed-context&gt;<span class="w"> </span>--context-match<span class="w"> </span>all
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-integrated-driver
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-causing
+orfdata<span class="w"> </span>data<span class="w"> </span>viral<span class="w"> </span>--subset<span class="w"> </span>cancer-associated
 </code></pre></div>
 <ul>
 <li><strong>Separate facts:</strong> versioned accession/CDS identifies the product; collection/context (<code>--context</code>, repeatable; <code>--context-match all</code> for intersection) records selection; <code>--species</code> records target analysis species (not source-host claim); source-host taxon is populated only when established by the source.</li>
