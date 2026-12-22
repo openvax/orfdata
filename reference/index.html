@@ -2099,7 +2099,9 @@ remains outside the current API.</p>
 <p><code>load_uorf_catalog()</code> preserves Isovar's upstream-only <code>UORFCatalog</code> view (3,771
 <code>uORF</code> and <code>uoORF</code> models filtered from the single bundled <code>orf-evidence</code>
 catalogue, while still reading user-supplied legacy <code>isovar.uorf_evidence.v1</code>
-files via <code>load_uorf_catalog(path)</code>). New code should use the broader
+files via <code>load_uorf_catalog(path)</code>). Both <code>load_uorf_catalog()</code> and the
+<code>UORFCatalog</code> / <code>UORFRecord</code> / <code>UORFPeptide</code> aliases are deprecated and
+scheduled for removal in <code>orfdata 1.0.0</code>; new code should use the broader
 <code>load_catalog()</code> API.</p>
 <h2 id="other-species">Other species<a class="headerlink" href="#other-species" title="Permanent link">&para;</a></h2>
 <p><a href="../species/">ReferenceContext and ScopedTarget</a> keep taxa, strains, assemblies

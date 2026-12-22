@@ -2298,7 +2298,7 @@ Counter({'ORF splice path mismatch': 5})
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--evidence<span class="w"> </span>all<span class="w"> </span>--format<span class="w"> </span>fasta<span class="w"> </span>&gt;<span class="w"> </span>nc-orfs.fasta
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_reference</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_reference</span>
 
 <span class="n">ref</span> <span class="o">=</span> <span class="n">viral_reference</span><span class="p">(</span><span class="s2">"NC_001526.4"</span><span class="p">)</span>
 <span class="n">viral_by_id</span> <span class="o">=</span> <span class="p">{</span><span class="n">orf</span><span class="o">.</span><span class="n">orf_id</span><span class="p">:</span> <span class="n">orf</span> <span class="k">for</span> <span class="n">orf</span> <span class="ow">in</span> <span class="n">ref</span><span class="o">.</span><span class="n">orfs</span><span class="p">}</span>
@@ -2309,7 +2309,7 @@ Counter({'ORF splice path mismatch': 5})
 </code></pre></div>
 <h2 id="sample-derived-proteins">Sample-derived proteins<a class="headerlink" href="#sample-derived-proteins" title="Permanent link">&para;</a></h2>
 <p>Keep protein origin separate from sample-specific sequence changes by supplying altered amino acids as <code>DerivedProtein</code> (orfdata does not infer sequences from VCFs or assert expression):</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DerivedProtein</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.proteome</span><span class="w"> </span><span class="kn">import</span> <span class="n">DerivedProtein</span>
 
 <span class="n">altered</span> <span class="o">=</span> <span class="n">DerivedProtein</span><span class="p">(</span>
     <span class="n">accession</span><span class="o">=</span><span class="s2">"sample-A:protein-1"</span><span class="p">,</span>

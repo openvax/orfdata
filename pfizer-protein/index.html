@@ -1494,7 +1494,8 @@ orfdata<span class="w"> </span>datasets<span class="w"> </span>list<span class="
 orfdata<span class="w"> </span>datasets<span class="w"> </span>download<span class="w"> </span>pfizer-atlas-dog-protein
 orfdata<span class="w"> </span>datasets<span class="w"> </span>query<span class="w"> </span>pfizer-atlas-dog-protein<span class="w"> </span>--quantity<span class="w"> </span>protein_abundance<span class="w"> </span>--unit<span class="w"> </span>iBAQ<span class="w"> </span>--scale<span class="w"> </span>linear
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span><span class="p">,</span> <span class="n">ScopedTarget</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScopedTarget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
 
 <span class="n">registry</span> <span class="o">=</span> <span class="n">DatasetRegistry</span><span class="p">()</span>
 <span class="n">dataset</span> <span class="o">=</span> <span class="n">registry</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"pfizer-atlas-dog-protein"</span><span class="p">)</span>  <span class="c1"># After explicit download.</span>

@@ -1529,7 +1529,8 @@ libraries. Four libraries measure RNA and four measure ribosome footprints,
 in rich medium or after 20 minutes of amino-acid starvation. Source sample
 titles identify the modality, condition and nominal replicate. In particular,
 GSM346114 is <code>Footprints-rich-2</code> despite its <code>fp_rich1</code> filename.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span><span class="p">,</span> <span class="n">ScopedTarget</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScopedTarget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
 
 <span class="n">dataset</span> <span class="o">=</span> <span class="n">DatasetRegistry</span><span class="p">()</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"ingolia-yeast-rna-ribo"</span><span class="p">)</span>
 <span class="n">reference</span><span class="p">,</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">manifest</span><span class="o">.</span><span class="n">references</span>

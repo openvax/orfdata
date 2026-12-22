@@ -1930,7 +1930,7 @@
 </code></pre></div>
 <p>Caller-supplied registry workflow:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatalogRegistry</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.catalogs</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatalogRegistry</span>
 
 <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"catalog-registry.json"</span><span class="p">)</span> <span class="k">as</span> <span class="n">handle</span><span class="p">:</span>
     <span class="n">registry</span> <span class="o">=</span> <span class="n">CatalogRegistry</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">handle</span><span class="p">))</span>
@@ -2147,7 +2147,7 @@ orfdata<span class="w"> </span>proteome<span class="w"> </span>--genome<span cla
 </code></pre></div>
 <p>7,208/7,264 bundled GRCh38 ORFs lift and 6,767 place by exact coding path and protein on CHM13 (383 encode a different protein due to CHM13 alleles, including 15 changed start codons; 58 lie on no transcript). <code>genome</code> preserves species and assembly accession across pickling. Custom CHM13 genomes also work with <code>reference_name="T2T-CHM13v2.0"</code> and <code>species</code> (or <code>context=</code>; <code>hs1</code> raises with guidance).</p>
 <h4 id="names-contigs-and-mitochondria">Names, contigs and mitochondria<a class="headerlink" href="#names-contigs-and-mitochondria" title="Permanent link">&para;</a></h4>
-<p><code>orfdata genomes names</code> (<code>orfdata.reference_names()</code>) lists all exact case-insensitive aliases accepted by <code>load_genome</code>, <code>install_genome</code>, and <code>genomes</code> commands (so <code>load_genome("hs1")</code> opens <code>t2t-chm13</code>; Varcode matches these in FASTA paths and VCF <code>##reference</code> lines):</p>
+<p><code>orfdata genomes names</code> (<code>orfdata.genomes.reference_names()</code>) lists all exact case-insensitive aliases accepted by <code>load_genome</code>, <code>install_genome</code>, and <code>genomes</code> commands (so <code>load_genome("hs1")</code> opens <code>t2t-chm13</code>; Varcode matches these in FASTA paths and VCF <code>##reference</code> lines):</p>
 <table>
 <thead>
 <tr>
@@ -2192,7 +2192,7 @@ orfdata<span class="w"> </span>proteome<span class="w"> </span>--genome<span cla
 <ul>
 <li><strong>Mitochondria:</strong> both <code>CP068254.1</code> and rCRS (<code>NC_012920.1</code>) are 16,569 bp, offset by 576–577 bp (<code>CP068254.1</code> starts at rCRS 577), so only the assembly name distinguishes them. Because Ensembl rapid-release lacks mitochondrial genes, <code>t2t-chm13</code> bundles Ensembl GRCh38 release 115's rCRS annotation (37 genes / 13 protein-coding, ~12 KB, rebuilt and verified by <code>tools/build_rcrs_mitochondrion.py</code>) on contig <code>NC_012920.1</code>, leaving CHM13's <code>MT</code> unannotated.</li>
 <li><strong>Unmapped drafts:</strong> <code>T2T-CHM13v1.0</code> (<code>GCA_009914755.2</code>, <code>chm13.draft_v1.0</code>, differing in 23/24 contig lengths), v0.7/v0.9 drafts, and bare <code>chm13</code> map to no genome and explain why.</li>
-<li><strong>Contig aliases:</strong> <code>orfdata genomes contigs hs1</code> (<code>orfdata.contig_aliases("hs1")</code>) returns Ensembl, UCSC, GenBank (<code>CP068277.2</code>), RefSeq (<code>NC_060925.1</code>), and length values from NCBI's assembly report for only the contigs present in that alias (no <code>Y</code> for <code>_noY</code>, no <code>MT</code> for <code>GCF_009914755.1</code>, <code>chrM</code>→<code>NC_012920.1</code> for <code>_rCRS</code>; chr1 is 248,387,328 bp vs GRCh38's 248,956,422 bp).</li>
+<li><strong>Contig aliases:</strong> <code>orfdata genomes contigs hs1</code> (<code>orfdata.genomes.contig_aliases("hs1")</code>) returns Ensembl, UCSC, GenBank (<code>CP068277.2</code>), RefSeq (<code>NC_060925.1</code>), and length values from NCBI's assembly report for only the contigs present in that alias (no <code>Y</code> for <code>_noY</code>, no <code>MT</code> for <code>GCF_009914755.1</code>, <code>chrM</code>→<code>NC_012920.1</code> for <code>_rCRS</code>; chr1 is 248,387,328 bp vs GRCh38's 248,956,422 bp).</li>
 </ul>
 <h2 id="lifting-a-catalogue-by-hand">Lifting a catalogue by hand<a class="headerlink" href="#lifting-a-catalogue-by-hand" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>lift<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--to<span class="w"> </span>GRCh37<span class="w"> </span>--output<span class="w"> </span>orfs-grch37.json.gz
@@ -2207,7 +2207,8 @@ orfdata<span class="w"> </span>proteome<span class="w"> </span>--genome<span cla
   },
 </code></pre></div>
 <p><code>orfdata lift</code> prints a summary to stderr (<code>--json</code> to stdout, <code>--summary FILE</code> to file) and accepts <code>--catalog FILE</code> and <code>--chain FILE</code>; feed the output back to <code>orfdata proteome --nc-orf-sources</code>. In Python:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">download_chain</span><span class="p">,</span> <span class="n">lift_catalog</span><span class="p">,</span> <span class="n">load_catalog</span><span class="p">,</span> <span class="n">load_chain</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_catalog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.liftover</span><span class="w"> </span><span class="kn">import</span> <span class="n">download_chain</span><span class="p">,</span> <span class="n">lift_catalog</span><span class="p">,</span> <span class="n">load_chain</span>
 
 <span class="n">download_chain</span><span class="p">(</span><span class="s2">"GRCh38"</span><span class="p">,</span> <span class="s2">"GRCh37"</span><span class="p">)</span>  <span class="c1"># Once; checksum-verified. download_chains() gets them all.</span>
 <span class="n">grch37</span> <span class="o">=</span> <span class="n">lift_catalog</span><span class="p">(</span><span class="n">load_catalog</span><span class="p">(),</span> <span class="n">load_chain</span><span class="p">(</span><span class="s2">"GRCh38"</span><span class="p">,</span> <span class="s2">"GRCh37"</span><span class="p">))</span>

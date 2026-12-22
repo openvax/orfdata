@@ -1547,7 +1547,8 @@ exists. ORFdata exposes the exact deposited FASTA, including unreported entries.
 <p>These are uncompressed, no-isoform UniProt search sets from data release
 <code>2026-10-12.1</code>. The historical UniProt release and genomic assembly remain
 unknown. ORFdata does not replace them with a current proteome.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span><span class="p">,</span> <span class="n">ScopedTarget</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScopedTarget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
 
 <span class="n">registry</span> <span class="o">=</span> <span class="n">DatasetRegistry</span><span class="p">()</span>
 <span class="n">name</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="s2">"pfizer-atlas-dog-protein"</span><span class="p">,</span> <span class="s2">"2026-10-12.1"</span>

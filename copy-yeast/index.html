@@ -1616,7 +1616,7 @@ value remains <code>not_measured</code> because reliable quantification is unres
 individual MS-to-RNA replicate crosswalk is unresolved, so comparisons require
 explicit <code>condition_aggregate</code> selection. Replicate numbers alone never join
 samples. Label-free methods have different calibrations and no inferred RNA pair.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
 
 <span class="n">dataset</span> <span class="o">=</span> <span class="n">DatasetRegistry</span><span class="p">()</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"copy-yeast-abundance"</span><span class="p">)</span>
 <span class="n">match</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
@@ -1647,7 +1647,7 @@ noncanonical ORFs were searched, expressed or absent.</p>
 records rather than joining gene names. For example, with an installed mammal
 RNA dataset and a curated JSON list of <code>OrthologyMapping</code> records:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrthologyMapping</span><span class="p">,</span> <span class="n">compare_orthologs</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.pairing</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrthologyMapping</span><span class="p">,</span> <span class="n">compare_orthologs</span>
 
 <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"curated-yeast-mammal-orthology.json"</span><span class="p">)</span> <span class="k">as</span> <span class="n">handle</span><span class="p">:</span>
     <span class="n">mappings</span> <span class="o">=</span> <span class="p">[</span><span class="n">OrthologyMapping</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">handle</span><span class="p">)]</span>

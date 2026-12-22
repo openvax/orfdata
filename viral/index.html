@@ -1740,7 +1740,7 @@
 <p>This page covers ORFdata's GDC viral coding references for human tumour samples: panel coverage, downloading genomes/transcripts/proteins, annotation completeness, and cancer-specific subsets. For adding viral proteins to a host proteome, see <a href="../proteome/#viral-proteomes">Build a reference proteome</a>; for Varcode/Vaxrank integration, see <a href="../downstream/">Downstream tools</a>.</p>
 <h2 id="gdc-panel-coverage">GDC panel coverage<a class="headerlink" href="#gdc-panel-coverage" title="Permanent link">&para;</a></h2>
 <p><code>gdc-viruses</code> is ORFdata's default 200-reference human viral collection following the <a href="https://gdc.cancer.gov/system/files/public/file/GRCh83.d1.vd1_virus_decoy.txt">published <code>GRCh38.d1.vd1</code> viral inventory</a> (189 HPV + 11 other viruses; the source URL spells <code>GRCh83</code> and is pinned verbatim). Query the bundled offline inventory (<code>pandas.DataFrame</code> with provenance in <code>.attrs</code>):</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_panel_coverage</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_panel_coverage</span>
 
 <span class="n">coverage</span> <span class="o">=</span> <span class="n">viral_panel_coverage</span><span class="p">()</span>            <span class="c1"># one row per screened reference</span>
 <span class="n">available</span> <span class="o">=</span> <span class="n">viral_panel_coverage</span><span class="p">(</span><span class="n">available</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1781,7 +1781,7 @@ orfdata<span class="w"> </span>viral<span class="w"> </span>coverage<span class=
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_collection</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_collection</span>
 
 <span class="n">summary</span> <span class="o">=</span> <span class="n">viral_collection</span><span class="p">(</span><span class="s2">"gdc-viruses"</span><span class="p">)</span><span class="o">.</span><span class="n">source_summary</span><span class="p">(</span><span class="s2">"pave"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">at</span><span class="p">[</span><span class="s2">"HPV16"</span><span class="p">,</span> <span class="s2">"sequence_md5"</span><span class="p">],</span> <span class="nb">int</span><span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">at</span><span class="p">[</span><span class="s2">"HPV16"</span><span class="p">,</span> <span class="s2">"coding_features"</span><span class="p">]))</span>
@@ -2056,7 +2056,7 @@ genome sources: genbank 176, pave 24
 <li><strong>Recoding:</strong> <code>recoding</code> flags <code>ribosomal_slippage</code> on HTLV-1 <code>gag-pro</code> and <code>gag-pro-pol</code> (reused slippage base in joined exons; proteins are exact, though a variant on the reused base reports exon loss under non-overlapping GTF exon rules).</li>
 </ul>
 <p>Python API for cached downloads, offline opens, subsets, PyEnsembl integration, summaries, and unified discovery:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ViralReferenceFiles</span><span class="p">,</span>
     <span class="n">download_viral_references</span><span class="p">,</span>
     <span class="n">open_viral_references</span><span class="p">,</span>
@@ -2089,7 +2089,7 @@ genome sources: genbank 176, pave 24
 <span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">cancer</span><span class="o">.</span><span class="n">protein_fasta</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_genome</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_genome</span>
 
 <span class="n">genome</span> <span class="o">=</span> <span class="n">viral_genome</span><span class="p">(</span><span class="n">references</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">genome</span><span class="o">.</span><span class="n">transcript_by_id</span><span class="p">(</span><span class="s2">"AY446894.2_cds1"</span><span class="p">)</span><span class="o">.</span><span class="n">protein_sequence</span><span class="p">)</span>
@@ -2097,7 +2097,7 @@ genome sources: genbank 176, pave 24
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>viral<span class="w"> </span>summary
 orfdata<span class="w"> </span>viral<span class="w"> </span>summary<span class="w"> </span>--subset<span class="w"> </span>cancer-causing<span class="w"> </span>--json
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_reference_summary</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_reference_summary</span>
 
 <span class="n">summary</span> <span class="o">=</span> <span class="n">viral_reference_summary</span><span class="p">(</span><span class="n">subsets</span><span class="o">=</span><span class="p">[</span><span class="s2">"cancer-causing"</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s2">"genome_count"</span><span class="p">],</span> <span class="n">summary</span><span class="p">[</span><span class="s2">"transcript_count"</span><span class="p">])</span>
@@ -2111,7 +2111,7 @@ orfdata<span class="w"> </span>download<span class="w"> </span>list<span class="
 <p>Use <code>--json</code> / <code>--verify</code> or Python <code>list_data()</code>. Downloading the GDC collection makes all 200 installed GDC references discoverable through <code>viral_references()</code>, enriched by exact genome SHA-256 with the curated host, ICTV taxonomy, alias, cancer-evidence, and INSDC polyprotein product tables below.</p>
 <h2 id="curated-host-associations-ictv-taxonomy-and-non-gdc-hdv">Curated host associations, ICTV taxonomy, and non-GDC HDV<a class="headerlink" href="#curated-host-associations-ictv-taxonomy-and-non-gdc-hdv" title="Permanent link">&para;</a></h2>
 <p><code>viral_taxonomy()</code> returns offline curated host-association, ICTV species, genus, cancer-evidence, alias, and source-caveat metadata for all 200 historical <code>GRCh38.d1.vd1</code> GDC entries plus separately qualified non-GDC references such as <strong>HDV</strong> (<code>NC_001653.2</code>, IARC Group 1, absent from the historical GDC inventory):</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_orfs</span><span class="p">,</span> <span class="n">viral_reference</span><span class="p">,</span> <span class="n">viral_references</span><span class="p">,</span> <span class="n">viral_taxonomy</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_orfs</span><span class="p">,</span> <span class="n">viral_reference</span><span class="p">,</span> <span class="n">viral_references</span><span class="p">,</span> <span class="n">viral_taxonomy</span>
 
 <span class="c1"># Curated offline metadata for all 200 GDC entries + non-GDC HDV (201 rows)</span>
 <span class="n">tax</span> <span class="o">=</span> <span class="n">viral_taxonomy</span><span class="p">()</span>

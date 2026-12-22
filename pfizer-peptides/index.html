@@ -1593,7 +1593,7 @@ and does not add noncanonical ORFs to the dog proteome.</p>
 Normal imports and queries do not acquire the 86 GB vendor database or a separate
 source FASTA. After installation:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">islice</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
 
 <span class="n">dataset</span> <span class="o">=</span> <span class="n">DatasetRegistry</span><span class="p">()</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"pfizer-atlas-dog-peptide-evidence"</span><span class="p">)</span>
 <span class="n">target</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">measurements</span><span class="p">(</span><span class="n">status</span><span class="o">=</span><span class="s2">"measured"</span><span class="p">))</span><span class="o">.</span><span class="n">target</span>

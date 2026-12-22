@@ -1686,7 +1686,7 @@ orfdata<span class="w"> </span>viral<span class="w"> </span>summary<span class="
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">varcode</span><span class="w"> </span><span class="kn">import</span> <span class="n">Variant</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">select_viral_references</span><span class="p">,</span> <span class="n">viral_genome</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">select_viral_references</span><span class="p">,</span> <span class="n">viral_genome</span>
 
 <span class="n">references</span> <span class="o">=</span> <span class="n">select_viral_references</span><span class="p">(</span>
     <span class="n">subsets</span><span class="o">=</span><span class="p">[</span><span class="s2">"cancer-causing"</span><span class="p">],</span> <span class="n">species</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">download_if_missing</span><span class="o">=</span><span class="kc">True</span>
@@ -1730,7 +1730,7 @@ empty until curated (#104).</p>
 <p>A PyEnsembl genome over viral contigs has no species, so vaxrank cannot check it
 against the analysis host. <code>viral_reference_context(references)</code> states it, for
 the species the collection targets, and validates against <code>viral_genome()</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_genome</span><span class="p">,</span> <span class="n">viral_reference_context</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">viral_genome</span><span class="p">,</span> <span class="n">viral_reference_context</span>
 
 <span class="n">genome</span> <span class="o">=</span> <span class="n">viral_genome</span><span class="p">(</span><span class="n">references</span><span class="p">)</span>
 <span class="n">context</span> <span class="o">=</span> <span class="n">viral_reference_context</span><span class="p">(</span><span class="n">references</span><span class="p">)</span>  <span class="c1"># Pass as vaxrank's reference_context.</span>

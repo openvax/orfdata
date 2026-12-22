@@ -1489,7 +1489,8 @@ observations. Every value retains the native numeric text and source line.</p>
 orfdata<span class="w"> </span>datasets<span class="w"> </span>download<span class="w"> </span>pfizer-atlas-dog-rna<span class="w"> </span>--version<span class="w"> </span><span class="m">2026</span>-10-12.1
 orfdata<span class="w"> </span>datasets<span class="w"> </span>query<span class="w"> </span>pfizer-atlas-dog-rna<span class="w"> </span>--sample<span class="w"> </span><span class="m">1</span><span class="w"> </span>--unit<span class="w"> </span>counts
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span><span class="p">,</span> <span class="n">ScopedTarget</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScopedTarget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
 
 <span class="n">registry</span> <span class="o">=</span> <span class="n">DatasetRegistry</span><span class="p">()</span>
 <span class="n">dataset</span> <span class="o">=</span> <span class="n">registry</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"pfizer-atlas-dog-rna"</span><span class="p">,</span> <span class="s2">"2026-10-12.1"</span><span class="p">)</span>

@@ -1658,7 +1658,8 @@ orfdata<span class="w"> </span>data<span class="w"> </span>info<span class="w"> 
 orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>gdc-viruses-inventory
 </code></pre></div>
 <p>Python API and compatibility aliases (<code>data viral/catalog/dataset/reference/genome/chains</code>, <code>catalogs download/build</code>, <code>datasets download/build/download-reference</code>, <code>genomes install</code>, <code>chains download</code>, <code>viral inventory download</code> all delegate to <code>fetch_data</code>):</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataStatus</span><span class="p">,</span> <span class="n">data_info</span><span class="p">,</span> <span class="n">data_path</span><span class="p">,</span> <span class="n">fetch_data</span><span class="p">,</span> <span class="n">list_data</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.data_resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">data_info</span><span class="p">,</span> <span class="n">data_path</span><span class="p">,</span> <span class="n">fetch_data</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.downloads</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataStatus</span><span class="p">,</span> <span class="n">list_data</span>
 
 <span class="n">details</span> <span class="o">=</span> <span class="n">data_info</span><span class="p">(</span><span class="s2">"openprot-mouse"</span><span class="p">)</span>  <span class="c1"># Offline; shows the build route and terms.</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">fetch_data</span><span class="p">(</span><span class="s2">"openprot-mouse"</span><span class="p">)</span>  <span class="c1"># Explicit source download and processing.</span>
@@ -1709,7 +1710,7 @@ orfdata<span class="w"> </span>data<span class="w"> </span>prune<span class="w">
 <p><code>ViralCollection</code> unifies discovery, inventories, source summaries, downloads, and offline opens (<code>viral_collection()</code> resolves collection names, panel names, and aliases; unknown names raise):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataFrame</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ViralCollection</span><span class="p">,</span> <span class="n">viral_collection</span><span class="p">,</span> <span class="n">viral_collections</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">ViralCollection</span><span class="p">,</span> <span class="n">viral_collection</span><span class="p">,</span> <span class="n">viral_collections</span>
 
 <span class="n">human_collections</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">ViralCollection</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">viral_collections</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
 <span class="n">collection</span><span class="p">:</span> <span class="n">ViralCollection</span> <span class="o">=</span> <span class="n">viral_collection</span><span class="p">(</span><span class="s2">"gdc-viruses"</span><span class="p">)</span>
@@ -1790,7 +1791,7 @@ orfdata<span class="w"> </span>download<span class="w"> </span>viral<span class=
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">open_viral_references</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">open_viral_references</span>
 
 <span class="n">references</span> <span class="o">=</span> <span class="n">open_viral_references</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="s2">"human"</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="n">references</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
@@ -1807,7 +1808,7 @@ orfdata<span class="w"> </span>viral<span class="w"> </span>completeness<span cl
 <p>Downloads write to canonical, versioned paths under <code>ORFDATA_CACHE</code>, <code>OPENVAX_DATA_CACHE</code>, or the OpenVax cache (<code>--cache-root</code> overrides; <code>--json</code> prints structured paths). <code>orfdata.cache.get_data_dir(cache_root)</code> returns the <code>orfdata</code> cache directory without creating it; resource stores live under <code>catalogs/</code>, <code>datasets/</code>, <code>references/</code>, <code>genomes/</code>, and <code>chains/</code>, keyed by the SHA-256 of their release pins.</p>
 <h2 id="python-acquisition-convention">Python acquisition convention<a class="headerlink" href="#python-acquisition-convention" title="Permanent link">&para;</a></h2>
 <p>Explicit acquisition and offline lookup are separate (<code>download_if_missing=False</code> by default across APIs):</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ViralReferenceFiles</span><span class="p">,</span> <span class="n">download_viral_references</span><span class="p">,</span> <span class="n">open_viral_references</span><span class="p">,</span> <span class="n">select_viral_references</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">ViralReferenceFiles</span><span class="p">,</span> <span class="n">download_viral_references</span><span class="p">,</span> <span class="n">open_viral_references</span><span class="p">,</span> <span class="n">select_viral_references</span>
 
 <span class="n">download_viral_references</span><span class="p">(</span><span class="n">collection</span><span class="o">=</span><span class="s2">"gdc-viruses"</span><span class="p">)</span>
 <span class="n">references</span><span class="p">:</span> <span class="n">ViralReferenceFiles</span> <span class="o">=</span> <span class="n">open_viral_references</span><span class="p">(</span><span class="n">collection</span><span class="o">=</span><span class="s2">"gdc-viruses"</span><span class="p">)</span>
@@ -1831,7 +1832,7 @@ orfdata<span class="w"> </span>viral<span class="w"> </span>completeness<span cl
 <li><strong>Derived selections:</strong> <code>select_viral_references(force=True)</code> rebuilds locally without network access (auto-rebuilding damaged selections; <code>download_if_missing=True</code> also repairs the source collection). After a collection refresh, requesting a selection rebuilds against the new generation.</li>
 <li><strong>Pruning viral generations (~10 MB per collection):</strong> replaced copies (including pre-0.43 installs) remain for active readers until pruned:</li>
 </ul>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">prune_viral_references</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.viral</span><span class="w"> </span><span class="kn">import</span> <span class="n">prune_viral_references</span>
 
 <span class="n">prune_viral_references</span><span class="p">(</span><span class="n">species</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">collection</span><span class="o">=</span><span class="s2">"gdc-viruses"</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 </code></pre></div>

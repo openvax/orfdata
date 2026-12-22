@@ -1745,7 +1745,8 @@ choose the kit peptide and didn't.</p>
 <p>A mapping is <code>unmapped</code> when any of its rows is marked. Release 2026-10-16.1
 (importer <code>kaabinejadian-dla-v1</code>) marked only exact kit sequences and kit-only
 attributions (2,242 rows), so it missed the disguised reads.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span><span class="p">,</span> <span class="n">ScopedTarget</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScopedTarget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
 
 <span class="n">registry</span> <span class="o">=</span> <span class="n">DatasetRegistry</span><span class="p">()</span>
 <span class="n">ligands</span> <span class="o">=</span> <span class="n">registry</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"kaabinejadian-dog-dla-ligands"</span><span class="p">)</span>  <span class="c1"># After downloading it.</span>
@@ -1814,7 +1815,8 @@ locally (about a minute; 540 MB on disk). After that, <code>open</code> works of
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>datasets<span class="w"> </span>build<span class="w"> </span>peptideatlas-dog-peptides
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pyensembl</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnsemblRelease</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span><span class="p">,</span> <span class="n">ScopedTarget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScopedTarget</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetRegistry</span>
 
 <span class="n">atlas</span> <span class="o">=</span> <span class="n">DatasetRegistry</span><span class="p">()</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"peptideatlas-dog-peptides"</span><span class="p">)</span>  <span class="c1"># After building it.</span>
 <span class="n">source</span><span class="p">,</span> <span class="n">ensembl</span> <span class="o">=</span> <span class="n">atlas</span><span class="o">.</span><span class="n">manifest</span><span class="o">.</span><span class="n">references</span>
