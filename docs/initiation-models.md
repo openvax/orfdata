@@ -292,3 +292,65 @@ reproduces every `#257` reference example within numerical tolerance `1e-5`
 | *MLH1* `c.1A>G` (`ENST00000231790.6`) | `c.89` (5 aa, out of frame) vs `c.103` (722 aa, in frame) | `51` vs `92` | `0.595583` vs `0.271155` | Models disagree (GFP reporter favored `c.103`); `compare_initiation` abstains with `model_conflicts` |
 | *BRCA2* `c.67+3A>G` exon 2 skip (`ENST00000380152.7`) | `c.323` (12 aa, out of frame) vs `c.370` (3,295 aa, in frame) | `100` vs `78` | `0.222911` vs `0.325485` | Models disagree (GFP reporter favored `c.323`); local scores unchanged before/after skip while routes change |
 | Expanded Gao test set (`data.zip`, `prior >= 1.0`) | 767 positives, 9,914 negatives (`ATG/CTG/ACG/GTG/TTG`) | — | Sequence only: AUROC `0.8474`, AP `0.5220`; Combined (`x prior`): AUROC `0.8918`, AP `0.6186` | Loaded via `evaluate_titer_gao_validation` without unpickling (`allow_pickle=False` + static prior parser) |
+
+## Exploratory sequential/competing-ORF scanning flux (`#263`)
+
+For callers exploring quantitative integration across chains of competing or
+sequential uAUGs/uORFs, `orfdata.models` provides a simple, explicitly
+exploratory two-scalar Markov prototype (`simulate_scanning_flux`,
+`compare_scanning_flux`) without altering the conservative abstention and
+ranking rules of `assess_initiation` and `compare_initiation`:
+
+```python
+from orfdata.models import compare_scanning_flux, simulate_scanning_flux
+
+flux = simulate_scanning_flux(
+    transcript_seq,
+    cds_start=271,
+    cds_end=742,
+    five_prime_complete=True,
+)
+print(flux.canonical_cds_flux, flux.canonical_frame_flux, flux.top_sites(3))
+```
+
+### Model structure and caveats
+
+- **Two conserved scalars**: walks AUG candidates 5′ → 3′ tracking `f_ready`
+  (competent 43S complexes starting at `1.0`) and `f_reload` (post-termination
+  40S subunits from short uORFs `<= 40` aa recharging at rate
+  `1 / 40 nt` per nucleotide scanned via `1 - exp(-dx / 40)`).
+- **Capture & reinitiation defaults (zero fitted parameters)**: local Noderer
+  efficiency maps linearly to single-pass capture `min(0.95, E / 130)` (with
+  Kozak-median fallback flagged via `used_fallback_capture=True` when flanks
+  are missing); short terminating uORFs return
+  `init_flux * 0.55 * exp(-aa_length / 20)` to `f_reload` at their stop codon,
+  while overlapping uORFs (`end_offset > start_offset`) and long ORFs
+  (`> 40` aa) contribute zero reinitiation before downstream starts.
+- **In-frame extensions vs main start**: `canonical_frame_flux` sums initiation
+  flux at `cds_start` plus upstream in-frame N-terminal extensions sharing the
+  canonical stop codon; `canonical_cds_flux` tracks `cds_start` alone.
+- **Explicit non-probability caveat**: outputs carry
+  `model="exploratory_scanning_flux"` and `units="relative_scanning_flux"`.
+  They are uncalibrated mechanistic relative flux scores, not calibrated in vivo
+  translation probabilities or protein fold changes.
+
+### Held-out Sample et al. (GSE114002) multi-uAUG benchmark
+
+Evaluated via `evaluate_sample_multi_uaug_flux` on the strictly gene-grouped
+50% held-out split of Sample et al. `human_utrs` (`total >= 100`, `n = 20,736`)
+with zero fitted parameters:
+
+| Held-out human 5′ UTR slice | `-uAUG count` ($\rho$) | `main Noderer` ($\rho$) | `flux` main-only ($\rho$) | `flux` no-reinit ($\rho$) | **Exploratory scanning flux** ($\rho$ / Pearson $r$) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `all` (`n = 20,736`) | `0.543` | `0.122` | `0.514` | `0.548` | **`0.549` / `0.667`** |
+| `uAUG >= 1` (`n = 6,247`) | `0.194` | `0.094` | `0.431` | `0.644` | **`0.658` / `0.681`** |
+| `uAUG == 1` (`n = 4,720`) | — | `0.093` | `0.439` | `0.623` | **`0.639` / `0.647`** |
+| `uAUG >= 2` (`n = 1,527`) | `0.089` | `0.098` | `0.257` | `0.628` | **`0.626` / `0.732`** |
+| `uAUG >= 3` (`n = 311`) | `-0.048` | `0.182` | `0.047` | `0.594` | **`0.594` / `0.799`** |
+
+On the Sample et al. multi-uAUG SNV pairs (`max(ref_uAUG, alt_uAUG) >= 2`,
+`n = 52`), `|delta_flux| >= 0.05` yields 15/15 (100.0%) direction accuracy. On
+curated clinical controls, it correctly ranks *MLH1* `c.1A>G` `c.103` (`0.280`)
+above `c.89` (`0.255`), *BRCA2* exon 2 skip `c.323` (`0.769`) above `c.370`
+(`0.164`), *CDKN2A* `c.-34G>T` repressive (`0.608 -> 0.140`), and *HR* U2HR
+`2T>C` derepressive (`0.017 -> 0.045`).

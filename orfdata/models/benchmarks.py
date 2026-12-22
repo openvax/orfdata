@@ -42,6 +42,7 @@ from .benchmark_sources import (
     resolve_benchmark_source,
 )
 from .compare import compare_initiation
+from .flux import ScanningFluxParams, simulate_scanning_flux
 from .ranking import assess_initiation
 from .scoring import SiteScore, SiteScorer, score_kozak
 from .transcript import (
@@ -888,6 +889,184 @@ def evaluate_sample_screen(
         "isolated_rules": {k: (v["hits"], v["total"]) for k, v in isolated_rules.items()},
         "mechanism_breakdown": {k: tuple(v) for k, v in sorted(mech_breakdown.items(), key=lambda x: -x[1][1])},
         "noderer_context_overlap": check_noderer_context_overlap(context_windows),
+        "rows": rows,
+    }
+
+
+def evaluate_sample_multi_uaug_flux(
+    *,
+    source_paths: Mapping[str, str | PathLike[str]] | None = None,
+    cache_root: str | PathLike[str] | None = None,
+    download: bool = False,
+    split: str = "held_out",
+    min_total_reads: int = 100,
+    params: ScanningFluxParams = ScanningFluxParams(),
+) -> dict[str, Any]:
+    """Benchmark exploratory scanning flux on Sample et al. human 5' UTRs grouped by gene.
+
+    Evaluates :func:`~orfdata.models.simulate_scanning_flux` against simple
+    baselines (``neg_uaug_count``, ``main_noderer``, ``flux_main_only``,
+    ``flux_no_reinit``) across single- and multi-uAUG human 5' UTR leaders
+    from Sample et al. (GSE114002 / GSM3130443 ``library == "human_utrs"``),
+    reporting Spearman rank correlation and Pearson correlation against
+    measured mean ribosome load (``rl``).
+
+    Parameters
+    ----------
+    source_paths : mapping of str to path, optional
+        Optional local file override keyed by ``"sample_gsm3130443"``.
+    cache_root : str or os.PathLike, optional
+        Optional ORFdata cache root override.
+    download : bool, optional
+        If ``True``, fetch ``sample_gsm3130443`` via :class:`~orfdata.SourceStore`.
+    split : {"held_out", "train", "all"}, optional
+        Deterministic gene-grouped split via :func:`assign_grouped_split`
+        (default ``"held_out"``).
+    min_total_reads : int, optional
+        Minimum read-count filter on Sample ``total`` column (default ``100``).
+    params : ScanningFluxParams, optional
+        Scanning-flux model parameters.
+
+    Returns
+    -------
+    dict of str to Any
+        Per-slice correlations, counts, and :class:`BenchmarkMetricRow` entries.
+    """
+    path = resolve_benchmark_source(
+        "sample_gsm3130443",
+        source_paths=source_paths,
+        cache_root=cache_root,
+        download=download,
+    )
+    df = pd.read_csv(path, compression="gzip", low_memory=False)
+    human = df[
+        (df["library"] == "human_utrs")
+        & df["utr"].notna()
+        & df["rl"].notna()
+        & (df["total"] >= min_total_reads)
+    ].copy()
+
+    main_pos = len(SAMPLE_LEADER_25NT) + 50
+    egfp_stop_rel = next(
+        p for p in range(3, len(SAMPLE_EGFP_SEQUENCE) - 2, 3)
+        if SAMPLE_EGFP_SEQUENCE[p : p + 3] in ("TAA", "TAG", "TGA")
+    )
+    cds_end = main_pos + egfp_stop_rel + 3
+    no_reinit_params = ScanningFluxParams(
+        capture_scale=params.capture_scale,
+        max_capture=params.max_capture,
+        reinit_max=0.0,
+        reinit_length_scale_aa=params.reinit_length_scale_aa,
+        reinit_spacing_scale_nt=params.reinit_spacing_scale_nt,
+        reinit_max_aa=params.reinit_max_aa,
+        fallback_kozak_efficiencies=params.fallback_kozak_efficiencies,
+    )
+
+    records: list[dict[str, Any]] = []
+    for row in human[["utr", "rl", "info1"]].to_dict("records"):
+        utr = str(row["utr"]).upper().replace("U", "T")
+        if len(utr) != 50 or any(b not in "ACGT" for b in utr):
+            continue
+        gene = str(row["info1"]) if pd.notna(row["info1"]) else utr
+        if split != "all" and assign_grouped_split(gene) != split:
+            continue
+        seq = SAMPLE_LEADER_25NT + utr + SAMPLE_EGFP_SEQUENCE
+        assessment = assess_initiation(
+            seq,
+            cds_start=main_pos,
+            cds_end=cds_end,
+            five_prime_complete=True,
+            three_prime_complete=True,
+            include_near_cognate=False,
+        )
+        uaug_count = sum(1 for c in assessment.candidates if c.is_aug and c.start_offset < main_pos)
+        main_cand = assessment.candidate_at(main_pos)
+        main_nod = (
+            float(main_cand.noderer_score.value)
+            if main_cand is not None
+            and main_cand.noderer_score is not None
+            and main_cand.noderer_score.is_scored
+            and main_cand.noderer_score.value is not None
+            else 80.0
+        )
+        flux_full = simulate_scanning_flux(assessment, params=params)
+        flux_nr = simulate_scanning_flux(assessment, params=no_reinit_params)
+        records.append(
+            {
+                "gene": gene,
+                "rl": float(row["rl"]),
+                "uaug_count": uaug_count,
+                "neg_uaug": -float(uaug_count),
+                "main_noderer": main_nod,
+                "flux_frame": float(flux_full.canonical_frame_flux or 0.0),
+                "flux_main_only": float(flux_full.canonical_cds_flux or 0.0),
+                "flux_no_reinit": float(flux_nr.canonical_frame_flux or 0.0),
+            }
+        )
+
+    slices = (
+        ("human_utrs_all", records),
+        ("human_utrs_uaug_ge1", [r for r in records if r["uaug_count"] >= 1]),
+        ("human_utrs_uaug_eq1", [r for r in records if r["uaug_count"] == 1]),
+        ("human_utrs_uaug_ge2", [r for r in records if r["uaug_count"] >= 2]),
+        ("human_utrs_uaug_ge3", [r for r in records if r["uaug_count"] >= 3]),
+    )
+    methods = (
+        ("neg_uaug_count", "neg_uaug"),
+        ("main_noderer", "main_noderer"),
+        ("exploratory_flux_main_only", "flux_main_only"),
+        ("exploratory_flux_no_reinit", "flux_no_reinit"),
+        ("exploratory_scanning_flux", "flux_frame"),
+    )
+
+    rows: list[BenchmarkMetricRow] = []
+    slice_summary: dict[str, dict[str, Any]] = {}
+    for slice_name, subset in slices:
+        if not subset:
+            continue
+        y = [r["rl"] for r in subset]
+        n_genes = len({r["gene"] for r in subset})
+        s_info: dict[str, Any] = {"n": len(subset), "genes": n_genes, "methods": {}}
+        for method_name, field in methods:
+            xs = [r[field] for r in subset]
+            rho = spearman_rank_correlation(xs, y)
+            pear = pearson_correlation(xs, y)
+            s_info["methods"][method_name] = {"spearman_rho": rho, "pearson_r": pear}
+            rows.append(
+                BenchmarkMetricRow(
+                    benchmark="sample_multi_uaug_flux",
+                    slice_name=slice_name,
+                    outcome_dimension="ribosome_loading_magnitude",
+                    method=method_name,
+                    total=len(subset),
+                    eligible=len(subset),
+                    unassessed=0,
+                    resolved=len(subset),
+                    correct=None,
+                    coverage=1.0,
+                    abstention_rate=0.0,
+                    accuracy_resolved=None,
+                    error_resolved=None,
+                    topk_recall=None,
+                    magnitude_spearman=rho,
+                    ci_low=None,
+                    ci_high=None,
+                    cluster_unit="gene_id",
+                    cluster_count=n_genes,
+                    notes=(
+                        f"split={split}; pearson_r={pear:.3f}"
+                        if pear is not None
+                        else f"split={split}; constant predictor"
+                    ),
+                )
+            )
+        slice_summary[slice_name] = s_info
+
+    return {
+        "split": split,
+        "evaluated_utrs": len(records),
+        "params": params.to_dict(),
+        "slices": slice_summary,
         "rows": rows,
     }
 

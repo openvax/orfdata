@@ -1,3 +1,10 @@
+# 0.76.0
+
+- Add a simple, explicitly exploratory sequential/competing-ORF ribosome scanning-flux prototype in `orfdata.models.flux` (`simulate_scanning_flux`, `compare_scanning_flux`, `ScanningFluxParams`, `ScanningFluxResult`, `SiteFlux`, `FluxComparison`, `estimate_capture_fraction`) without changing default `assess_initiation` or `compare_initiation` selection/abstention rules (#263):
+  - Uses a two-scalar conserved Markov sweep (`f_ready` competent 43S complexes plus `f_reload` post-termination 40S subunits reloading after short upstream ORFs `<= 40` aa) capturing leaky scanning, overlapping uORF attenuation, short-uORF length/spacing reinitiation, and upstream in-frame N-terminal extension flux (`canonical_frame_flux`).
+  - Add `evaluate_sample_multi_uaug_flux` in `orfdata.models.benchmarks` benchmarking the zero-fitted-parameter prototype on gene-grouped held-out Sample et al. (GSE114002) human 5' UTRs (`uAUG >= 1`: Spearman rho `0.658`, `r = 0.681` vs `-uAUG` `0.194` and `main Noderer` `0.094`; `uAUG >= 3`: `r = 0.799`), plus unit tests in `tests/test_scanning_flux.py` and documentation in `docs/initiation-models.md`.
+  - Fix optional TITER real-weight regression tests in `tests/test_titer.py` to check local weight availability at runtime rather than collection time so `conftest.py` cache isolation works cleanly even when TITER weights are cached on the host.
+
 # 0.75.0
 
 - Add optional local TITER translation initiation context scoring (`orfdata.models.titer`) alongside Noderer 2014 without changing Noderer's API or units (#257):
