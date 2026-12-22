@@ -60,7 +60,7 @@ explicit `condition_aggregate` selection. Replicate numbers alone never join
 samples. Label-free methods have different calibrations and no inferred RNA pair.
 
 ```python
-from orfdata import DatasetRegistry
+from orfdata.datasets import DatasetRegistry
 
 dataset = DatasetRegistry().open("copy-yeast-abundance")
 match = next(
@@ -97,7 +97,7 @@ RNA dataset and a curated JSON list of `OrthologyMapping` records:
 
 ```python
 import json
-from orfdata import OrthologyMapping, compare_orthologs
+from orfdata.pairing import OrthologyMapping, compare_orthologs
 
 with open("curated-yeast-mammal-orthology.json") as handle:
     mappings = [OrthologyMapping.from_dict(row) for row in json.load(handle)]

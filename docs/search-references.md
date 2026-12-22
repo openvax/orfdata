@@ -15,7 +15,8 @@ These are uncompressed, no-isoform UniProt search sets from data release
 unknown. ORFdata does not replace them with a current proteome.
 
 ```python
-from orfdata import DatasetRegistry, ScopedTarget
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry
 
 registry = DatasetRegistry()
 name, version = "pfizer-atlas-dog-protein", "2026-10-12.1"

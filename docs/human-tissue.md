@@ -22,7 +22,8 @@ orfdata datasets download wang-human-tissue-abundance --version 2026-10-12.1
 ```
 
 ```python
-from orfdata import DatasetRegistry, ScopedTarget
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry
 
 registry = DatasetRegistry()
 dataset = registry.open("wang-human-tissue-abundance", "2026-10-12.1")

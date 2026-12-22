@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import warnings
 import zlib
 from collections import Counter
 from copy import copy, deepcopy
@@ -953,6 +954,14 @@ class UORFRecord(ORFRecord):
     species: str = "homo_sapiens"
     source: str = "gencode_phase1"
 
+    def __post_init__(self):
+        warnings.warn(
+            "UORFRecord is deprecated and will be removed in orfdata 1.0.0; use ORFRecord instead.",
+            DeprecationWarning,
+            stacklevel=3,
+        )
+        super().__post_init__()
+
 
 class UORFCatalog(ORFCatalog):
     """Legacy human upstream-ORF compatibility subclass of `ORFCatalog`.
@@ -964,6 +973,11 @@ class UORFCatalog(ORFCatalog):
     """
 
     def __init__(self, records, metadata):
+        warnings.warn(
+            "UORFCatalog is deprecated and will be removed in orfdata 1.0.0; use ORFCatalog instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         records = tuple(records)
         if any(r.biotype not in ("uORF", "uoORF") for r in records):
             raise ValueError("Invalid upstream ORF/evidence")
@@ -980,9 +994,17 @@ UORFPeptide = PeptideEvidence
 
 def load_uorf_catalog(path=None, *, expected_sha256=None):
     """Upstream ORFs (uORF, uoORF) from the bundled catalogue, or from a local file."""
+    warnings.warn(
+        "load_uorf_catalog() is deprecated and will be removed in orfdata 1.0.0; "
+        "use load_catalog() instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     catalog = _load_catalog(path, expected_sha256=expected_sha256)
     records = tuple(r for r in catalog.records if r.biotype in ("uORF", "uoORF"))
-    return UORFCatalog(records, catalog.metadata)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        return UORFCatalog(records, catalog.metadata)
 
 
 # Catalogues shipped in the package, by species and assembly.

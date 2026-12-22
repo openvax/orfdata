@@ -275,7 +275,7 @@ orfdata --species human --evidence all --format fasta > nc-orfs.fasta
 ```
 
 ```python
-from orfdata import viral_reference
+from orfdata.viral import viral_reference
 
 ref = viral_reference("NC_001526.4")
 viral_by_id = {orf.orf_id: orf for orf in ref.orfs}
@@ -293,7 +293,7 @@ virus_only = combined.filter(lambda entry: entry.kind == "viral")
 Keep protein origin separate from sample-specific sequence changes by supplying altered amino acids as `DerivedProtein` (orfdata does not infer sequences from VCFs or assert expression):
 
 ```python
-from orfdata import DerivedProtein
+from orfdata.proteome import DerivedProtein
 
 altered = DerivedProtein(
     accession="sample-A:protein-1",

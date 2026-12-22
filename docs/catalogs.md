@@ -21,7 +21,7 @@ Caller-supplied registry workflow:
 
 ```python
 import json
-from orfdata import CatalogRegistry
+from orfdata.catalogs import CatalogRegistry
 
 with open("catalog-registry.json") as handle:
     registry = CatalogRegistry(json.load(handle))
@@ -214,7 +214,7 @@ proteome = Proteome.build(genome, nc_orf_sources="ms")  # 104,970 reference prot
 
 #### Names, contigs and mitochondria
 
-`orfdata genomes names` (`orfdata.reference_names()`) lists all exact case-insensitive aliases accepted by `load_genome`, `install_genome`, and `genomes` commands (so `load_genome("hs1")` opens `t2t-chm13`; Varcode matches these in FASTA paths and VCF `##reference` lines):
+`orfdata genomes names` (`orfdata.genomes.reference_names()`) lists all exact case-insensitive aliases accepted by `load_genome`, `install_genome`, and `genomes` commands (so `load_genome("hs1")` opens `t2t-chm13`; Varcode matches these in FASTA paths and VCF `##reference` lines):
 
 | Name | Files | Mitochondrion |
 |---|---|---|
@@ -227,7 +227,7 @@ proteome = Proteome.build(genome, nc_orf_sources="ms")  # 104,970 reference prot
 
 - **Mitochondria:** both `CP068254.1` and rCRS (`NC_012920.1`) are 16,569 bp, offset by 576–577 bp (`CP068254.1` starts at rCRS 577), so only the assembly name distinguishes them. Because Ensembl rapid-release lacks mitochondrial genes, `t2t-chm13` bundles Ensembl GRCh38 release 115's rCRS annotation (37 genes / 13 protein-coding, ~12 KB, rebuilt and verified by `tools/build_rcrs_mitochondrion.py`) on contig `NC_012920.1`, leaving CHM13's `MT` unannotated.
 - **Unmapped drafts:** `T2T-CHM13v1.0` (`GCA_009914755.2`, `chm13.draft_v1.0`, differing in 23/24 contig lengths), v0.7/v0.9 drafts, and bare `chm13` map to no genome and explain why.
-- **Contig aliases:** `orfdata genomes contigs hs1` (`orfdata.contig_aliases("hs1")`) returns Ensembl, UCSC, GenBank (`CP068277.2`), RefSeq (`NC_060925.1`), and length values from NCBI's assembly report for only the contigs present in that alias (no `Y` for `_noY`, no `MT` for `GCF_009914755.1`, `chrM`→`NC_012920.1` for `_rCRS`; chr1 is 248,387,328 bp vs GRCh38's 248,956,422 bp).
+- **Contig aliases:** `orfdata genomes contigs hs1` (`orfdata.genomes.contig_aliases("hs1")`) returns Ensembl, UCSC, GenBank (`CP068277.2`), RefSeq (`NC_060925.1`), and length values from NCBI's assembly report for only the contigs present in that alias (no `Y` for `_noY`, no `MT` for `GCF_009914755.1`, `chrM`→`NC_012920.1` for `_rCRS`; chr1 is 248,387,328 bp vs GRCh38's 248,956,422 bp).
 
 ## Lifting a catalogue by hand
 
@@ -249,7 +249,8 @@ orfdata lift --species human --to GRCh37 --output orfs-grch37.json.gz
 `orfdata lift` prints a summary to stderr (`--json` to stdout, `--summary FILE` to file) and accepts `--catalog FILE` and `--chain FILE`; feed the output back to `orfdata proteome --nc-orf-sources`. In Python:
 
 ```python
-from orfdata import download_chain, lift_catalog, load_catalog, load_chain
+from orfdata import load_catalog
+from orfdata.liftover import download_chain, lift_catalog, load_chain
 
 download_chain("GRCh38", "GRCh37")  # Once; checksum-verified. download_chains() gets them all.
 grch37 = lift_catalog(load_catalog(), load_chain("GRCh38", "GRCh37"))

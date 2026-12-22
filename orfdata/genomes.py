@@ -8,6 +8,7 @@ genome offline, with its species set so ``Proteome.build`` and
 """
 
 import json
+import warnings
 from dataclasses import dataclass, field
 from importlib.resources import files
 from typing import TYPE_CHECKING, Mapping, Optional
@@ -166,10 +167,6 @@ def resolve_pinned_genome(name):
     return _lookup(name)[0]
 
 
-def _pinned(name):
-    return resolve_pinned_genome(name)
-
-
 def contig_aliases(name):
     """The sequences in files named ``name``, under each of their names, with their lengths.
 
@@ -257,7 +254,7 @@ def install_genome(name, *, force=False, source_paths=None, cache_root=None, dow
     annotation assets. Omitting it preserves the annotation-only installation.
     Returns the opened genome.
     """
-    genome = _pinned(name)
+    genome = resolve_pinned_genome(name)
     paths = None
     if source_paths:
         unknown = set(source_paths) - set(_ROLES)
@@ -295,7 +292,7 @@ def load_genome(name, *, cache_root=None, genome_fasta_path_or_url=None):
         For an unknown name, a name of another version of the assembly, or a
         damaged installation.
     """
-    genome = _pinned(name)
+    genome = resolve_pinned_genome(name)
     pinned = genome.name
     status = genome_registry(genome, cache_root).inspect(pinned, "1", verify_files=False).status
     root = "" if cache_root is None else f", cache_root={str(cache_root)!r}"
@@ -420,8 +417,14 @@ def _with_mitochondria(genome, gtf, index):
 
 
 def __getattr__(name):
-    """Lazily expose PyEnsembl-backed genome classes without importing PyEnsembl on module load."""
+    """Lazily expose deprecated PyEnsembl-backed genome classes without importing PyEnsembl on module load."""
     if name == "PinnedEnsemblGenome":
+        warnings.warn(
+            "PinnedEnsemblGenome is deprecated and will be removed in orfdata 1.0.0; "
+            "use load_genome() or pyensembl.Genome instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         from ._pinned_genome import PinnedEnsemblGenome
 
         globals()["PinnedEnsemblGenome"] = PinnedEnsemblGenome

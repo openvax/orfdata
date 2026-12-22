@@ -203,8 +203,7 @@ def assembly_report(path):
 
 
 def test_every_t2t_name_opens_the_pin_with_its_own_mitochondrion():
-    from orfdata import reference_names
-    from orfdata.genomes import _pinned
+    from orfdata.genomes import reference_names, resolve_pinned_genome
 
     names = reference_names()
     assert list(names.columns) == ["name", "genome", "mitochondrion", "note"]
@@ -213,15 +212,14 @@ def test_every_t2t_name_opens_the_pin_with_its_own_mitochondrion():
     assert {name: found[name] for name in OLDER_T2T} == {name: (None, None) for name in OLDER_T2T}
     assert len(names) == len(T2T_NAMES) + len(OLDER_T2T) and names["name"].is_unique
     for name in T2T_NAMES:
-        assert _pinned(name).name == _pinned(name.upper()).name == "t2t-chm13"
+        assert resolve_pinned_genome(name).name == resolve_pinned_genome(name.upper()).name == "t2t-chm13"
     # Bare "chm13" names every version, so it selects none.
     with pytest.raises(ValueError, match="No pinned genome 'chm13'.*orfdata genomes names"):
-        _pinned("chm13")
+        resolve_pinned_genome("chm13")
 
 
 def test_older_t2t_versions_say_why_their_coordinates_differ():
-    from orfdata import contig_aliases, reference_names
-    from orfdata.genomes import _pinned
+    from orfdata.genomes import contig_aliases, reference_names, resolve_pinned_genome
 
     v10 = {row[0]: int(row[8]) for row in assembly_report(T2T / "GCA_009914755.2_T2T-CHM13v1.0_assembly_report.txt")}
     v20 = {row[0]: int(row[8]) for row in assembly_report(T2T / "GCA_009914755.4_T2T-CHM13v2.0_assembly_report.txt")}
@@ -229,7 +227,7 @@ def test_older_t2t_versions_say_why_their_coordinates_differ():
     assert sum(v10[name] != v20[name] for name in v10) == 23 and len(v10) == 24
     notes = reference_names().set_index("name")["note"]
     for name in OLDER_T2T:
-        for call in (_pinned, contig_aliases, load_genome):
+        for call in (resolve_pinned_genome, contig_aliases, load_genome):
             with pytest.raises(ValueError, match=f"{name} has no pinned genome. ") as error:
                 call(name)
             assert str(error.value).endswith(notes[name])

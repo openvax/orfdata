@@ -83,7 +83,8 @@ A mapping is `unmapped` when any of its rows is marked. Release 2026-10-16.1
 attributions (2,242 rows), so it missed the disguised reads.
 
 ```python
-from orfdata import DatasetRegistry, ScopedTarget
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry
 
 registry = DatasetRegistry()
 ligands = registry.open("kaabinejadian-dog-dla-ligands")  # After downloading it.
@@ -161,7 +162,8 @@ orfdata datasets build peptideatlas-dog-peptides
 
 ```python
 from pyensembl import EnsemblRelease
-from orfdata import DatasetRegistry, ScopedTarget
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry
 
 atlas = DatasetRegistry().open("peptideatlas-dog-peptides")  # After building it.
 source, ensembl = atlas.manifest.references

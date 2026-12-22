@@ -9,7 +9,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from orfdata import QuantitativeDataset
+from orfdata.dataset import QuantitativeDataset
 
 
 def main():

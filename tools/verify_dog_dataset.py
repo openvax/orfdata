@@ -21,8 +21,7 @@ from functools import lru_cache
 from itertools import zip_longest
 from pathlib import Path
 
-from orfdata import QuantitativeDataset
-from orfdata.dataset import _json
+from orfdata.dataset import QuantitativeDataset, _json
 from orfdata.search_reference import SearchReference
 from orfdata.sources.pfizer import _audit
 from orfdata.sources.pfizer_attribution import ENDPOINTS, CanineEvidence

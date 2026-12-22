@@ -392,7 +392,9 @@ remains outside the current API.
 `load_uorf_catalog()` preserves Isovar's upstream-only `UORFCatalog` view (3,771
 `uORF` and `uoORF` models filtered from the single bundled `orf-evidence`
 catalogue, while still reading user-supplied legacy `isovar.uorf_evidence.v1`
-files via `load_uorf_catalog(path)`). New code should use the broader
+files via `load_uorf_catalog(path)`). Both `load_uorf_catalog()` and the
+`UORFCatalog` / `UORFRecord` / `UORFPeptide` aliases are deprecated and
+scheduled for removal in `orfdata 1.0.0`; new code should use the broader
 `load_catalog()` API.
 
 ## Other species

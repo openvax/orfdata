@@ -5,7 +5,8 @@ and processed precursors. The examples continue one Python session:
 
 ```python
 from pyensembl import EnsemblRelease
-from orfdata import ProteinProduct, SourceRNA, TranscriptORF, annotated_orfs, extra_orfs, rfam_ires
+from orfdata import TranscriptORF, annotated_orfs, extra_orfs
+from orfdata.rna import ProteinProduct, SourceRNA, rfam_ires
 
 genome = EnsemblRelease(115, species="human")
 orfs = extra_orfs(genome)  # Every bundled catalogue ORF on every transcript carrying it.

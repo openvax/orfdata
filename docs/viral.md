@@ -7,7 +7,7 @@ This page covers ORFdata's GDC viral coding references for human tumour samples:
 `gdc-viruses` is ORFdata's default 200-reference human viral collection following the [published `GRCh38.d1.vd1` viral inventory](https://gdc.cancer.gov/system/files/public/file/GRCh83.d1.vd1_virus_decoy.txt) (189 HPV + 11 other viruses; the source URL spells `GRCh83` and is pinned verbatim). Query the bundled offline inventory (`pandas.DataFrame` with provenance in `.attrs`):
 
 ```python
-from orfdata import viral_panel_coverage
+from orfdata.viral import viral_panel_coverage
 
 coverage = viral_panel_coverage()            # one row per screened reference
 available = viral_panel_coverage(available=True)
@@ -37,7 +37,7 @@ Alongside the inventory, ORFdata packages two offline **source summaries** (chec
 | [`gdc-grch38-d1-vd1-pave.tsv`](https://github.com/openvax/orfdata/blob/main/orfdata/data/viral/gdc-grch38-d1-vd1-pave.tsv) | 189 | the PaVE reference the inventory names for each papillomavirus row |
 
 ```python
-from orfdata import viral_collection
+from orfdata.viral import viral_collection
 
 summary = viral_collection("gdc-viruses").source_summary("pave")
 print(summary.at["HPV16", "sequence_md5"], int(summary.at["HPV16", "coding_features"]))
@@ -194,7 +194,7 @@ By default ORFdata keeps each inventory submission's own CDS annotations (fillin
 Python API for cached downloads, offline opens, subsets, PyEnsembl integration, summaries, and unified discovery:
 
 ```python
-from orfdata import (
+from orfdata.viral import (
     ViralReferenceFiles,
     download_viral_references,
     open_viral_references,
@@ -229,7 +229,7 @@ print(cancer.protein_fasta)
 ```
 
 ```python
-from orfdata import viral_genome
+from orfdata.viral import viral_genome
 
 genome = viral_genome(references)
 print(genome.transcript_by_id("AY446894.2_cds1").protein_sequence)
@@ -241,7 +241,7 @@ orfdata viral summary --subset cancer-causing --json
 ```
 
 ```python
-from orfdata import viral_reference_summary
+from orfdata.viral import viral_reference_summary
 
 summary = viral_reference_summary(subsets=["cancer-causing"])
 print(summary["genome_count"], summary["transcript_count"])
@@ -262,7 +262,7 @@ Use `--json` / `--verify` or Python `list_data()`. Downloading the GDC collectio
 `viral_taxonomy()` returns offline curated host-association, ICTV species, genus, cancer-evidence, alias, and source-caveat metadata for all 200 historical `GRCh38.d1.vd1` GDC entries plus separately qualified non-GDC references such as **HDV** (`NC_001653.2`, IARC Group 1, absent from the historical GDC inventory):
 
 ```python
-from orfdata import viral_orfs, viral_reference, viral_references, viral_taxonomy
+from orfdata.viral import viral_orfs, viral_reference, viral_references, viral_taxonomy
 
 # Curated offline metadata for all 200 GDC entries + non-GDC HDV (201 rows)
 tax = viral_taxonomy()

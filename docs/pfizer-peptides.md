@@ -45,7 +45,7 @@ source FASTA. After installation:
 
 ```python
 from itertools import islice
-from orfdata import DatasetRegistry
+from orfdata.datasets import DatasetRegistry
 
 dataset = DatasetRegistry().open("pfizer-atlas-dog-peptide-evidence")
 target = next(dataset.measurements(status="measured")).target

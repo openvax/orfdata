@@ -25,7 +25,8 @@ orfdata datasets query pfizer-atlas-dog-rna --sample 1 --unit counts
 ```
 
 ```python
-from orfdata import DatasetRegistry, ScopedTarget
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry
 
 registry = DatasetRegistry()
 dataset = registry.open("pfizer-atlas-dog-rna", "2026-10-12.1")
