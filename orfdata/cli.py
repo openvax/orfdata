@@ -103,8 +103,9 @@ COMMAND_TABLE = {
 COMMAND_ALIASES = {"download": "data", "downloads": "data"}
 # Each command's guide line by name, as before COMMAND_TABLE existed.
 COMMANDS = {name: command.description for name, command in COMMAND_TABLE.items()}
-# Release in which the deprecated 'orfdata --option ...' root-query fallback will be removed.
-ROOT_QUERY_REMOVAL_VERSION = "1.0.0"
+# Release in which deprecated CLI compatibility aliases and root-query fallback will be removed.
+CLI_REMOVAL_VERSION = "1.0.0"
+ROOT_QUERY_REMOVAL_VERSION = CLI_REMOVAL_VERSION
 
 
 def command_guide(prog="orfdata", *, parsers=None):
@@ -136,7 +137,7 @@ def command_guide(prog="orfdata", *, parsers=None):
                f"  {prog} data info NAME            Inspect a resource before fetching it\n"
                f"  {prog} help COMMAND              Find subcommands and options\n\n"
                "Tables and summaries are the default; use --json for machine-readable output.\n"
-               "'download' and 'downloads' are aliases for 'data'.\n"
+               "'download' and 'downloads' are deprecated aliases for 'data' (removed in 1.0.0).\n"
                "Documentation: https://openvax.github.io/orfdata/")
     parser.add_argument("--version", action="store_true", help="Show the installed version")
     commands = parser.add_subparsers()
@@ -255,7 +256,17 @@ def run(argv=None, prog=None, *, catalog_loader=None):
         return query(argv, prog + " query", catalog_loader=catalog_loader)
     if name == "query":  # The one command that takes a catalogue loader.
         return query(arguments, prog + " query", catalog_loader=catalog_loader)
-    command = COMMAND_TABLE.get(COMMAND_ALIASES.get(name, name))
+    canonical = COMMAND_ALIASES.get(name)
+    if canonical is not None:
+        message = (
+            f"Running '{prog} {name} ...' is deprecated and will be removed in "
+            f"orfdata {CLI_REMOVAL_VERSION}; use '{prog} {canonical} ...' instead."
+        )
+        warnings.warn(message, DeprecationWarning, stacklevel=2)
+        print(f"{prog}: warning: {message}", file=sys.stderr)
+        command = COMMAND_TABLE[canonical]
+    else:
+        command = COMMAND_TABLE.get(name)
     if command is None or command.function is None:
         command_guide(prog).error(f"Unknown command {name!r}")  # Exits with status 2.
         raise SystemExit(2)

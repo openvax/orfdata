@@ -70,26 +70,27 @@ def test_setup_chooses_collections_like_catalogues():
 
 
 def test_cli_listings_are_readable_and_machine_readable(capsys):
-    run(["download", "list", "--limit", "0"])
+    run(["data", "list", "--limit", "0"])
     output = capsys.readouterr().out
     assert "KIND" in output and "gdc-viruses" in output and "orfdata data fetch" in output
 
-    run(["download", "list", "--kind", "viral", "--json"])
+    run(["data", "list", "--kind", "viral", "--json"])
     rows = json.loads(capsys.readouterr().out)
     assert [row["name"] for row in rows] == ["gdc-viruses"]
     assert rows[0]["contexts"] == ["cancer-transcriptome-screening"]
     assert rows[0]["installed"] is False
 
-    run(["download", "status", "--kind", "viral"])
+    run(["data", "status", "--kind", "viral"])
     assert "No matching resources" in capsys.readouterr().out
 
     with pytest.raises(SystemExit):
-        run(["download", "list", "--context", "nonsense"])
+        run(["data", "list", "--context", "nonsense"])
     assert "Unknown viral context" in capsys.readouterr().err
 
 
 def test_setup_reports_what_each_collection_needed(monkeypatch, tmp_path):
-    from orfdata import install_species, liftover
+    from orfdata import liftover
+    from orfdata.install import install_species
     from orfdata.resource_kinds import get_resource_kind
 
     viral_kind = get_resource_kind("viral")

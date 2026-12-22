@@ -42,16 +42,16 @@ machine_record: dict[str, object] = all_resources[0].to_dict()
 ```
 
 ```sh
-orfdata download list --kind viral --species human
-orfdata download list --all-versions
-orfdata download list --missing
-orfdata download status --json
-orfdata download viral --species human
-orfdata download catalog NAME
-orfdata download dataset NAME
-orfdata download reference DATASET
-orfdata download genome NAME
-orfdata download chains --species human
+orfdata data list --kind viral --species human
+orfdata data list --all-versions
+orfdata data list --missing
+orfdata data status --json
+orfdata data viral --species human
+orfdata data catalog NAME
+orfdata data dataset NAME
+orfdata data reference DATASET
+orfdata data genome NAME
+orfdata data chains --species human
 ```
 
 Each `DataStatus` reports kind, name, version, default flag, species, download/installed sizes, contexts, local state (`RESOURCE_STATES`: `available`, `bundled`, `missing`, `damaged`, `inaccessible`), raw `datacache_status`, acquisition method/command, and cache path. `data fetch` and `setup` share `ACQUISITION_ACTIONS` (`downloaded`, `built`, `repaired`, `replaced`, `already installed`, `skipped`, `failed`). Unknown kinds, species, or contexts raise rather than returning empty results.
@@ -74,7 +74,7 @@ Why `--resume` is opt-in (disk & concurrency tradeoffs):
 
 ### Content-addressed source store and pruning
 
-Catalogue/dataset builds and `orfdata setup` cache verified pinned inputs under `<orfdata-cache>/sources/<sha256>/` (`orfdata.SourceStore`), re-verifying SHA-256 on every lookup and seeding offline from matching local PyEnsembl caches when available.
+Catalogue/dataset builds and `orfdata setup` cache verified pinned inputs under `<orfdata-cache>/sources/<sha256>/` (`orfdata.source_store.SourceStore`), re-verifying SHA-256 on every lookup and seeding offline from matching local PyEnsembl caches when available.
 
 ```sh
 orfdata data prune                     # Dry-run: stale bundle generations
@@ -83,7 +83,7 @@ orfdata data prune --sources           # Dry-run: include cached build sources
 orfdata data prune --sources --yes     # Delete stale generations and sources/
 ```
 
-In Python: `orfdata.prune_source_store(cache_root=..., apply=True)`.
+In Python: `orfdata.source_store.prune_source_store(cache_root=..., apply=True)`.
 
 ## Viral collections and contexts
 
@@ -110,15 +110,15 @@ pave: DataFrame = collection.source_summary("pave")    # another declared source
 | Contexts | `cancer-transcriptome-screening` (`cancer`) | GDC human cancer-transcriptome screening context |
 
 ```sh
-orfdata download viral --species human
+orfdata data viral --species human
 orfdata viral contexts
-orfdata download viral --context cancer  # all 200 GDC screening references
+orfdata data viral --context cancer  # all 200 GDC screening references
 # Once another listed context is published, select its union or intersection:
-orfdata download viral --context cancer-transcriptome-screening --context <another-listed-context>
-orfdata download viral --context cancer-transcriptome-screening --context <another-listed-context> --context-match all
-orfdata download viral --subset cancer-integrated-driver
-orfdata download viral --subset cancer-causing
-orfdata download viral --subset cancer-associated
+orfdata data viral --context cancer-transcriptome-screening --context <another-listed-context>
+orfdata data viral --context cancer-transcriptome-screening --context <another-listed-context> --context-match all
+orfdata data viral --subset cancer-integrated-driver
+orfdata data viral --subset cancer-causing
+orfdata data viral --subset cancer-associated
 ```
 
 - **Separate facts:** versioned accession/CDS identifies the product; collection/context (`--context`, repeatable; `--context-match all` for intersection) records selection; `--species` records target analysis species (not source-host claim); source-host taxon is populated only when established by the source.
