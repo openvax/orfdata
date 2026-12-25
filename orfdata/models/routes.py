@@ -155,8 +155,6 @@ def assess_routes(
     long_strong_terminated_count = 0
     # Latest terminated AUG by end_offset: (end_offset, start_offset, stop_offset, aa_length, codon, eff, strength)
     latest_terminator: tuple[int, int, int | None, int, str, int | None, str] | None = None
-    # Track short terminators for reinitiation (keep most recent short terminator by end_offset)
-    latest_short_terminator: tuple[int, int, int | None, int, str, int | None, str] | None = None
     upstream_supported_non_aug = 0
     results: list[RouteAssessment] = []
 
@@ -175,10 +173,6 @@ def assess_routes(
             terminated_count += 1
             if latest_terminator is None or end_off >= latest_terminator[0]:
                 latest_terminator = item
-            if aa_len <= reinitiation_max_aa and (
-                latest_short_terminator is None or end_off >= latest_short_terminator[0]
-            ):
-                latest_short_terminator = item
 
         spanning_count = len(spanning_heap)
         upstream_aug_count = spanning_count + terminated_count
@@ -195,16 +189,14 @@ def assess_routes(
             nearest_term_aa = latest_terminator[3]
             nearest_spacing = pos - latest_terminator[0]
 
-        reinit_permissive = False
-        if (
+        reinit_permissive = (
             spanning_count == 0
             and terminated_count > 0
             and long_strong_terminated_count == 0
-            and latest_short_terminator is not None
-        ):
-            short_spacing = pos - latest_short_terminator[0]
-            if short_spacing >= reinitiation_min_spacing_nt:
-                reinit_permissive = True
+            and latest_terminator is not None
+            and latest_terminator[3] <= reinitiation_max_aa
+            and (pos - latest_terminator[0]) >= reinitiation_min_spacing_nt
+        )
 
         # Determine mechanistic access route and reachability.
         reasons: list[str] = []
@@ -221,9 +213,9 @@ def assess_routes(
                 access_route = "reinitiation_or_leaky_scanning"
                 reachable = True
                 reasons.append(
-                    f"reinitiation_after_short_upstream_orf_{latest_short_terminator[3]}aa_"
-                    f"{pos - latest_short_terminator[0]}nt_spacing"
-                    if latest_short_terminator is not None
+                    f"reinitiation_after_short_upstream_orf_{latest_terminator[3]}aa_"
+                    f"{pos - latest_terminator[0]}nt_spacing"
+                    if latest_terminator is not None
                     else "reinitiation_after_short_upstream_orf"
                 )
             elif long_strong_terminated_count > 0:
