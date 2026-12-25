@@ -72,7 +72,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#transcript-wide-initiation-models" class="md-skip">
+        <a href="#transcript-wide-translation-initiation-site-tis-models" class="md-skip">
           Skip to content
         </a>
       
@@ -582,6 +582,28 @@
     <span class="md-ellipsis">
       
         Single-transcript assessment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#separating-annotations-candidate-codons-experimental-evidence-and-model-predictions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Separating annotations, candidate codons, experimental evidence, and model predictions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connecting-to-varcode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connecting to Varcode
       
     </span>
   </a>
@@ -1645,6 +1667,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#separating-annotations-candidate-codons-experimental-evidence-and-model-predictions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Separating annotations, candidate codons, experimental evidence, and model predictions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connecting-to-varcode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connecting to Varcode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#paired-reference-versus-alternate-comparison" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1814,19 +1858,24 @@
   
 
 
-<h1 id="transcript-wide-initiation-models">Transcript-wide initiation models<a class="headerlink" href="#transcript-wide-initiation-models" title="Permanent link">&para;</a></h1>
-<p>ORFdata 0.73.0, 21 December 2026</p>
-<p><code>orfdata.models</code> compares competing translation initiation sites and selects
-candidate open reading frames (ORFs) across a mature transcript or assembled
-RNA fragment. It is distinct from <code>orfdata.model</code>, which holds bound reference
-ORF data types (<code>ORFModel</code>, <code>TranscriptORF</code>).</p>
+<h1 id="transcript-wide-translation-initiation-site-tis-models">Transcript-wide translation initiation site (TIS) models<a class="headerlink" href="#transcript-wide-translation-initiation-site-tis-models" title="Permanent link">&para;</a></h1>
+<p>ORFdata 0.80.0, 25 December 2026</p>
+<p><code>orfdata.models</code> evaluates competing <strong>translation initiation sites (TIS)</strong>
+(also called <strong>translation start sites</strong> in
+<a href="https://github.com/openvax/varcode">Varcode</a>) and candidate open reading
+frames (ORFs) across a mature transcript or assembled RNA fragment. Reserve
+<strong>TSS</strong> strictly for <strong>transcription start site</strong>: a transcript's 5′ cap
+(TSS), a candidate translation start codon (TIS), and the reference annotated
+coding start can occupy different positions. <code>orfdata.models</code> is distinct from
+<code>orfdata.model</code>, which holds bound reference ORF data types (<code>ORFModel</code>,
+<code>TranscriptORF</code>).</p>
 <p>A DNA-predicted mature transcript from <a href="https://github.com/openvax/varcode">Varcode</a>
 and a sequence-identical RNA assembly from <a href="https://github.com/openvax/isovar">Isovar</a>
 receive identical candidate starts, ORF boundaries, route assessments, and
 sequence-based rankings. Everything runs offline without PyEnsembl, BAM
 alignments, TITER weights, or a fitted joint model.</p>
 <h2 id="single-transcript-assessment">Single-transcript assessment<a class="headerlink" href="#single-transcript-assessment" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">TranscriptInput</span><span class="p">,</span> <span class="n">assess_initiation</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">TranscriptInput</span><span class="p">,</span> <span class="n">assess_initiation</span><span class="p">,</span> <span class="n">format_initiation_summary</span>
 
 <span class="n">transcript</span> <span class="o">=</span> <span class="n">TranscriptInput</span><span class="p">(</span>
     <span class="s2">"GCCACCATGGGCTGAACCATGCCCAAATAA"</span><span class="p">,</span>
@@ -1837,13 +1886,21 @@ alignments, TITER weights, or a fitted joint model.</p>
     <span class="n">three_prime_complete</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">assessment</span> <span class="o">=</span> <span class="n">assess_initiation</span><span class="p">(</span><span class="n">transcript</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">format_initiation_summary</span><span class="p">(</span><span class="n">assessment</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">assessment</span><span class="o">.</span><span class="n">format_table</span><span class="p">())</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>OFFSET  CODON  CLASS          AA  STOP  KOZAK  NODERER       ROUTE                           TIER
-------  -----  -------------  --  ----  -----  ------------  ------------------------------  ------------------
-6       ATG    upstream       2   12    2/2    101 (93-110)  direct_scanning                 provisional_lead
-18      ATG    annotated_cds  3   27    1/2    93 (86-101)   reinitiation_or_leaky_scanning  annotation_anchor
+<div class="highlight"><pre><span></span><code>Annotated coding start:      offset 18 (reference annotation anchor)
+Predicted translation start: provisional_sequence_lead (predicted=6, alternatives=[18]; model prediction)
+Best frame-preserving start: canonical_retained (best=18, dN=0)
+
+OFFSET  CODON  CLASS          AA  STOP  KOZAK  NODERER     ROUTE                           TIER
+------  -----  -------------  --  ----  -----  ----------  ------------------------------  ---------------------
+6       ATG    upstream       2   12    2/2    83 (77-90)  direct_scanning                 provisional_lead
+18      ATG    annotated_cds  3   27    1/2    77 (71-83)  reinitiation_or_leaky_scanning  competing_alternative
 </code></pre></div>
+<p>Here, offset 18 remains the reference annotation anchor (<code>assessment.annotation_anchor == 18</code>)
+even when its sequence-model ranking tier is <code>competing_alternative</code>.</p>
 <p><code>assess_initiation</code> accepts a <code>TranscriptInput</code>, a raw DNA or RNA string, an
 <code>orfdata.SourceRNA</code>, or a PyEnsembl <code>Transcript</code>. All offsets are zero-based in
 5′-to-3′ transcript orientation. DNA <code>T</code> and RNA <code>U</code> normalize identically.
@@ -1853,8 +1910,72 @@ rather than eagerly during enumeration.</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>initiation<span class="w"> </span>GCCACCATGGGCTGAACCATGCCCAAATAA<span class="w"> </span>--cds-start<span class="w"> </span><span class="m">18</span><span class="w"> </span>--five-prime-complete
 orfdata<span class="w"> </span>initiation<span class="w"> </span>GCCACCATGGGCTGAACCATGCCCAAATAA<span class="w"> </span>--cds-start<span class="w"> </span><span class="m">18</span><span class="w"> </span>--json
 </code></pre></div>
-<p>Passing an explicit <code>START_OFFSET</code> preserves the existing single-site Noderer
-command (<code>orfdata initiation AACAUCAUGUG 6</code>).</p>
+<p>Passing an explicit <code>START_OFFSET</code> scores a single mammalian AUG with the
+Noderer 2014 reporter model (<code>orfdata initiation AACAUCAUGUG 6</code>).</p>
+<h2 id="separating-annotations-candidate-codons-experimental-evidence-and-model-predictions">Separating annotations, candidate codons, experimental evidence, and model predictions<a class="headerlink" href="#separating-annotations-candidate-codons-experimental-evidence-and-model-predictions" title="Permanent link">&para;</a></h2>
+<p>A start codon occurring in a sequence, the annotated coding start, an ORF
+supported by an experimental study, and the start favored by a sequence model
+answer different questions. Both Python objects and <code>--json</code> exports keep these
+layers separate:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Fields in <code>InitiationAssessment</code> / JSON</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Reference annotation</strong></td>
+<td><code>annotation_anchor</code>, <code>transcript.cds_start</code>, <code>transcript.cds_end</code>, <code>candidate.is_annotated_start</code></td>
+<td>Coordinates declared by the reference annotation; unchanged regardless of model rank or tier.</td>
+</tr>
+<tr>
+<td><strong>Candidate codons in sequence</strong></td>
+<td><code>candidates[*]</code> (<code>start_offset</code>, <code>codon</code>, <code>stop_offset</code>, <code>aa_length</code>, <code>route</code>, <code>kozak</code>)</td>
+<td>Every eligible start triplet enumerated directly from the supplied transcript or assembled RNA sequence (zero-based 5′-to-3′ offsets).</td>
+</tr>
+<tr>
+<td><strong>Experimental evidence</strong></td>
+<td><code>candidates[*].support</code> (<code>StartEvidence</code>), <code>has_start_specific_evidence</code></td>
+<td>Supplied experimental assays attached to exact start offsets. Start-specific assays (<code>initiation_footprint</code>, <code>n_terminal_peptide</code>, <code>riboseq_orf</code>, <code>reporter_preferred</code>, <code>internal_initiation_element</code>) identify the start site; ordinary ribosome occupancy, shared internal MS peptides, and RNA junction reads may support a reference ORF without identifying its exact start codon and do not select a TIS. <strong>Never carry reference-ORF experimental evidence over to mutant start usage.</strong></td>
+</tr>
+<tr>
+<td><strong>Model predictions</strong></td>
+<td><code>candidates[*].scores</code> (<code>noderer2014</code>, optional <code>titer_context</code> / <code>titer_combined</code>), <code>leading_initiation</code>, <code>canonical_output</code>, <code>ranked_candidates</code></td>
+<td>Sequence-context model outputs (Noderer relative reporter units with 95% bounds, optional TITER context scores, qualitative canonical protein output direction). Predictions retain units, competing alternatives, disagreement reasons (<code>model_conflicts</code>), and explicit missingness (<code>value=None</code> with <code>unavailable_reason</code>); unresolved choices stay <code>unresolved_alternatives</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="connecting-to-varcode">Connecting to Varcode<a class="headerlink" href="#connecting-to-varcode" title="Permanent link">&para;</a></h2>
+<p>ORFdata operates on explicit transcript sequences with zero-based 5′-to-3′
+offsets; <a href="https://openvax.github.io/varcode/created_orfs/#compare-competing-starts">Varcode's per-effect rows and paired products</a>
+(<code>translation_start_sites(effect)</code> and <code>compare_translation_start_sites(baseline, mutant)</code>)
+wrap the same single-transcript and paired TIS comparison over genomic
+variants and transcripts:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoordinateMap</span><span class="p">,</span> <span class="n">TranscriptInput</span><span class="p">,</span> <span class="n">assess_initiation</span><span class="p">,</span> <span class="n">compare_initiation</span>
+
+<span class="c1"># Zero-based offsets in the supplied 5'-to-3' transcript sequence:</span>
+<span class="n">ref_tx</span> <span class="o">=</span> <span class="n">TranscriptInput</span><span class="p">(</span>
+    <span class="s2">"GCCACCATGGGCTGAACCATGCCCAAATAA"</span><span class="p">,</span>
+    <span class="n">cds_start</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span>
+    <span class="n">cds_end</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+    <span class="n">five_prime_complete</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">three_prime_complete</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1"># Disrupt the upstream AUG at offset 6 (ATG -&gt; GTG):</span>
+<span class="n">alt_tx</span> <span class="o">=</span> <span class="n">TranscriptInput</span><span class="p">(</span>
+    <span class="s2">"GCCACCGTGGGCTGAACCATGCCCAAATAA"</span><span class="p">,</span>
+    <span class="n">five_prime_complete</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">three_prime_complete</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">single</span> <span class="o">=</span> <span class="n">assess_initiation</span><span class="p">(</span><span class="n">ref_tx</span><span class="p">)</span>
+<span class="n">paired</span> <span class="o">=</span> <span class="n">compare_initiation</span><span class="p">(</span><span class="n">ref_tx</span><span class="p">,</span> <span class="n">alt_tx</span><span class="p">,</span> <span class="n">CoordinateMap</span><span class="o">.</span><span class="n">identity</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ref_tx</span><span class="o">.</span><span class="n">sequence</span><span class="p">)))</span>
+<span class="k">assert</span> <span class="n">single</span><span class="o">.</span><span class="n">annotation_anchor</span> <span class="o">==</span> <span class="mi">18</span>
+<span class="k">assert</span> <span class="n">paired</span><span class="o">.</span><span class="n">leading_initiation</span><span class="o">.</span><span class="n">primary_offset</span> <span class="o">==</span> <span class="mi">18</span>
+<span class="k">assert</span> <span class="n">paired</span><span class="o">.</span><span class="n">frame_preserving</span><span class="o">.</span><span class="n">best_offset</span> <span class="o">==</span> <span class="mi">18</span>
+</code></pre></div>
 <h2 id="paired-reference-versus-alternate-comparison">Paired reference-versus-alternate comparison<a class="headerlink" href="#paired-reference-versus-alternate-comparison" title="Permanent link">&para;</a></h2>
 <p><code>compare_initiation(reference, alternate, coordinate_map)</code> reuses
 <code>assess_initiation</code> on both alleles and matches candidates by base origin
