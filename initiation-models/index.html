@@ -695,6 +695,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#reporting-only-experimental-evidence-vs-selection-mode-270" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reporting-only experimental evidence vs selection mode (#270)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#comparing-alternatives-after-start-loss-uorf-changes-or-altered-splicing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1773,6 +1784,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#reporting-only-experimental-evidence-vs-selection-mode-270" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reporting-only experimental evidence vs selection mode (#270)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#comparing-alternatives-after-start-loss-uorf-changes-or-altered-splicing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1859,7 +1881,7 @@
 
 
 <h1 id="transcript-wide-translation-initiation-site-tis-models">Transcript-wide translation initiation site (TIS) models<a class="headerlink" href="#transcript-wide-translation-initiation-site-tis-models" title="Permanent link">&para;</a></h1>
-<p>ORFdata 0.80.0, 25 December 2026</p>
+<p>ORFdata 0.81.0, 25 December 2026</p>
 <p><code>orfdata.models</code> evaluates competing <strong>translation initiation sites (TIS)</strong>
 (also called <strong>translation start sites</strong> in
 <a href="https://github.com/openvax/varcode">Varcode</a>) and candidate open reading
@@ -2265,6 +2287,8 @@ lookup without altering Noderer's API or units.</p>
 
 <span class="c1"># Reusable batch ensemble plugged into transcript-wide assessment and variant comparison.</span>
 <span class="n">ensemble</span> <span class="o">=</span> <span class="n">load_titer_ensemble</span><span class="p">(</span><span class="n">weights_dir</span><span class="o">=</span><span class="s2">"/path/to/titer"</span><span class="p">)</span>
+<span class="c1"># Default (affects_selection=False): experimental reporting-only evidence.</span>
+<span class="c1"># Preserves baseline leading_initiation while recording raw scores and disagreements.</span>
 <span class="n">titer_scorer</span> <span class="o">=</span> <span class="n">titer_site_scorer</span><span class="p">(</span><span class="n">ensemble</span><span class="p">)</span>
 <span class="n">comparison</span> <span class="o">=</span> <span class="n">compare_initiation</span><span class="p">(</span>
     <span class="n">ref_tx</span><span class="p">,</span>
@@ -2272,9 +2296,44 @@ lookup without altering Noderer's API or units.</p>
     <span class="n">coord_map</span><span class="p">,</span>
     <span class="n">extra_scorers</span><span class="o">=</span><span class="p">(</span><span class="n">titer_scorer</span><span class="p">,),</span>
 <span class="p">)</span>
+
+<span class="c1"># Opt-in selection mode (affects_selection=True): disagreements turn a provisional</span>
+<span class="c1"># lead into unresolved_alternatives.</span>
+<span class="n">strict_titer_scorer</span> <span class="o">=</span> <span class="n">titer_site_scorer</span><span class="p">(</span><span class="n">ensemble</span><span class="p">,</span> <span class="n">affects_selection</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">strict_comparison</span> <span class="o">=</span> <span class="n">compare_initiation</span><span class="p">(</span>
+    <span class="n">ref_tx</span><span class="p">,</span>
+    <span class="n">alt_tx</span><span class="p">,</span>
+    <span class="n">coord_map</span><span class="p">,</span>
+    <span class="n">extra_scorers</span><span class="o">=</span><span class="p">(</span><span class="n">strict_titer_scorer</span><span class="p">,),</span>
+<span class="p">)</span>
 </code></pre></div>
 <p>From the CLI, pass <code>--titer-weights-dir DIR</code> (or <code>--titer-download</code>) to
-<code>orfdata initiation SEQUENCE [START_OFFSET]</code>.</p>
+<code>orfdata initiation SEQUENCE [START_OFFSET]</code>. By default, TITER runs as
+experimental reporting-only evidence (preserving the baseline TIS call while
+recording scores and disagreement flags); add <code>--titer-affects-selection</code> in
+transcript-wide mode to allow TITER disagreements to abstain as
+<code>unresolved_alternatives</code>.</p>
+<h3 id="reporting-only-experimental-evidence-vs-selection-mode-270">Reporting-only experimental evidence vs selection mode (<code>#270</code>)<a class="headerlink" href="#reporting-only-experimental-evidence-vs-selection-mode-270" title="Permanent link">&para;</a></h3>
+<p>Until held-out gene-grouped evaluations establish that letting TITER withdraw
+baseline calls improves net accuracy, <code>titer_site_scorer()</code> defaults to
+<code>affects_selection=False</code>:</p>
+<ul>
+<li><strong>Reporting-only default (<code>affects_selection=False</code>)</strong>: Every scored site
+  keeps its raw <code>titer_context</code> / <code>titer_combined</code> score, explicit missingness
+  (<code>unavailable_reason</code>, for example <code>insufficient_upstream_flank</code> when fewer
+  than 100 nt precede the start), and <code>PairedCandidate.score_deltas</code>. Baseline
+  <code>leading_initiation</code> and <code>frame_preserving</code> selections are preserved, and any
+  ordering disagreement against selection-active models is still recorded in
+  <code>leading_initiation.model_conflicts</code> (<code>experimental_model_conflict:...</code>) with
+  <code>experimental_model_disagreement_recorded</code> in <code>reasons</code>. On <em>MLH1</em> <code>c.1A&gt;G</code>,
+  this preserves the baseline <code>c.103</code> lead (matching the GFP reporter
+  experiment, Parsons et al. Fig. 3A) while keeping TITER's preference for
+  <code>c.89</code> visible.</li>
+<li><strong>Opt-in selection mode (<code>affects_selection=True</code> / <code>--titer-affects-selection</code>)</strong>:
+  TITER joins <code>pairwise_model_consensus</code> alongside Noderer, so ordering
+  disagreements (such as <em>MLH1</em> <code>c.1A&gt;G</code> and <em>BRCA2</em> exon 2 skip) abstain
+  explicitly as <code>unresolved_alternatives</code> with <code>model_conflict:...</code>.</li>
+</ul>
 <h3 id="comparing-alternatives-after-start-loss-uorf-changes-or-altered-splicing">Comparing alternatives after start loss, uORF changes, or altered splicing<a class="headerlink" href="#comparing-alternatives-after-start-loss-uorf-changes-or-altered-splicing" title="Permanent link">&para;</a></h3>
 <p>Use <code>compare_initiation(..., extra_scorers=(titer_site_scorer(ensemble),))</code> to
 keep local sequence context scores and transcript-wide ribosome access
@@ -2285,9 +2344,9 @@ explicitly separated:</p>
    203-base window is completely unchanged (as in <em>MLH1</em> <code>c.103</code>, where <code>c.1</code>
    lies outside the 203-nt window, and in <em>BRCA2</em> <code>c.323</code> / <code>c.370</code>, which score
    identically before and after removing exon 2). <code>compare_initiation</code> reports
-   the route change, keeps <code>frame_preserving</code> independent of site choice, and
-   abstains (<code>unresolved_alternatives</code> with <code>model_conflicts</code>) when Noderer and
-   TITER disagree on candidate ordering.</li>
+   the route change, keeps <code>frame_preserving</code> independent of site choice,
+   records ordering disagreements in <code>model_conflicts</code>, and abstains as
+   <code>unresolved_alternatives</code> when <code>affects_selection=True</code>.</li>
 <li><strong>uORF gain/loss and overlapping starts</strong>: an upstream AUG whose ORF crosses
    a downstream candidate (<code>end_offset &gt; start_offset</code>) blocks conventional
    reinitiation regardless of how strongly the downstream 203-base window scores
