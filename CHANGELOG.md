@@ -1,3 +1,9 @@
+# 0.81.1
+
+- Fix destroyed annotated start codons mutated to a stop codon (`ATG -> TAA/TAG/TGA`) receiving a non-zero `aa_length` and translating the stop codon as `'M'` (`CandidateStart.translate()` now returns `""` with `stop_offset == start_offset` and `aa_length == 0`) (#280).
+- Fix `assess_routes` falsely reporting `reinitiation_permissive_upstream=True` from an earlier short uORF across an intervening longer non-strong uORF (#278).
+- Validate transcript offset bounds in `layout_blocks`, raising `ValueError` instead of projecting out-of-bounds genomic coordinates when an offset is negative or `>= total_length` (#279).
+
 # 0.81.0
 
 - Treat optional TITER scores as experimental reporting-only evidence by default until held-out validation establishes selection gain (#270):

@@ -685,3 +685,48 @@ def test_plassmeyer_hpr_nsd2_smc5_and_coordinate_map_validation():
     with pytest.raises(ValueError, match="alt_length"):
         compare_initiation("GCCACCATGAAATAA", "GCCACCATGAAATAAG", CoordinateMap.identity(15))
 
+
+def test_destroyed_annotated_start_mutated_to_stop_has_zero_aa_and_empty_translation():
+    """Regression for #280: ATG -> TAA/TAG/TGA at cds_start cannot translate as 'M'."""
+    for stop in ("TAA", "TAG", "TGA"):
+        seq = "CCCCCC" + stop + "GCTGAGTTTAAAGATGGGTTTAAA" + "TGA"
+        assessment = assess_initiation(seq, cds_start=6, cds_end=33, five_prime_complete=True)
+        ann = assessment.candidate_at(6)
+        assert ann is not None
+        assert ann.codon == stop
+        assert ann.stop_offset == 6
+        assert ann.end_offset == 9
+        assert ann.stop_complete is True
+        assert ann.aa_length == 0
+        assert ann.translate(seq) == ""
+
+
+def test_assess_routes_not_reinitiation_permissive_across_intervening_long_uorf():
+    """Regression for #278: an intervening long moderate uORF invalidates earlier short uORF."""
+    # Short 4-aa uORF (offset 6..21), then moderate 45-aa uORF (offset 51..189),
+    # then target AUG 9 nt later (offset 198).
+    short_uorf = "CCCCCC" + "ATG" + "GCT" * 3 + "TAA"  # len 21 (ends at 21)
+    spacer = "C" * 30  # len 30 -> offset 51
+    # Weak/moderate Kozak ("TTT...ATG...T") + 44 codons + TAA -> 45 aa, ends at 51 + 138 = 189
+    long_uorf = "ATG" + "TTT" + "GCT" * 43 + "TAA"  # len 138
+    gap = "C" * 9  # 9 nt intercistronic spacing -> target at 198
+    main_orf = "ATG" + "GCT" * 20 + "TGA"
+    seq = short_uorf + spacer + long_uorf + gap + main_orf
+    assessment = assess_initiation(seq, cds_start=198, five_prime_complete=True)
+    target = assessment.candidate_at(198)
+    assert target is not None
+    assert target.route.nearest_upstream_terminator_aa_length == 45
+    assert target.route.nearest_upstream_intercistronic_nt == 9
+    assert target.route.reinitiation_permissive_upstream is False
+
+
+def test_layout_blocks_rejects_out_of_bounds_offsets():
+    """Regression for #279: layout_blocks must raise ValueError for out-of-bounds offsets."""
+    from orfdata.model import layout_blocks
+
+    layout = ([(100, 109)], [0], 10)
+    assert layout_blocks(layout, "+", [0, 9]) == ((100, 100), (109, 109))
+    for bad in (-1, 10, 50, True):
+        with pytest.raises(ValueError, match="out of bounds"):
+            layout_blocks(layout, "+", [bad])
+
