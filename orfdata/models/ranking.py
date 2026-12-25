@@ -242,8 +242,14 @@ class InitiationAssessment:
 def shared_comparable_models(
     cand_a: CandidateStart,
     cand_b: CandidateStart,
+    *,
+    selection_only: bool = False,
 ) -> list[tuple[str, SiteScore, SiteScore]]:
-    """Return all models that validly score both candidates on identical codons."""
+    """Return all models that validly score both candidates on identical codons.
+
+    When ``selection_only=True``, excludes reporting-only experimental scores
+    (``SiteScore.affects_selection is False``).
+    """
     if cand_a.codon != cand_b.codon:
         return []
     scores_b = {s.model: s for s in cand_b.scores if s.is_scored}
@@ -251,28 +257,70 @@ def shared_comparable_models(
     for sa in cand_a.scores:
         sb = scores_b.get(sa.model)
         if sa.is_scored and sb is not None and sa.units == sb.units:
+            if selection_only and not (sa.affects_selection and sb.affects_selection):
+                continue
             shared.append((sa.model, sa, sb))
     return shared
+
+
+def experimental_model_conflicts(
+    cand_a: CandidateStart,
+    cand_b: CandidateStart,
+) -> tuple[str, ...]:
+    """Return disagreement flags where reporting-only experimental models oppose selection models (#270).
+
+    Reporting-only scores (``SiteScore.affects_selection is False``) do not
+    alter start selection, but directional disagreements with selection-active
+    models are still surfaced here for inspection.
+    """
+    shared = shared_comparable_models(cand_a, cand_b, selection_only=False)
+    if not shared:
+        return ()
+    sel_a_wins: list[str] = []
+    sel_b_wins: list[str] = []
+    exp_a_wins: list[str] = []
+    exp_b_wins: list[str] = []
+    for model_name, sa, sb in shared:
+        comp = compare_site_scores(sa, sb, codon_a=cand_a.codon, codon_b=cand_b.codon)
+        is_selection = sa.affects_selection and sb.affects_selection
+        if comp.relation == "stronger":
+            (sel_a_wins if is_selection else exp_a_wins).append(model_name)
+        elif comp.relation == "weaker":
+            (sel_b_wins if is_selection else exp_b_wins).append(model_name)
+    if not (exp_a_wins or exp_b_wins):
+        return ()
+    if (sel_a_wins and exp_b_wins) or (sel_b_wins and exp_a_wins):
+        a_names = ",".join(sel_a_wins + exp_a_wins)
+        b_names = ",".join(sel_b_wins + exp_b_wins)
+        return (
+            f"experimental_model_conflict:{a_names}_favors_{cand_a.start_offset}_vs_"
+            f"{b_names}_favors_{cand_b.start_offset}",
+        )
+    return ()
 
 
 def pairwise_model_consensus(
     cand_a: CandidateStart,
     cand_b: CandidateStart,
 ) -> tuple[str, tuple[str, ...]]:
-    """Evaluate pairwise strength consensus between ``cand_a`` and ``cand_b`` across shared models.
+    """Evaluate pairwise strength consensus between ``cand_a`` and ``cand_b`` across selection models.
+
+    Only models with ``SiteScore.affects_selection=True`` participate in
+    selection consensus and abstention conflicts; reporting-only experimental
+    models are inspected separately via :func:`experimental_model_conflicts`.
 
     Returns
     -------
     tuple of (str, tuple of str)
         ``(consensus, conflicts)`` where ``consensus`` is one of:
-        - ``"a_strictly_stronger"``: every shared model prefers ``a`` (and CI-separated when CIs exist)
-        - ``"a_at_least_as_strong"``: every shared model has ``a >= b`` (no model prefers ``b``)
-        - ``"b_strictly_stronger"``: every shared model prefers ``b`` (and CI-separated when CIs exist)
-        - ``"b_stronger"``: every shared model has ``b >= a`` with at least one preferring ``b``
-        - ``"conflict"``: at least one model prefers ``a`` and another prefers ``b``
-        - ``"incomparable"``: no shared applicable model scores both candidates
+        - ``"a_strictly_stronger"``: every shared selection model prefers ``a`` (and CI-separated when CIs exist)
+        - ``"a_at_least_as_strong"``: every shared selection model has ``a >= b`` (no model prefers ``b``)
+        - ``"b_strictly_stronger"``: every shared selection model prefers ``b`` (and CI-separated when CIs exist)
+        - ``"b_stronger"``: every shared selection model has ``b >= a`` with at least one preferring ``b``
+        - ``"conflict"``: at least one selection model prefers ``a`` and another prefers ``b``
+        - ``"incomparable"``: no shared applicable selection model scores both candidates
     """
-    shared = shared_comparable_models(cand_a, cand_b)
+    shared = shared_comparable_models(cand_a, cand_b, selection_only=True)
     if not shared:
         return "incomparable", ()
     a_wins: list[str] = []
@@ -488,9 +536,11 @@ def select_leading_initiation(
     if len(frontier) == 1:
         other_reachable = [c for c in primary_pool[1:4] if c.route.reachable_by_scanning]
         single_conflicts: list[str] = []
+        single_exp_conflicts: list[str] = []
         for alt_cand in other_reachable:
             _consensus, alt_conflicts = pairwise_model_consensus(frontier[0], alt_cand)
             single_conflicts.extend(alt_conflicts)
+            single_exp_conflicts.extend(experimental_model_conflicts(frontier[0], alt_cand))
         if single_conflicts:
             reasons_list = ["comparable_models_disagree_on_ordering"]
             if uncertain_access:
@@ -499,11 +549,13 @@ def select_leading_initiation(
                 status="unresolved_alternatives",
                 primary_offset=None,
                 alternative_offsets=tuple(c.start_offset for c in (frontier[0], *other_reachable)),
-                model_conflicts=tuple(dict.fromkeys(single_conflicts)),
+                model_conflicts=tuple(dict.fromkeys([*single_conflicts, *single_exp_conflicts])),
                 uncertain_access=uncertain_access,
                 reasons=tuple(reasons_list),
             )
         reasons_list = ["earliest_reachable_strong_or_sole_aug"]
+        if single_exp_conflicts:
+            reasons_list.append("experimental_model_disagreement_recorded")
         if uncertain_access:
             reasons_list.append("missing_5prime_flank_upstream_competition_uncertain")
         other_alts = tuple(c.start_offset for c in other_reachable)
@@ -511,13 +563,14 @@ def select_leading_initiation(
             status="provisional_sequence_lead",
             primary_offset=frontier[0].start_offset,
             alternative_offsets=other_alts,
-            model_conflicts=(),
+            model_conflicts=tuple(dict.fromkeys(single_exp_conflicts)),
             uncertain_access=uncertain_access,
             reasons=tuple(reasons_list),
         )
 
     # Check pairwise consensus and model conflicts across the frontier.
     all_conflicts: list[str] = []
+    all_exp_conflicts: list[str] = []
     first = frontier[0]
     first_reinit_uorf = is_reinitiation_permissive_pair(first, frontier[1])
 
@@ -542,6 +595,7 @@ def select_leading_initiation(
     for other in frontier[1:]:
         consensus, conflicts = pairwise_model_consensus(first, other)
         all_conflicts.extend(conflicts)
+        all_exp_conflicts.extend(experimental_model_conflicts(first, other))
         if consensus == "incomparable":
             first_missing_score = True
             first_dominates = False
@@ -550,13 +604,15 @@ def select_leading_initiation(
 
     if first_dominates and not all_conflicts:
         reasons_list = ["earliest_reachable_and_at_least_as_strong_across_comparable_models"]
+        if all_exp_conflicts:
+            reasons_list.append("experimental_model_disagreement_recorded")
         if uncertain_access:
             reasons_list.append("missing_5prime_flank_upstream_competition_uncertain")
         return InitiationSelection(
             status="provisional_sequence_lead",
             primary_offset=first.start_offset,
             alternative_offsets=tuple(c.start_offset for c in frontier[1:]),
-            model_conflicts=(),
+            model_conflicts=tuple(dict.fromkeys(all_exp_conflicts)),
             uncertain_access=uncertain_access,
             reasons=tuple(reasons_list),
         )
@@ -584,6 +640,7 @@ def select_leading_initiation(
                     prev_eff = prev_nod.value if prev_nod and prev_nod.is_scored else None
                     consensus, conflicts = pairwise_model_consensus(prev, best)
                     all_conflicts.extend(conflicts)
+                    all_exp_conflicts.extend(experimental_model_conflicts(prev, best))
                     if (
                         prev_eff is None
                         or prev_eff >= NODERER_WEAK_THRESHOLD
@@ -594,6 +651,7 @@ def select_leading_initiation(
                 for nxt in later:
                     consensus, conflicts = pairwise_model_consensus(best, nxt)
                     all_conflicts.extend(conflicts)
+                    all_exp_conflicts.extend(experimental_model_conflicts(best, nxt))
                     if consensus not in ("a_strictly_stronger", "a_at_least_as_strong"):
                         later_not_stronger = False
                 if earlier_all_weak_and_beaten and later_not_stronger and not all_conflicts:
@@ -601,6 +659,8 @@ def select_leading_initiation(
                         "leaky_scanning_past_weak_upstream_aug",
                         "strictly_stronger_across_comparable_models",
                     ]
+                    if all_exp_conflicts:
+                        reasons_list.append("experimental_model_disagreement_recorded")
                     if uncertain_access:
                         reasons_list.append("missing_5prime_flank_upstream_competition_uncertain")
                     alts = tuple(c.start_offset for c in frontier if c.start_offset != best.start_offset)
@@ -608,7 +668,7 @@ def select_leading_initiation(
                         status="provisional_sequence_lead",
                         primary_offset=best.start_offset,
                         alternative_offsets=alts,
-                        model_conflicts=(),
+                        model_conflicts=tuple(dict.fromkeys(all_exp_conflicts)),
                         uncertain_access=uncertain_access,
                         reasons=tuple(reasons_list),
                     )
@@ -626,7 +686,7 @@ def select_leading_initiation(
         status="unresolved_alternatives",
         primary_offset=None,
         alternative_offsets=tuple(c.start_offset for c in frontier),
-        model_conflicts=tuple(dict.fromkeys(all_conflicts)),
+        model_conflicts=tuple(dict.fromkeys([*all_conflicts, *all_exp_conflicts])),
         uncertain_access=uncertain_access,
         reasons=tuple(reasons_list),
     )

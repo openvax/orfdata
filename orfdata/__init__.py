@@ -118,7 +118,8 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
     from .measurements import Sample as Sample
     from .measurements import SourceAsset as SourceAsset
     from .measurements import TargetMapping as TargetMapping
-    from .model import ORFModel, ReferenceORF, TranscriptORF
+    from .model import ORFModel, TranscriptORF
+    from .model import ReferenceORF as ReferenceORF
     from .models.titer import TITER_UPSTREAM_REVISION as TITER_UPSTREAM_REVISION
     from .models.titer import TITER_WEIGHT_ASSETS as TITER_WEIGHT_ASSETS
     from .models.titer import TiterEnsemble as TiterEnsemble
@@ -235,7 +236,7 @@ EXPORTED_FROM: dict[str, str] = {
             "annotate_initiation_context",
             "predict_initiation_efficiency",
         ),
-        "model": ("ORFModel", "ReferenceORF", "TranscriptORF"),
+        "model": ("ORFModel", "TranscriptORF"),
         "proteome": (
             "Occurrence",
             "ProducerInfo",
@@ -257,6 +258,7 @@ EXPORTED_FROM: dict[str, str] = {
 # Legacy compatibility aliases scheduled for removal in 1.0.0: {name: (source_submodule, replacement_hint)}.
 DEPRECATED_ALIASES: dict[str, tuple[str, str]] = {
     "PinnedEnsemblGenome": ("_pinned_genome", "load_genome from 'orfdata' or pyensembl.Genome"),
+    "ReferenceORF": ("model", "TranscriptORF from 'orfdata'"),
     "UORFCatalog": ("catalog", "ORFCatalog from 'orfdata'"),
     "UORFPeptide": ("catalog", "PeptideEvidence from 'orfdata'"),
     "UORFRecord": ("catalog", "ORFRecord from 'orfdata'"),
@@ -511,7 +513,6 @@ __all__ = [
     "catalog_status",
     "ORFModel",
     "TranscriptORF",
-    "ReferenceORF",
     "RiboSeq",
     "MS",
     "EvidenceRule",

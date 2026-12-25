@@ -292,10 +292,12 @@ def initiation(argv=None, prog="orfdata initiation"):
             or args.table != 1
             or args.five_prime_complete
             or args.include_near_cognate
+            or args.titer_affects_selection
         ):
             parser.error(
                 "Transcript-wide options (--cds-start, --cds-end, --table, "
-                "--five-prime-complete, --include-near-cognate) require omitting START_OFFSET"
+                "--five-prime-complete, --include-near-cognate, --titer-affects-selection) "
+                "require omitting START_OFFSET"
             )
             return
         try:
@@ -343,6 +345,10 @@ def initiation(argv=None, prog="orfdata initiation"):
 
     from .models import assess_initiation, format_initiation_summary
 
+    if args.titer_affects_selection and not use_titer:
+        parser.error("--titer-affects-selection requires --titer-weights-dir or --titer-download")
+        return
+
     extra_scorers = ()
     if use_titer:
         from .models.titer import titer_site_scorer
@@ -352,6 +358,7 @@ def initiation(argv=None, prog="orfdata initiation"):
                 titer_site_scorer(
                     weights_dir=args.titer_weights_dir,
                     download=args.titer_download,
+                    affects_selection=args.titer_affects_selection,
                 ),
             )
         except (ValueError, OSError, ImportError) as error:

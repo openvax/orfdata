@@ -1,6 +1,6 @@
 # Transcript-wide translation initiation site (TIS) models
 
-ORFdata 0.80.0, 25 December 2026
+ORFdata 0.81.0, 25 December 2026
 
 `orfdata.models` evaluates competing **translation initiation sites (TIS)**
 (also called **translation start sites** in
@@ -299,6 +299,8 @@ pred = predict_titer_context(sequence, start_offset, weights_dir="/path/to/titer
 
 # Reusable batch ensemble plugged into transcript-wide assessment and variant comparison.
 ensemble = load_titer_ensemble(weights_dir="/path/to/titer")
+# Default (affects_selection=False): experimental reporting-only evidence.
+# Preserves baseline leading_initiation while recording raw scores and disagreements.
 titer_scorer = titer_site_scorer(ensemble)
 comparison = compare_initiation(
     ref_tx,
@@ -306,10 +308,46 @@ comparison = compare_initiation(
     coord_map,
     extra_scorers=(titer_scorer,),
 )
+
+# Opt-in selection mode (affects_selection=True): disagreements turn a provisional
+# lead into unresolved_alternatives.
+strict_titer_scorer = titer_site_scorer(ensemble, affects_selection=True)
+strict_comparison = compare_initiation(
+    ref_tx,
+    alt_tx,
+    coord_map,
+    extra_scorers=(strict_titer_scorer,),
+)
 ```
 
 From the CLI, pass `--titer-weights-dir DIR` (or `--titer-download`) to
-`orfdata initiation SEQUENCE [START_OFFSET]`.
+`orfdata initiation SEQUENCE [START_OFFSET]`. By default, TITER runs as
+experimental reporting-only evidence (preserving the baseline TIS call while
+recording scores and disagreement flags); add `--titer-affects-selection` in
+transcript-wide mode to allow TITER disagreements to abstain as
+`unresolved_alternatives`.
+
+### Reporting-only experimental evidence vs selection mode (`#270`)
+
+Until held-out gene-grouped evaluations establish that letting TITER withdraw
+baseline calls improves net accuracy, `titer_site_scorer()` defaults to
+`affects_selection=False`:
+
+- **Reporting-only default (`affects_selection=False`)**: Every scored site
+  keeps its raw `titer_context` / `titer_combined` score, explicit missingness
+  (`unavailable_reason`, for example `insufficient_upstream_flank` when fewer
+  than 100 nt precede the start), and `PairedCandidate.score_deltas`. Baseline
+  `leading_initiation` and `frame_preserving` selections are preserved, and any
+  ordering disagreement against selection-active models is still recorded in
+  `leading_initiation.model_conflicts` (`experimental_model_conflict:...`) with
+  `experimental_model_disagreement_recorded` in `reasons`. On *MLH1* `c.1A>G`,
+  this preserves the baseline `c.103` lead (matching the GFP reporter
+  experiment, Parsons et al. Fig. 3A) while keeping TITER's preference for
+  `c.89` visible.
+- **Opt-in selection mode (`affects_selection=True` / `--titer-affects-selection`)**:
+  TITER joins `pairwise_model_consensus` alongside Noderer, so ordering
+  disagreements (such as *MLH1* `c.1A>G` and *BRCA2* exon 2 skip) abstain
+  explicitly as `unresolved_alternatives` with `model_conflict:...`.
 
 ### Comparing alternatives after start loss, uORF changes, or altered splicing
 
@@ -322,9 +360,9 @@ explicitly separated:
    203-base window is completely unchanged (as in *MLH1* `c.103`, where `c.1`
    lies outside the 203-nt window, and in *BRCA2* `c.323` / `c.370`, which score
    identically before and after removing exon 2). `compare_initiation` reports
-   the route change, keeps `frame_preserving` independent of site choice, and
-   abstains (`unresolved_alternatives` with `model_conflicts`) when Noderer and
-   TITER disagree on candidate ordering.
+   the route change, keeps `frame_preserving` independent of site choice,
+   records ordering disagreements in `model_conflicts`, and abstains as
+   `unresolved_alternatives` when `affects_selection=True`.
 2. **uORF gain/loss and overlapping starts**: an upstream AUG whose ORF crosses
    a downstream candidate (`end_offset > start_offset`) blocks conventional
    reinitiation regardless of how strongly the downstream 203-base window scores
