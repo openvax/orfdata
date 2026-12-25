@@ -1,9 +1,9 @@
-"""Transcript-wide competing translation initiation and ORF selection models.
+"""Transcript-wide competing translation initiation site (TIS) and ORF selection models.
 
 Provides :func:`assess_initiation` for single mature transcripts or assembled
 RNA fragments and :func:`compare_initiation` for paired reference-versus-
-alternate comparisons matched by base origin. Distinct from :mod:`orfdata.model`
-which holds bound reference ORF data types.
+alternate TIS comparisons matched by zero-based base origin. Distinct from
+:mod:`orfdata.model` which holds bound reference ORF data types.
 """
 
 from .benchmark_sources import (
@@ -69,6 +69,7 @@ from .ranking import (
     assess_initiation,
     build_scanning_frontier,
     format_candidate_table,
+    format_initiation_summary,
     pairwise_model_consensus,
     select_frame_preserving,
     select_leading_initiation,
@@ -232,6 +233,7 @@ __all__ = [
     "find_stop_offsets_by_frame",
     "format_candidate_table",
     "format_comparison_table",
+    "format_initiation_summary",
     "forward_titer_model",
     "load_titer_ensemble",
     "load_titer_model_weights",

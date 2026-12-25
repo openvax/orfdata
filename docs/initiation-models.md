@@ -1,11 +1,16 @@
-# Transcript-wide initiation models
+# Transcript-wide translation initiation site (TIS) models
 
-ORFdata 0.73.0, 21 December 2026
+ORFdata 0.80.0, 25 December 2026
 
-`orfdata.models` compares competing translation initiation sites and selects
-candidate open reading frames (ORFs) across a mature transcript or assembled
-RNA fragment. It is distinct from `orfdata.model`, which holds bound reference
-ORF data types (`ORFModel`, `TranscriptORF`).
+`orfdata.models` evaluates competing **translation initiation sites (TIS)**
+(also called **translation start sites** in
+[Varcode](https://github.com/openvax/varcode)) and candidate open reading
+frames (ORFs) across a mature transcript or assembled RNA fragment. Reserve
+**TSS** strictly for **transcription start site**: a transcript's 5′ cap
+(TSS), a candidate translation start codon (TIS), and the reference annotated
+coding start can occupy different positions. `orfdata.models` is distinct from
+`orfdata.model`, which holds bound reference ORF data types (`ORFModel`,
+`TranscriptORF`).
 
 A DNA-predicted mature transcript from [Varcode](https://github.com/openvax/varcode)
 and a sequence-identical RNA assembly from [Isovar](https://github.com/openvax/isovar)
@@ -16,7 +21,7 @@ alignments, TITER weights, or a fitted joint model.
 ## Single-transcript assessment
 
 ```python
-from orfdata.models import TranscriptInput, assess_initiation
+from orfdata.models import TranscriptInput, assess_initiation, format_initiation_summary
 
 transcript = TranscriptInput(
     "GCCACCATGGGCTGAACCATGCCCAAATAA",
@@ -27,15 +32,24 @@ transcript = TranscriptInput(
     three_prime_complete=True,
 )
 assessment = assess_initiation(transcript)
+print(format_initiation_summary(assessment))
+print()
 print(assessment.format_table())
 ```
 
 ```text
-OFFSET  CODON  CLASS          AA  STOP  KOZAK  NODERER       ROUTE                           TIER
-------  -----  -------------  --  ----  -----  ------------  ------------------------------  ------------------
-6       ATG    upstream       2   12    2/2    101 (93-110)  direct_scanning                 provisional_lead
-18      ATG    annotated_cds  3   27    1/2    93 (86-101)   reinitiation_or_leaky_scanning  annotation_anchor
+Annotated coding start:      offset 18 (reference annotation anchor)
+Predicted translation start: provisional_sequence_lead (predicted=6, alternatives=[18]; model prediction)
+Best frame-preserving start: canonical_retained (best=18, dN=0)
+
+OFFSET  CODON  CLASS          AA  STOP  KOZAK  NODERER     ROUTE                           TIER
+------  -----  -------------  --  ----  -----  ----------  ------------------------------  ---------------------
+6       ATG    upstream       2   12    2/2    83 (77-90)  direct_scanning                 provisional_lead
+18      ATG    annotated_cds  3   27    1/2    77 (71-83)  reinitiation_or_leaky_scanning  competing_alternative
 ```
+
+Here, offset 18 remains the reference annotation anchor (`assessment.annotation_anchor == 18`)
+even when its sequence-model ranking tier is `competing_alternative`.
 
 `assess_initiation` accepts a `TranscriptInput`, a raw DNA or RNA string, an
 `orfdata.SourceRNA`, or a PyEnsembl `Transcript`. All offsets are zero-based in
@@ -50,8 +64,54 @@ orfdata initiation GCCACCATGGGCTGAACCATGCCCAAATAA --cds-start 18 --five-prime-co
 orfdata initiation GCCACCATGGGCTGAACCATGCCCAAATAA --cds-start 18 --json
 ```
 
-Passing an explicit `START_OFFSET` preserves the existing single-site Noderer
-command (`orfdata initiation AACAUCAUGUG 6`).
+Passing an explicit `START_OFFSET` scores a single mammalian AUG with the
+Noderer 2014 reporter model (`orfdata initiation AACAUCAUGUG 6`).
+
+## Separating annotations, candidate codons, experimental evidence, and model predictions
+
+A start codon occurring in a sequence, the annotated coding start, an ORF
+supported by an experimental study, and the start favored by a sequence model
+answer different questions. Both Python objects and `--json` exports keep these
+layers separate:
+
+| Layer | Fields in `InitiationAssessment` / JSON | What it means |
+| --- | --- | --- |
+| **Reference annotation** | `annotation_anchor`, `transcript.cds_start`, `transcript.cds_end`, `candidate.is_annotated_start` | Coordinates declared by the reference annotation; unchanged regardless of model rank or tier. |
+| **Candidate codons in sequence** | `candidates[*]` (`start_offset`, `codon`, `stop_offset`, `aa_length`, `route`, `kozak`) | Every eligible start triplet enumerated directly from the supplied transcript or assembled RNA sequence (zero-based 5′-to-3′ offsets). |
+| **Experimental evidence** | `candidates[*].support` (`StartEvidence`), `has_start_specific_evidence` | Supplied experimental assays attached to exact start offsets. Start-specific assays (`initiation_footprint`, `n_terminal_peptide`, `riboseq_orf`, `reporter_preferred`, `internal_initiation_element`) identify the start site; ordinary ribosome occupancy, shared internal MS peptides, and RNA junction reads may support a reference ORF without identifying its exact start codon and do not select a TIS. **Never carry reference-ORF experimental evidence over to mutant start usage.** |
+| **Model predictions** | `candidates[*].scores` (`noderer2014`, optional `titer_context` / `titer_combined`), `leading_initiation`, `canonical_output`, `ranked_candidates` | Sequence-context model outputs (Noderer relative reporter units with 95% bounds, optional TITER context scores, qualitative canonical protein output direction). Predictions retain units, competing alternatives, disagreement reasons (`model_conflicts`), and explicit missingness (`value=None` with `unavailable_reason`); unresolved choices stay `unresolved_alternatives`. |
+
+## Connecting to Varcode
+
+ORFdata operates on explicit transcript sequences with zero-based 5′-to-3′
+offsets; [Varcode's per-effect rows and paired products](https://openvax.github.io/varcode/created_orfs/#compare-competing-starts)
+(`translation_start_sites(effect)` and `compare_translation_start_sites(baseline, mutant)`)
+wrap the same single-transcript and paired TIS comparison over genomic
+variants and transcripts:
+
+```python
+from orfdata.models import CoordinateMap, TranscriptInput, assess_initiation, compare_initiation
+
+# Zero-based offsets in the supplied 5'-to-3' transcript sequence:
+ref_tx = TranscriptInput(
+    "GCCACCATGGGCTGAACCATGCCCAAATAA",
+    cds_start=18,
+    cds_end=30,
+    five_prime_complete=True,
+    three_prime_complete=True,
+)
+# Disrupt the upstream AUG at offset 6 (ATG -> GTG):
+alt_tx = TranscriptInput(
+    "GCCACCGTGGGCTGAACCATGCCCAAATAA",
+    five_prime_complete=True,
+    three_prime_complete=True,
+)
+single = assess_initiation(ref_tx)
+paired = compare_initiation(ref_tx, alt_tx, CoordinateMap.identity(len(ref_tx.sequence)))
+assert single.annotation_anchor == 18
+assert paired.leading_initiation.primary_offset == 18
+assert paired.frame_preserving.best_offset == 18
+```
 
 ## Paired reference-versus-alternate comparison
 

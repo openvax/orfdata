@@ -44,7 +44,12 @@ class RankedCandidate:
 
 @dataclass(frozen=True, slots=True)
 class InitiationSelection:
-    """Output 1: best-supported initiation site or unresolved competing alternatives."""
+    """Output 1: predicted or evidence-supported translation initiation site (TIS), or unresolved alternatives.
+
+    Distinguishes start-specific experimental support (``"evidence_supported"``)
+    from sequence-model predictions (``"provisional_sequence_lead"``) and
+    explicit abstentions (``"unresolved_alternatives"``, ``"no_candidate"``).
+    """
 
     status: str
     primary_offset: int | None
@@ -67,7 +72,7 @@ class InitiationSelection:
 
 @dataclass(frozen=True, slots=True)
 class FramePreservingSelection:
-    """Output 2: best reachable candidate retaining the reference reading frame."""
+    """Output 2: best reachable candidate translation start retaining the reference reading frame."""
 
     status: str
     best_offset: int | None
@@ -92,7 +97,7 @@ class FramePreservingSelection:
 
 @dataclass(frozen=True, slots=True)
 class OutputDirectionAssessment:
-    """Output 3: qualitative direction of canonical protein output (fold change unassigned)."""
+    """Output 3: model-predicted qualitative direction of canonical protein output (fold change unassigned)."""
 
     direction: str
     fold_change: float | None = None
@@ -113,14 +118,23 @@ class OutputDirectionAssessment:
 
 @dataclass(frozen=True)
 class InitiationAssessment:
-    """Complete single-transcript initiation assessment with three independent outputs.
+    """Complete single-transcript translation initiation site (TIS) assessment with separate outputs.
 
-    The annotation anchor (``annotation_anchor``), the leading initiation
-    hypothesis (``leading_initiation``), the best frame-preserving candidate
-    (``frame_preserving``), the canonical output direction
-    (``canonical_output``), and unannotated provisional main ORF(s)
-    (``provisional_main_offsets``) are stored separately so callers never
-    conflate site selection, reading-frame retention, and expression changes.
+    Keeps reference annotations, sequence candidates, experimental evidence,
+    and model predictions explicitly separate:
+
+    - ``annotation_anchor``: zero-based offset of the reference annotated CDS
+      start (if any), unchanged regardless of model ranking tier.
+    - ``candidates``: candidate start codons enumerated in the supplied
+      transcript sequence, with per-site experimental ``support`` (if supplied)
+      and per-model ``scores`` (Noderer relative reporter units, optional TITER).
+    - ``leading_initiation``: predicted or start-evidence-supported TIS, or
+      ``"unresolved_alternatives"`` when models abstain.
+    - ``frame_preserving``: best reachable candidate retaining the reference
+      reading frame.
+    - ``canonical_output``: model-predicted qualitative direction of canonical
+      protein output (``"not_applicable"`` on an unpaired single transcript).
+    - ``provisional_main_offsets``: unannotated provisional main ORF start(s).
     """
 
     transcript: TranscriptInput
@@ -890,25 +904,35 @@ def assess_initiation(
     near_cognate_codons: Sequence[str] = ("CTG", "GTG", "TTG"),
     extra_scorers: Sequence[SiteScorer] = (),
 ) -> InitiationAssessment:
-    """Assess competing translation initiation sites and ORFs across one mature transcript.
+    """Assess competing translation initiation sites (TIS) and candidate ORFs on one transcript.
 
-    Runs completely offline using the bundled Noderer 2014 AUG context table
-    and linear-time per-frame ORF boundary discovery, without requiring
-    PyEnsembl, BAM alignments, TITER weights, or a paired reference transcript.
+    Enumerates candidate start codons (zero-based offsets in 5'-to-3'
+    transcript orientation, distinct from transcription start sites / TSS) on a
+    mature transcript or assembled RNA fragment. Runs offline using the bundled
+    Noderer 2014 relative reporter model and linear-time per-frame ORF boundary
+    discovery, keeping reference annotations (``annotation_anchor``), supplied
+    experimental ``evidence``, and model predictions strictly separate.
 
     Parameters
     ----------
     transcript : TranscriptInput, str, SourceRNA, or PyEnsembl Transcript
         Mature transcript or assembled RNA fragment in 5'-to-3' orientation.
     transcript_id, gene_name, cds_start, cds_end, reference_frame_offset : optional
-        Optional metadata and CDS boundary overrides.
+        Optional metadata and zero-based reference CDS boundary overrides.
     five_prime_complete, three_prime_complete : bool or None, optional
-        Caller evidence for 5' and 3' completeness. Missing or ``False`` 5'
-        completeness marks upstream scanning competition uncertain.
+        Caller evidence that offset 0 is a verified transcription start site
+        (TSS / 5' cap) and that the 3' end is complete. Missing or ``False``
+        5' completeness marks upstream scanning competition uncertain.
     translation_table : int or None, optional
         NCBI genetic code table ID (defaults to transcript's declared table or ``1``).
     evidence : sequence of StartEvidence or None, optional
-        Optional start-associated experimental, annotation, or negative evidence.
+        Optional experimental, annotation, or negative evidence attached to
+        exact zero-based start offsets. Start-specific assays
+        (``initiation_footprint``, ``n_terminal_peptide``, ``riboseq_orf``,
+        ``reporter_preferred``, ``internal_initiation_element``) identify a
+        start site; whole-ORF occupancy, internal shared peptides, and RNA
+        junction reads do not select a start site, and reference-ORF evidence
+        must not be carried over to mutant start usage.
     supported_non_aug_offsets : sequence of int or None, optional
         Additional zero-based start offsets (such as ``ACG``) to retain.
     junction_offsets : sequence of int or None, optional
@@ -921,14 +945,14 @@ def assess_initiation(
     near_cognate_codons : sequence of str, optional
         Near-cognate start triplets included when ``include_near_cognate=True``.
     extra_scorers : sequence of callable, optional
-        Optional additional site-level scorers (for example TITER or Diaz de
-        Arce non-AUG context tables).
+        Optional additional site-level prediction models (for example TITER
+        context scores or Diaz de Arce non-AUG context tables).
 
     Returns
     -------
     InitiationAssessment
-        Enumerated candidates, routes, scores, rankings, and three independent
-        summary outputs.
+        Enumerated candidates, scanning routes, per-model scores, rankings,
+        reference annotation anchor, and three independent summary outputs.
     """
     normalized = normalize_transcript_input(
         transcript,
@@ -981,6 +1005,58 @@ def assess_initiation(
         annotation_anchor=normalized.cds_start,
         provisional_main_offsets=provisional_main,
         model_versions=tuple(model_names),
+    )
+
+
+def format_initiation_summary(assessment: InitiationAssessment) -> str:
+    """Format a concise summary separating annotation, predicted TIS, and frame choice.
+
+    Parameters
+    ----------
+    assessment : InitiationAssessment
+        Single-transcript translation initiation site (TIS) assessment.
+
+    Returns
+    -------
+    str
+        Three-line human-readable summary naming the reference annotated coding
+        start, the predicted (or evidence-supported / unresolved) translation
+        start, and the best frame-preserving start separately.
+    """
+    anchor = assessment.annotation_anchor
+    lead = assessment.leading_initiation
+    frame = assessment.frame_preserving
+    anchor_text = (
+        f"offset {anchor} (reference annotation anchor)"
+        if anchor is not None
+        else "none (unannotated transcript)"
+    )
+    if lead.status == "evidence_supported":
+        lead_detail = (
+            f"primary={lead.primary_offset}, alternatives={list(lead.alternative_offsets)}"
+        )
+    elif lead.primary_offset is not None:
+        lead_detail = (
+            f"predicted={lead.primary_offset}, alternatives={list(lead.alternative_offsets)}; "
+            "model prediction"
+        )
+    else:
+        lead_detail = (
+            f"unresolved, alternatives={list(lead.alternative_offsets)}; model prediction"
+        )
+    if lead.uncertain_access:
+        lead_detail += "; 5' access uncertain"
+    if lead.model_conflicts:
+        lead_detail += f"; conflicts={list(lead.model_conflicts)}"
+    frame_text = (
+        f"{frame.status} (best={frame.best_offset}, dN={frame.residue_delta_n_term})"
+    )
+    return "\n".join(
+        (
+            f"Annotated coding start:      {anchor_text}",
+            f"Predicted translation start: {lead.status} ({lead_detail})",
+            f"Best frame-preserving start: {frame_text}",
+        )
     )
 
 
