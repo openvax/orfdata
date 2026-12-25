@@ -27,8 +27,9 @@ FASTAs; the TEC transcript has none in either. Sources:
 <https://ftp.ensembl.org/pub/release-106/>, under Ensembl's
 [data use terms](https://www.ensembl.org/info/about/legal/disclaimer.html).
 
-OpenProt: Leblanc S, et al. Nucleic Acids Res. 2024;52(D1):D522–D528,
-doi:10.1093/nar/gkad1050. OpenProt states no licence for its downloads.
+OpenProt:
+Trifiro FA, et al. Nucleic Acids Res. 2026;  [doi:10.1093/nar/gkag1212](https://doi.org/10.1093/nar/gkag1212).
+OpenProt data are licensed under [CC BY 4.0](https://openprot.org/legal).
 
 ## Yeast and human fixtures
 
