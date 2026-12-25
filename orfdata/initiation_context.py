@@ -10,10 +10,11 @@ from .sequence import genetic_code, reverse_complement_dna
 
 @dataclass(frozen=True, slots=True)
 class InitiationEfficiency:
-    """Predicted relative reporter efficiency with the published 95% bounds.
+    """Model-predicted translation initiation site (TIS) relative reporter efficiency and 95% bounds.
 
-    All three values are in the model's relative units, which can exceed 100.
-    They carry no evidence that a cell uses this start.
+    All three values are in the Noderer et al. (2014) FACS-seq relative
+    reporter scale, which can exceed 100. They are a sequence-context model
+    prediction and carry no experimental evidence that a cell uses this start.
     """
 
     efficiency: int
@@ -32,26 +33,31 @@ _BASE4 = str.maketrans("ACGT", "0123")
 
 
 def predict_initiation_efficiency(sequence: str, start_offset: int) -> InitiationEfficiency | None:
-    """Look up a mammalian AUG in Noderer et al. (2014), Table S2.
+    """Predict mammalian AUG translation initiation site (TIS) reporter efficiency from Noderer et al. (2014) Table S2.
+
+    Scores one proposed AUG start codon using its 11-base local transcript
+    context (-6 through +5, with the A of AUG at +1). Returns a sequence-model
+    prediction in relative reporter units, not evidence of in vivo translation.
 
     Parameters
     ----------
     sequence : str
-        Transcript-oriented DNA or RNA. Only the 11 bases at −6 through
-        +5 are used, with the A of AUG at +1.
+        Transcript-oriented DNA or RNA (5'-to-3'). Only the 11 bases at −6
+        through +5 around ``start_offset`` are used.
     start_offset : int
-        Zero-based index of the first nucleotide of the proposed codon.
+        Zero-based index of the first nucleotide of the proposed start codon in
+        ``sequence``.
 
     Returns
     -------
     InitiationEfficiency or None
-        Predicted relative reporter units and 95% bounds. A non-AUG,
-        missing flanks or ambiguous bases in the window give None.
+        Model-predicted relative reporter units and 95% bounds. A non-AUG,
+        missing flanks, or ambiguous bases in the window return ``None``.
 
     Raises
     ------
     ValueError
-        If the offset does not identify a complete codon.
+        If ``start_offset`` does not identify a complete codon in ``sequence``.
     """
     if type(start_offset) is not int or not 0 <= start_offset <= len(sequence) - 3:
         raise ValueError("start_offset must identify a complete codon in the sequence")
@@ -83,13 +89,15 @@ KOZAK_PREFERENCES = {
 
 @dataclass(frozen=True)
 class InitiationContext:
-    """Transcript-oriented bases surrounding a proposed initiation codon.
+    """Transcript-oriented sequence context around a proposed translation initiation site (TIS).
 
-    Missing flanks are empty/short strings, never inferred from protein
-    sequence or intronic genomic adjacency. Ambiguous bases remain unknown.
-    ``genomic_positions`` are optional 1-based placements in sequence order.
-    ``start_offset`` is measured from the supplied transcript sequence; it
-    is not a verified cap distance unless ``five_prime_complete`` is True.
+    Stores the observed bases flanking a proposed start codon in 5'-to-3'
+    transcript order. Missing flanks are empty or short strings, never inferred
+    from protein sequence or intronic genomic adjacency. Ambiguous bases remain
+    unknown. ``genomic_positions`` are optional 1-based placements in sequence
+    order. ``start_offset`` is a zero-based offset in the supplied transcript
+    sequence; it is not measured from a verified transcription start site
+    (TSS / 5' cap) unless ``five_prime_complete`` is ``True``.
     """
 
     upstream: str

@@ -90,12 +90,20 @@ class PairedCandidate:
 
 @dataclass(frozen=True)
 class InitiationComparison:
-    """Paired assessment comparing reference and alternate transcripts by base origin.
+    """Paired translation initiation site (TIS) comparison between reference and alternate transcripts.
 
-    Keeps three outputs independent:
-    1. ``leading_initiation``: best-supported initiation site or unresolved alternatives.
-    2. ``frame_preserving``: best reachable candidate retaining the reference reading frame.
-    3. ``canonical_output``: qualitative direction of canonical protein output (fold change unassigned).
+    Matches candidate start sites by zero-based base origin across
+    ``coordinate_map`` and keeps three outputs strictly separate:
+
+    1. ``leading_initiation``: predicted (or start-evidence-supported) TIS, or
+       ``"unresolved_alternatives"`` when models abstain.
+    2. ``frame_preserving``: best reachable candidate retaining the reference
+       reading frame.
+    3. ``canonical_output``: model-predicted qualitative direction of canonical
+       protein output (``fold_change`` remains ``None`` without calibration).
+
+    Reference-ORF experimental evidence is never carried over to mutant start
+    usage.
     """
 
     reference: InitiationAssessment
@@ -798,11 +806,14 @@ def compare_initiation(
     near_cognate_codons: Sequence[str] = ("CTG", "GTG", "TTG"),
     extra_scorers: Sequence[SiteScorer] = (),
 ) -> InitiationComparison:
-    """Compare candidate starts and ORF selection between paired reference and alternate transcripts.
+    """Compare competing translation initiation sites (TIS) between reference and alternate transcripts.
 
     Reuses :func:`assess_initiation` identically on both molecules and matches
-    candidates by base origin through ``coordinate_map``, including across
-    indels, splice changes, exon skipping, and fusions.
+    candidate start codons by zero-based 5'-to-3' base origin through
+    ``coordinate_map`` (supporting substitutions, indels, splice changes, exon
+    skipping, and fusions). Reference annotations, candidate codons, model
+    predictions, and supplied experimental evidence stay separate; reference-ORF
+    experimental evidence is never carried over to mutant start usage.
 
     Parameters
     ----------
@@ -811,21 +822,23 @@ def compare_initiation(
     alternate : TranscriptInput, str, SourceRNA, or PyEnsembl Transcript
         Alternate (mutant, spliced, edited, or fusion) mature transcript.
     coordinate_map : CoordinateMap
-        Per-base origin map from ``alternate`` offsets to ``reference`` offsets.
+        Per-base zero-based origin map from ``alternate`` offsets to
+        ``reference`` offsets.
     include_near_cognate : bool, optional
         Whether to enumerate ``CTG``, ``GTG``, and ``TTG`` alongside ``ATG``
         and genetic-code starts (default ``True``).
     near_cognate_codons : sequence of str, optional
         Near-cognate start triplets included when ``include_near_cognate=True``.
     extra_scorers : sequence of callable, optional
-        Optional additional site-level scorers applied to both alleles.
+        Optional additional site-level prediction models applied to both alleles.
 
     Returns
     -------
     InitiationComparison
-        Full paired assessment preserving lost annotated starts, gained starts,
+        Paired assessment preserving lost annotated starts, gained starts,
         retained starts with changed stops/contexts/routes, and three
-        independent outputs.
+        independent outputs (predicted TIS, frame preservation, and
+        model-predicted canonical output direction).
 
     Raises
     ------

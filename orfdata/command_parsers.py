@@ -236,30 +236,46 @@ def add_discovery(parser, *, status=False):
 
 
 def initiation_parser(prog="orfdata initiation"):
-    """Build the parser for single-site or transcript-wide initiation assessment."""
-    parser = ArgumentParser(prog=prog, description=(
-        "Predict mammalian AUG initiation efficiency (Noderer 2014) for one offset, "
-        "or assess all competing initiation sites across a mature transcript when "
-        "START_OFFSET is omitted."))
-    parser.add_argument("sequence", help="Transcript-oriented DNA or RNA")
+    """Build the parser for single-site or transcript-wide translation initiation site (TIS) assessment."""
+    parser = ArgumentParser(
+        prog=prog,
+        description=(
+            "Predict translation initiation site (TIS) efficiency or evaluate competing "
+            "translation start sites across a transcript (zero-based 5'-to-3' offsets; "
+            "distinct from transcription start sites / TSS).\n\n"
+            "Two modes:\n"
+            "  1. Pass START_OFFSET to score one mammalian AUG with Noderer 2014 relative\n"
+            "     reporter units (and optional TITER context).\n"
+            "  2. Omit START_OFFSET to enumerate and compare competing candidate translation\n"
+            "     start sites across a mature transcript or assembled RNA fragment."
+        ),
+        epilog=(
+            "Examples:\n"
+            f"  {prog} AACAUCAUGUG 6\n"
+            f"  {prog} GCCACCATGGGCTGAACCATGCCCAAATAA --cds-start 18 --five-prime-complete\n\n"
+            "Noderer and TITER values are sequence-model predictions, not experimental proof "
+            "of translation; --cds-start marks the reference annotation anchor separately."
+        ),
+    )
+    parser.add_argument("sequence", help="Transcript-oriented DNA or RNA (5'-to-3')")
     parser.add_argument(
         "start_offset",
         nargs="?",
         type=int,
         default=None,
-        help="Zero-based offset of one proposed start codon; omit for transcript-wide assessment",
+        help="Zero-based offset of one proposed AUG start codon; omit for transcript-wide TIS assessment",
     )
     parser.add_argument(
         "--cds-start",
         type=int,
         default=None,
-        help="Optional zero-based annotated CDS start offset (transcript-wide mode)",
+        help="Optional zero-based reference annotated coding start offset (transcript-wide mode)",
     )
     parser.add_argument(
         "--cds-end",
         type=int,
         default=None,
-        help="Optional zero-based exclusive annotated CDS end offset (transcript-wide mode)",
+        help="Optional zero-based exclusive reference annotated CDS end offset (transcript-wide mode)",
     )
     parser.add_argument(
         "--table",
@@ -270,7 +286,7 @@ def initiation_parser(prog="orfdata initiation"):
     parser.add_argument(
         "--five-prime-complete",
         action="store_true",
-        help="Declare that the sequence begins at a verified 5' cap (transcript-wide mode)",
+        help="Declare that offset 0 is a verified transcription start site (TSS / 5' cap; transcript-wide mode)",
     )
     parser.add_argument(
         "--include-near-cognate",

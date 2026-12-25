@@ -84,8 +84,11 @@ COMMAND_TABLE = {
     "data": Command("Find, inspect and download data",
                     "orfdata.download_cli:run", data_parser),
     "query": Command("Find ORFs and export catalogue records", "orfdata.cli:query", query_parser),
-    "initiation": Command("Predict mammalian AUG initiation efficiency", "orfdata.cli:initiation",
-                          initiation_parser),
+    "initiation": Command(
+        "Predict translation initiation site (TIS) efficiency or compare competing starts",
+        "orfdata.cli:initiation",
+        initiation_parser,
+    ),
     "catalogs": Command("Manage optional ORF catalogues", "orfdata.catalog_cli:run", catalogs_parser),
     "datasets": Command("Manage and query quantitative RNA/protein datasets", "orfdata.dataset_cli:run",
                         datasets_parser),
@@ -274,7 +277,7 @@ def run(argv=None, prog=None, *, catalog_loader=None):
 
 
 def initiation(argv=None, prog="orfdata initiation"):
-    """Show a single-site Noderer prediction or a transcript-wide initiation assessment."""
+    """Predict single-site Noderer/TITER translation initiation site (TIS) scores or assess a transcript."""
     from dataclasses import asdict
 
     from .initiation_context import predict_initiation_efficiency
@@ -323,20 +326,22 @@ def initiation(argv=None, prog="orfdata initiation"):
             if score is None:
                 print("Unscored. Requires six upstream bases, AUG and two downstream bases without ambiguity.")
             else:
-                print(f"{score.model}  {score.efficiency} relative reporter units "
-                      f"(95% CI {score.lower_bound}–{score.upper_bound})")
+                print(
+                    f"Model prediction ({score.model}): {score.efficiency} relative reporter units "
+                    f"(95% CI {score.lower_bound}–{score.upper_bound}); reporter model, not experimental proof"
+                )
             if use_titer:
                 if titer_pred is None:
                     print("titer_context  Unscored. Requires 100 upstream bases, AUG and 100 downstream bases without ambiguity.")
                 else:
                     print(
-                        f"{titer_pred.model}  {titer_pred.sequence_score:.6f} "
+                        f"Model prediction ({titer_pred.model}): {titer_pred.sequence_score:.6f} "
                         f"mean context score ({titer_pred.model_count} models, "
-                        f"range {titer_pred.min_score:.4f}–{titer_pred.max_score:.4f})"
+                        f"range {titer_pred.min_score:.4f}–{titer_pred.max_score:.4f}); experimental sequence model"
                     )
         return
 
-    from .models import assess_initiation
+    from .models import assess_initiation, format_initiation_summary
 
     extra_scorers = ()
     if use_titer:
@@ -368,10 +373,7 @@ def initiation(argv=None, prog="orfdata initiation"):
     if args.json:
         print(json.dumps(assessment.to_dict(), indent=2))
         return
-    lead = assessment.leading_initiation
-    frame = assessment.frame_preserving
-    print(f"Leading initiation: {lead.status} (primary={lead.primary_offset}, alternatives={list(lead.alternative_offsets)})")
-    print(f"Frame preserving:   {frame.status} (best={frame.best_offset}, dN={frame.residue_delta_n_term})")
+    print(format_initiation_summary(assessment))
     print()
     print(assessment.format_table(limit=args.limit, include_near_cognate=args.include_near_cognate))
 

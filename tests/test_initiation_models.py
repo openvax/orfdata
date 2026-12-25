@@ -556,19 +556,91 @@ def test_compact_per_site_tables_and_cli_transcript_mode(capsys):
     # CLI transcript-wide mode (both table and JSON) while preserving single-site mode.
     run(["initiation", seq, "--cds-start", "18", "--five-prime-complete"])
     out = capsys.readouterr().out
-    assert "Leading initiation:" in out and "Frame preserving:" in out and "annotated_cds" in out
+    assert "Annotated coding start:      offset 18 (reference annotation anchor)" in out
+    assert "Predicted translation start: provisional_sequence_lead (predicted=6, alternatives=[18]; model prediction)" in out
+    assert "Best frame-preserving start: canonical_retained (best=18, dN=0)" in out
+    assert "annotated_cds" in out
 
     run(["initiation", seq, "--cds-start", "18", "--json"])
     payload = json.loads(capsys.readouterr().out)
     assert payload["annotation_anchor"] == 18
     assert len(payload["candidates"]) >= 2
 
-    # Existing single-site mode remains unchanged, and rejects transcript-wide flags loudly.
+    # Unresolved case stays explicitly unresolved in CLI summary (#274).
+    unresolved_seq = "GCCACCATGGGCTGA" + ("C" * 54) + "ACCATGCCCAAATAA"
+    run(["initiation", unresolved_seq, "--cds-start", "72", "--five-prime-complete"])
+    unresolved_out = capsys.readouterr().out
+    assert "Annotated coding start:      offset 72 (reference annotation anchor)" in unresolved_out
+    assert "Predicted translation start: unresolved_alternatives (unresolved, alternatives=[6, 72]; model prediction)" in unresolved_out
+    assert "Best frame-preserving start: canonical_retained (best=72, dN=0)" in unresolved_out
+
+    # Existing single-site mode preserves units while labeling output as a model prediction,
+    # and rejects transcript-wide flags loudly.
     run(["initiation", "AACAUCAUGUG", "6"])
-    assert "101 relative reporter units (95% CI 93–110)" in capsys.readouterr().out
+    single_out = capsys.readouterr().out
+    assert "Model prediction (noderer2014):" in single_out
+    assert "101 relative reporter units (95% CI 93–110)" in single_out
     with pytest.raises(SystemExit) as exc:
         run(["initiation", "AACAUCAUGUG", "6", "--cds-start", "6"])
     assert exc.value.code == 2
+
+
+def test_initiation_guide_example_help_and_tis_docstrings():
+    """Regression for #273 and #274: guide table, help text, and TIS terminology stay in sync."""
+    from orfdata import InitiationContext, predict_initiation_efficiency
+    from orfdata.cli import command_guide
+    from orfdata.command_parsers import initiation_parser
+    from orfdata.models import format_initiation_summary
+
+    # Reconcile docs/initiation-models.md example directly against the live model.
+    guide_text = (Path(__file__).resolve().parents[1] / "docs/initiation-models.md").read_text()
+    transcript = TranscriptInput(
+        "GCCACCATGGGCTGAACCATGCCCAAATAA",
+        gene_name="EXAMPLE",
+        cds_start=18,
+        cds_end=30,
+        five_prime_complete=True,
+        three_prime_complete=True,
+    )
+    assessment = assess_initiation(transcript)
+    assert assessment.annotation_anchor == 18
+    assert assessment.leading_initiation.primary_offset == 6
+    assert assessment.frame_preserving.best_offset == 18
+    rendered_summary = format_initiation_summary(assessment)
+    rendered_table = "\n".join(line.rstrip() for line in assessment.format_table().splitlines())
+    assert rendered_summary in guide_text
+    assert rendered_table in guide_text
+
+    # Executable Varcode-alignment example from docs/initiation-models.md.
+    alt_tx = TranscriptInput(
+        "GCCACCGTGGGCTGAACCATGCCCAAATAA",
+        five_prime_complete=True,
+        three_prime_complete=True,
+    )
+    paired = compare_initiation(transcript, alt_tx, CoordinateMap.identity(len(transcript.sequence)))
+    assert paired.leading_initiation.primary_offset == 18
+    assert paired.frame_preserving.best_offset == 18
+
+    # Command guide and `orfdata initiation --help` identify TIS, both modes, and zero-based offsets.
+    top_help = command_guide("orfdata").format_help()
+    assert "translation initiation site (TIS)" in top_help
+    init_help = initiation_parser("orfdata initiation").format_help()
+    assert "translation initiation site (TIS)" in init_help
+    assert "START_OFFSET" in init_help
+    assert "zero-based" in init_help.lower()
+    assert "TSS" in init_help
+
+    # Public API docstrings identify translation initiation site (TIS).
+    for obj in (
+        InitiationContext,
+        predict_initiation_efficiency,
+        assess_initiation,
+        compare_initiation,
+    ):
+        doc = obj.__doc__ or ""
+        assert "translation initiation site" in doc and "(TIS)" in doc, (
+            f"Missing TIS wording in {obj!r}"
+        )
 
 
 def test_plassmeyer_hpr_nsd2_smc5_and_coordinate_map_validation():

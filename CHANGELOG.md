@@ -1,3 +1,12 @@
+# 0.80.0
+
+- Use **translation initiation site (TIS)** terminology consistently across the CLI, public Python API docstrings, and guides, reserving **TSS** for transcription start site (#273):
+  - Update `orfdata --help`, `orfdata initiation --help`, `docs/cli.md`, and `docs/initiation-models.md` to identify translation initiation sites, describe both single-site and transcript-wide modes, state zero-based 5′-to-3′ transcript offsets, and add an executable example connecting `assess_initiation` / `compare_initiation` to Varcode's per-effect and paired start-site comparisons.
+  - Clarify public docstrings for `InitiationContext`, `predict_initiation_efficiency`, `assess_initiation`, and `compare_initiation` without altering existing imports, commands, or serialized field names.
+- Label translation start predictions separately from reference annotations and experimental evidence (#274):
+  - Add `format_initiation_summary()` in `orfdata.models` and update `orfdata initiation` output to display **Annotated coding start**, **Predicted translation start** (with provisional, unresolved, or evidence-supported status, alternatives, and conflicts), and **Best frame-preserving start** separately, and label single-site Noderer/TITER scores explicitly as model predictions.
+  - Reconcile the `docs/initiation-models.md` guide example against the tested model (`83 (77-90)` `provisional_lead` at offset 6 and `77 (71-83)` `competing_alternative` at offset 18 with `annotation_anchor=18`) and document the four layers (reference annotations, candidate codons, experimental evidence, and model predictions) with regression tests checking the rendered guide table and an unresolved case.
+
 # 0.79.0
 
 - Deprecate the `orfdata download` and `orfdata downloads` CLI aliases for removal in `orfdata 1.0.0`, pointing callers to `orfdata data` (#268):
