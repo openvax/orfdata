@@ -1625,13 +1625,19 @@ def evaluate_curated_controls(
         return None
 
     mlh1_scorer = titer_scorer if titer_scorer is not None else titer_mlh1_recorded
+    mlh1_titer_selects = bool(getattr(mlh1_scorer, "affects_selection", True))
     cmp_mlh1_titer = compare_initiation(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)), extra_scorers=(mlh1_scorer,))
+    titer_mlh1_expected = (
+        cmp_mlh1_titer.leading_initiation.status == "unresolved_alternatives"
+        if mlh1_titer_selects
+        else cmp_mlh1_titer.leading_initiation.primary_offset == st + 102
+    )
     ok1 = (
         cmp_mlh1.leading_initiation.primary_offset == st + 102
         and (st + 88) in cmp_mlh1.leading_initiation.alternative_offsets
         and cmp_mlh1.frame_preserving.best_offset == st + 102
         and cmp_mlh1.frame_preserving.residue_delta_n_term == -34
-        and cmp_mlh1_titer.leading_initiation.status == "unresolved_alternatives"
+        and titer_mlh1_expected
         and bool(cmp_mlh1_titer.leading_initiation.model_conflicts)
     )
     checks.append(
@@ -1729,16 +1735,23 @@ def evaluate_curated_controls(
         return None
 
     brca2_scorer = titer_scorer if titer_scorer is not None else titer_brca2_recorded
+    brca2_titer_selects = bool(getattr(brca2_scorer, "affects_selection", True))
     cmp_b2_titer = compare_initiation(ref_b2, alt_b2, cm_b2, extra_scorers=(brca2_scorer,))
     p323 = cmp_b2.pair_for_ref(c323_ref)
     p370 = cmp_b2.pair_for_ref(c370_ref)
+    titer_b2_expected = (
+        cmp_b2_titer.leading_initiation.status == "unresolved_alternatives"
+        if brca2_titer_selects
+        else cmp_b2_titer.leading_initiation.primary_offset == c323_alt
+    )
     ok3 = (
         cmp_b2.leading_initiation.primary_offset == c323_alt
         and cmp_b2.frame_preserving.best_offset == c370_alt
         and cmp_b2.frame_preserving.residue_delta_n_term == -123
         and p323 is not None and p323.noderer_delta is not None and p323.noderer_delta.delta == 0 and p323.route_changed
         and p370 is not None and p370.noderer_delta is not None and p370.noderer_delta.delta == 0 and p370.route_changed
-        and cmp_b2_titer.leading_initiation.status == "unresolved_alternatives"
+        and titer_b2_expected
+        and bool(cmp_b2_titer.leading_initiation.model_conflicts)
     )
     checks.append(
         CuratedCheckResult(

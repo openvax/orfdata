@@ -43,6 +43,7 @@ class SiteScore:
     window_start: int | None = None
     window_end: int | None = None
     provenance: str | None = None
+    affects_selection: bool = True
 
     @property
     def is_scored(self) -> bool:
@@ -62,6 +63,7 @@ class SiteScore:
             "window_start": self.window_start,
             "window_end": self.window_end,
             "provenance": self.provenance,
+            "affects_selection": self.affects_selection,
         }
 
 

@@ -683,7 +683,12 @@ class TiterPrediction:
     revision: str = TITER_UPSTREAM_REVISION
     provenance: str = TITER_PROVENANCE
 
-    def to_site_score(self, *, use_combined: bool = False) -> SiteScore:
+    def to_site_score(
+        self,
+        *,
+        use_combined: bool = False,
+        affects_selection: bool = False,
+    ) -> SiteScore:
         """Convert this prediction to a :class:`~orfdata.models.SiteScore`.
 
         Parameters
@@ -693,6 +698,11 @@ class TiterPrediction:
             ``"titer_prior_weighted_score"`` (requires ``combined_score`` to be
             present). Default ``False`` emits ``sequence_score`` with units
             ``"titer_context_score"``.
+        affects_selection : bool, optional
+            Whether disagreements with this score can alter start-site
+            selection. Default ``False`` keeps TITER as experimental
+            reporting-only evidence while preserving raw scores and
+            disagreement flags (#270).
         """
         if use_combined:
             if self.combined_score is None:
@@ -705,6 +715,7 @@ class TiterPrediction:
                     window_start=self.window_start,
                     window_end=self.window_end,
                     provenance=self.provenance,
+                    affects_selection=affects_selection,
                 )
             return SiteScore(
                 model="titer_combined",
@@ -715,6 +726,7 @@ class TiterPrediction:
                 window_start=self.window_start,
                 window_end=self.window_end,
                 provenance=f"{self.provenance}; codon_prior={self.codon_prior:.6f}",
+                affects_selection=affects_selection,
             )
         return SiteScore(
             model=self.model,
@@ -725,6 +737,7 @@ class TiterPrediction:
             window_start=self.window_start,
             window_end=self.window_end,
             provenance=self.provenance,
+            affects_selection=affects_selection,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -1071,11 +1084,14 @@ class TiterEnsemble:
         use_combined: bool = False,
         translation_table: int = 1,
         batch_size: int = 512,
+        affects_selection: bool = False,
     ) -> tuple[SiteScore, ...]:
         """Return one :class:`~orfdata.models.SiteScore` per offset in one vectorized batch.
 
         Preserves explicit ``unavailable_reason`` values for missing flanks,
         ambiguous bases, unsupported codons, or nonstandard genetic codes.
+        Default ``affects_selection=False`` records TITER as experimental
+        reporting-only evidence (#270).
         """
         model_name = "titer_combined" if use_combined else "titer_context"
         units = "titer_prior_weighted_score" if use_combined else "titer_context_score"
@@ -1116,7 +1132,12 @@ class TiterEnsemble:
         for idx, offset in enumerate(start_offsets):
             pred = pred_by_pos.get(idx)
             if pred is not None:
-                output.append(pred.to_site_score(use_combined=use_combined))
+                output.append(
+                    pred.to_site_score(
+                        use_combined=use_combined,
+                        affects_selection=affects_selection,
+                    )
+                )
                 continue
             reason = reasons[idx] or "unscored"
             win_start = (
@@ -1139,6 +1160,7 @@ class TiterEnsemble:
                     window_start=win_start,
                     window_end=win_end,
                     provenance=self.provenance,
+                    affects_selection=affects_selection,
                 )
             )
         return tuple(output)
@@ -1151,6 +1173,7 @@ class TiterEnsemble:
         allowed_codons: Sequence[str] = ("ATG",),
         use_combined: bool = False,
         translation_table: int = 1,
+        affects_selection: bool = False,
     ) -> SiteScore:
         """Return a :class:`~orfdata.models.SiteScore` for one proposed site."""
         return self.score_sites(
@@ -1159,6 +1182,7 @@ class TiterEnsemble:
             allowed_codons=allowed_codons,
             use_combined=use_combined,
             translation_table=translation_table,
+            affects_selection=affects_selection,
         )[0]
 
 
@@ -1367,6 +1391,13 @@ class TiterSiteScorer:
     Implements both single-site ``__call__(sequence, start_offset, codon,
     translation_table)`` and vectorized ``score_batch(sequence, start_offsets,
     translation_table)`` used automatically by :func:`~orfdata.models.enumerate_candidates`.
+
+    By default (``affects_selection=False``), TITER is treated as experimental
+    reporting-only evidence: raw scores, missingness, and model disagreement
+    flags remain visible on candidates and selections without changing the
+    baseline ``leading_initiation`` or ``frame_preserving`` call. Pass
+    ``affects_selection=True`` to let TITER disagreements turn a provisional
+    lead into ``unresolved_alternatives`` (#270).
     """
 
     def __init__(
@@ -1376,6 +1407,7 @@ class TiterSiteScorer:
         allowed_codons: Sequence[str] = ("ATG",),
         use_combined: bool = False,
         batch_size: int = 512,
+        affects_selection: bool = False,
     ) -> None:
         if use_combined and ensemble.codon_priors is None:
             raise ValueError(
@@ -1385,6 +1417,7 @@ class TiterSiteScorer:
         self.allowed_codons = tuple(c.upper().replace("U", "T") for c in allowed_codons)
         self.use_combined = bool(use_combined)
         self.batch_size = int(batch_size)
+        self.affects_selection = bool(affects_selection)
 
     def __call__(
         self,
@@ -1400,6 +1433,7 @@ class TiterSiteScorer:
             allowed_codons=self.allowed_codons,
             use_combined=self.use_combined,
             translation_table=translation_table,
+            affects_selection=self.affects_selection,
         )
 
     def score_batch(
@@ -1416,6 +1450,7 @@ class TiterSiteScorer:
             use_combined=self.use_combined,
             translation_table=translation_table,
             batch_size=self.batch_size,
+            affects_selection=self.affects_selection,
         )
 
 
@@ -1431,8 +1466,15 @@ def titer_site_scorer(
     allowed_codons: Sequence[str] = ("ATG",),
     use_combined: bool = False,
     batch_size: int = 512,
+    affects_selection: bool = False,
 ) -> TiterSiteScorer:
-    """Create a batch-capable :class:`TiterSiteScorer` for ``extra_scorers`` in ``orfdata.models``."""
+    """Create a batch-capable :class:`TiterSiteScorer` for ``extra_scorers`` in ``orfdata.models``.
+
+    By default (``affects_selection=False``), TITER runs as experimental
+    reporting-only evidence so baseline start selection is preserved while
+    raw TITER scores, missingness, and disagreements remain visible (#270).
+    Pass ``affects_selection=True`` to allow TITER disagreements to abstain.
+    """
     loaded = (
         ensemble
         if ensemble is not None
@@ -1451,6 +1493,7 @@ def titer_site_scorer(
         allowed_codons=allowed_codons,
         use_combined=use_combined,
         batch_size=batch_size,
+        affects_selection=affects_selection,
     )
 
 

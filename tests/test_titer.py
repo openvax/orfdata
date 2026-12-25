@@ -587,9 +587,116 @@ def test_titer_upstream_505e01a_regressions():
         td = next(d for d in pair.score_deltas if d.model == "titer_context")
         assert td.delta == 0.0 and td.direction == "unchanged" and td.ref_value == td.alt_value
 
-    # Live TITER scorer passes all 18 curated checks including model-conflict abstentions on MLH1 and BRCA2.
+    # Live TITER scorer passes all 18 curated checks including model-conflict visibility on MLH1 and BRCA2.
     checks = evaluate_curated_controls(controls, titer_scorer=scorer)
     assert len(checks) == 18 and all(c.passed for c in checks)
+
+
+def test_titer_reporting_only_preserves_baseline_and_opt_in_abstains(tmp_path):
+    """Regression for #270: TITER defaults to experimental reporting-only evidence."""
+    from orfdata.cli import run
+    from orfdata.models import SiteScore, experimental_model_conflicts
+
+    controls = json.loads(CONTROLS_PATH.read_text())["transcripts"]
+
+    # MLH1 c.1A>G: Noderer favors c.103 (92) over c.89 (51); TITER favors c.89 (0.596) over c.103 (0.271).
+    # GFP reporter (Parsons et al. Fig. 3A) favored c.103.
+    mlh1 = controls["MLH1"]
+    st, end, s_wt = mlh1["cds_start"], mlh1["cds_end"], mlh1["sequence"]
+    s_mut = s_wt[:st] + "G" + s_wt[st + 1 :]
+    ref_mlh1 = TranscriptInput(
+        s_wt,
+        transcript_id=mlh1["transcript_id"],
+        gene_name="MLH1",
+        cds_start=st,
+        cds_end=end,
+        five_prime_complete=True,
+        three_prime_complete=True,
+    )
+    alt_mlh1 = TranscriptInput(
+        s_mut,
+        transcript_id=mlh1["transcript_id"] + ":c.1A>G",
+        gene_name="MLH1",
+        five_prime_complete=True,
+        three_prime_complete=True,
+    )
+    cm_mlh1 = CoordinateMap.identity(len(s_wt))
+    baseline = compare_initiation(ref_mlh1, alt_mlh1, cm_mlh1)
+    assert baseline.leading_initiation.status == "provisional_sequence_lead"
+    assert baseline.leading_initiation.primary_offset == st + 102
+
+    def make_mlh1_titer_scorer(*, affects_selection: bool):
+        def _scorer(_seq: str, off: int, codon: str, _table: int) -> SiteScore | None:
+            if codon != "ATG":
+                return None
+            if off == st + 88:
+                return SiteScore(
+                    "titer_context",
+                    0.595583,
+                    "titer_context_score",
+                    provenance="issue257",
+                    affects_selection=affects_selection,
+                )
+            if off == st + 102:
+                return SiteScore(
+                    "titer_context",
+                    0.271155,
+                    "titer_context_score",
+                    provenance="issue257",
+                    affects_selection=affects_selection,
+                )
+            return None
+
+        return _scorer
+
+    # Reporting-only mode (affects_selection=False): preserves c.103 baseline while surfacing disagreement.
+    cmp_report = compare_initiation(
+        ref_mlh1, alt_mlh1, cm_mlh1, extra_scorers=(make_mlh1_titer_scorer(affects_selection=False),)
+    )
+    assert cmp_report.leading_initiation.status == "provisional_sequence_lead"
+    assert cmp_report.leading_initiation.primary_offset == st + 102
+    assert cmp_report.frame_preserving.best_offset == st + 102
+    assert any(
+        c.startswith("experimental_model_conflict:")
+        for c in cmp_report.leading_initiation.model_conflicts
+    )
+    assert "experimental_model_disagreement_recorded" in cmp_report.leading_initiation.reasons
+    c89 = cmp_report.alternate.candidate_at(st + 88)
+    c103 = cmp_report.alternate.candidate_at(st + 102)
+    assert c89 is not None and c103 is not None
+    assert experimental_model_conflicts(c89, c103)
+    t89 = c89.score_by_model("titer_context")
+    assert t89 is not None and t89.affects_selection is False
+    assert t89.to_dict()["affects_selection"] is False
+
+    # Opt-in selection mode (affects_selection=True): turns disagreement into unresolved_alternatives.
+    cmp_select = compare_initiation(
+        ref_mlh1, alt_mlh1, cm_mlh1, extra_scorers=(make_mlh1_titer_scorer(affects_selection=True),)
+    )
+    assert cmp_select.leading_initiation.status == "unresolved_alternatives"
+    assert cmp_select.leading_initiation.primary_offset is None
+    assert any(c.startswith("model_conflict:") for c in cmp_select.leading_initiation.model_conflicts)
+    assert "comparable_models_disagree_on_ordering" in cmp_select.leading_initiation.reasons
+
+    # Real TiterSiteScorer defaults to affects_selection=False and supports opt-in affects_selection=True.
+    w0 = write_synthetic_titer_hdf5(tmp_path / "bestmodel_0.hdf5", seed=71, layer_idx=1)
+    ensemble = TiterEnsemble.load(weight_paths=(w0,), verify_checksums=False)
+    default_scorer = titer_site_scorer(ensemble)
+    strict_scorer = titer_site_scorer(ensemble, affects_selection=True)
+    assert default_scorer.affects_selection is False
+    assert strict_scorer.affects_selection is True
+    sample_seq = controls["COLO829_SV3"]["sequence"]
+    off = controls["COLO829_SV3"]["start1_offset"]
+    assert default_scorer(sample_seq, off, "ATG", 1).affects_selection is False
+    assert strict_scorer(sample_seq, off, "ATG", 1).affects_selection is True
+
+    # CLI rejects --titer-affects-selection in single-site mode or without a TITER source.
+    with pytest.raises(SystemExit) as exc:
+        run(["initiation", "AACAUCAUGUG", "6", "--titer-affects-selection"])
+    assert exc.value.code == 2
+    with pytest.raises(SystemExit) as exc:
+        run(["initiation", "AACAUCAUGUG", "--titer-affects-selection"])
+    assert exc.value.code == 2
 
 
 def test_titer_upstream_505e01a_gao_validation():

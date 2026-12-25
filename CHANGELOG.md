@@ -1,3 +1,11 @@
+# 0.81.0
+
+- Treat optional TITER scores as experimental reporting-only evidence by default until held-out validation establishes selection gain (#270):
+  - Add `affects_selection: bool = True` to `SiteScore` (serialized in `to_dict()`) and default `TiterSiteScorer` / `titer_site_scorer()` / `TiterEnsemble.score_site(s)` / `TiterPrediction.to_site_score()` to `affects_selection=False`.
+  - Keep raw TITER scores, explicit missingness (`unavailable_reason`), `PairedCandidate.score_deltas`, and ordering disagreement flags (`experimental_model_conflict:...` via `experimental_model_conflicts()` in `orfdata.models`) visible on `InitiationSelection.model_conflicts` while preserving the baseline `leading_initiation` and `frame_preserving` calls (for example preserving `c.103` on *MLH1* `c.1A>G`).
+  - Pass `affects_selection=True` (or `--titer-affects-selection` on `orfdata initiation`) to opt into conflict abstention (`unresolved_alternatives`).
+- Deprecate top-level `orfdata.ReferenceORF` alias in favor of `orfdata.TranscriptORF` for removal in `orfdata 1.0.0`, slimming `orfdata.__all__` to 37 core names while preserving backwards-compatible imports (#268 Phase 2).
+
 # 0.80.0
 
 - Use **translation initiation site (TIS)** terminology consistently across the CLI, public Python API docstrings, and guides, reserving **TSS** for transcription start site (#273):

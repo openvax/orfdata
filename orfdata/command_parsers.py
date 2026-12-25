@@ -304,6 +304,12 @@ def initiation_parser(prog="orfdata initiation"):
         action="store_true",
         help="Explicitly download checksum-pinned TITER weights into ORFdata's cache if absent",
     )
+    parser.add_argument(
+        "--titer-affects-selection",
+        action="store_true",
+        help="Allow TITER disagreements to turn a provisional TIS lead into unresolved_alternatives "
+        "(default: treat TITER as experimental reporting-only evidence; transcript-wide mode)",
+    )
     add_limit(parser)
     add_json(parser)
     return parser
