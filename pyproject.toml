@@ -26,6 +26,8 @@ dependencies = [
     "requests>=2,<3",
     "pandas>=3,<4",
     "numpy>=2,<3",
+    "scikit-learn>=1.7,<1.11",
+    "threadpoolctl>=3.5,<4",
     "pyensembl>=2.36.0",
     "openpyxl>=3.1,<4",
     "pyarrow>=14",
@@ -38,7 +40,6 @@ dependencies = [
 canine-extraction = ["apsw>=3.54,<4"]
 # Optional TITER context score reader (pure-NumPy inference over HDF5 weights).
 titer = ["h5py>=3.10,<4"]
-simple-te = ["xgboost>=3.2,<4"]
 ribonn = ["torch>=2.6,<3"]
 viennarna = ["ViennaRNA>=2.6,<3"]
 # gb-io and biopython are development dependencies only, used as independent
@@ -46,7 +47,6 @@ viennarna = ["ViennaRNA>=2.6,<3"]
 # gb-io, and tools/verify_riborf_native.py independently audits native mouse
 # RibORF translations with Biopython. Neither is imported by orfdata itself.
 dev = [
-    "xgboost>=3.2,<4",
     "pytest", "ruff", "ty>=1.1,<2", "pandas-stubs>=3,<4", "build", "twine", "gb-io>=0.4,<0.5", "apsw>=3.54,<4",
     "biopython>=1.88,<2", "h5py>=3.10,<4",
 ]

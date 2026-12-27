@@ -1,3 +1,10 @@
+# 0.84.0
+
+- Include SimpleTE in the base install and make it the default live predictor. Replace XGBoost with scikit-learn and store verified, pickle-free arrays. Run training once to refresh older fits. Existing training downloads are reused.
+- Rename the `translation` command to `translation-efficiency`. Select `--model ribonn` or `model="ribonn"` for live RiboNN predictions, including dog transfer. Precomputed RiboNN tables are unchanged.
+- Train one species-conditioned human and mouse model with `orfdata translation-efficiency train --species human mouse`. Predict with `--model joint` and one target species.
+- Expose training data, trained models and precomputed scores through `orfdata data` with `--kind translation-efficiency` (#286).
+
 # 0.83.0
 
 - Add the optional SimpleTE model for human and mouse spliced mRNAs. Download measured training data, train and cache separate CPU fits, and score individual transcripts or batches. The default RiboNN predictor and reference tables are unchanged.

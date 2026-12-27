@@ -413,7 +413,7 @@ def list_data(
 
     ``kind`` may be any kind registered in :data:`~orfdata.resource_kinds.RESOURCE_KINDS`
     (``viral``, ``inventory``, ``catalog``, ``dataset``, ``reference``,
-    ``genome``, ``chain``, or ``records``), or ``"all"``. ``species`` accepts
+    ``genome``, ``chain``, ``records``, or ``translation-efficiency``), or ``"all"``. ``species`` accepts
     ORFdata's species aliases. ``installed`` can be true or false to select
     usable resources or unavailable ones; ``local=True`` selects every resource
     with local files, usable, damaged or unreadable, as ``orfdata data status``

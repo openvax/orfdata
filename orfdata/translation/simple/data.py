@@ -52,6 +52,15 @@ def native_species(species: str) -> str:
     return names[0]
 
 
+def training_species(species: str | tuple[str, ...] | list[str]) -> tuple[str, ...]:
+    """Resolve a single species or a joint training set in stable feature order."""
+    names = (species,) if isinstance(species, str) else tuple(species)
+    group = tuple(sorted(native_species(name) for name in names))
+    if not group or len(group) != len(set(group)):
+        raise ValueError("Specify each training species once, e.g. human mouse")
+    return group
+
+
 def training_registry(species, cache_root):
     """Resolve a two-file source bundle, without I/O."""
     pins = SOURCES[species]
@@ -59,7 +68,7 @@ def training_registry(species, cache_root):
     return pinned_registry(species, REVISION, pins, store)
 
 
-def download_te_training_data(species: str, *, cache_root=None) -> Path:
+def download_te_training_data(species: str, *, cache_root=None, download_options=None) -> Path:
     """Install checksummed TE measurements and fold assignments through DataCache.
 
     Parameters
@@ -68,6 +77,8 @@ def download_te_training_data(species: str, *, cache_root=None) -> Path:
         Human or mouse.
     cache_root : path-like, optional
         Override the OpenVax cache root.
+    download_options : dict, optional
+        DataCache transfer settings such as timeout and show_progress.
 
     Returns
     -------
@@ -76,7 +87,8 @@ def download_te_training_data(species: str, *, cache_root=None) -> Path:
     """
     native = native_species(species)
     registry = training_registry(native, cache_root)
-    registry.download(native, REVISION, timeout=120, show_progress=False)
+    options = {"timeout": 120, "show_progress": False, **(download_options or {})}
+    registry.download(native, REVISION, **options)
     return Path(registry.local_path(native, REVISION))
 
 
@@ -163,6 +175,6 @@ def load_te_training_data(species: str, *, cache_root=None, download=False) -> p
             training_registry(native, cache_root),
             native,
             REVISION,
-            f"Run orfdata translation download-training --species {native} or pass download=True",
+            f"Run orfdata translation-efficiency download-training --species {native} or pass download=True",
         )
     return read_training_data(native, directory / "measurements.tsv", directory / "folds.tsv")

@@ -73,19 +73,27 @@ for Ensembl 115 human, mouse or dog without installing model weights.
 The reference tables keep each isoform separate. Missing scores carry a reason.
 
 ```sh
-orfdata translation list
-orfdata translation query --species human --assembly GRCh38 --release 115 --transcript-id ENST00000290219.11 --download
+orfdata translation-efficiency list
+orfdata translation-efficiency query --species human --assembly GRCh38 --release 115 --transcript-id ENST00000290219.11 --download
 ```
 
-To fit a local CPU model from measured human or mouse TE, install
-`orfdata[simple-te]`. [SimpleTE](https://openvax.github.io/orfdata/technical-report/#train-and-use-simplete)
-downloads pinned training data on the first fit. Later runs reuse the verified
-model offline.
+[SimpleTE](https://openvax.github.io/orfdata/technical-report/#train-and-use-simplete)
+comes with the standard installation and is the default predictor for human
+and mouse. Training fetches the checksummed measurements once and caches a
+CPU model. Prediction reads the fit offline. Supply the complete spliced
+5′ UTR, coding sequence including the stop codon, and 3′ UTR.
 
 ```sh
-orfdata translation train --species human
-orfdata translation predict --model simple --species human CCA ATGGCTTAG CCA --json
+orfdata translation-efficiency train --species human
+orfdata translation-efficiency predict --species human CCA ATGGCTTAG CCA --json
+orfdata translation-efficiency train --species human mouse
+orfdata translation-efficiency predict --model joint --species mouse CCA ATGGCTTAG CCA --json
+orfdata data status --kind translation-efficiency
 ```
+
+The joint command fits one model across both species. Use `--model ribonn`
+with the optional RiboNN dependencies and weights for live RiboNN predictions,
+including transfer to dog. The precomputed Ensembl scores remain RiboNN predictions.
 
 ## Command line
 

@@ -30,7 +30,7 @@ from orfdata.cli import COMMANDS, run
 from orfdata.cli_parser import ArgumentParser
 from orfdata.sources.pfizer import import_protein
 
-GROUPS = ("data", "catalogs", "datasets", "genomes", "chains", "viral", "translation")
+GROUPS = ("data", "catalogs", "datasets", "genomes", "chains", "viral", "translation-efficiency")
 
 
 def save_transcript(name, entries, tmp_path):
@@ -174,12 +174,12 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
     return [
         (("query",), ["--catalog", str(source)]),
         (("initiation",), ["AACAUCAUGUG", "6"]),
-        (("translation", "list"), []),
-        (("translation", "download-training"), ["--species", "human"]),
-        (("translation", "train"), ["--species", "human"]),
-        (("translation", "features"), ["AUGUAACCA", "AUGGCUUAG", "CCA"]),
-        (("translation", "predict"), ["CCA", "AUGGCUUAG", "CCA", "--species", "dog"]),
-        (("translation", "query"), ["--path", str(te_path), "--species", "mouse", "--assembly",
+        (("translation-efficiency", "list"), []),
+        (("translation-efficiency", "download-training"), ["--species", "human"]),
+        (("translation-efficiency", "train"), ["--species", "human"]),
+        (("translation-efficiency", "features"), ["AUGUAACCA", "AUGGCUUAG", "CCA"]),
+        (("translation-efficiency", "predict"), ["CCA", "AUGGCUUAG", "CCA", "--species", "dog", "--model", "ribonn"]),
+        (("translation-efficiency", "query"), ["--path", str(te_path), "--species", "mouse", "--assembly",
                                     "GRCm39", "--release", "115", "--transcript-id", "ENSMUST00000179505"]),
         (("catalogs", "list"), []),
         (("catalogs", "info"), [name]),

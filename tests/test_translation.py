@@ -70,6 +70,7 @@ def test_reject_invalid_or_mixed_rows(field, bad_value):
 
 
 def test_datacache_scoped_offline_and_verified_install(tmp_path, monkeypatch):
+    from orfdata import data_info, data_path, fetch_data
     from orfdata.translation import table
 
     path = tmp_path / "verified.parquet"
@@ -82,12 +83,17 @@ def test_datacache_scoped_offline_and_verified_install(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="Ensembl release"):
         translation_path(**(MOUSE | dict(ensembl_release=114)), cache_root=tmp_path, download=True)
     installed = translation_path(**MOUSE, cache_root=tmp_path, download=True)
+    name = "ribonn-mouse-GRCm39-115-summary"
+    assert data_path(name, cache_root=tmp_path) == installed
     assert file_sha256(installed) == pin["sha256"]
     assert len(load_translation_table(**MOUSE, cache_root=tmp_path).frame) == 2
     installed.write_bytes(b"damaged")
     from datacache import FileValidationError
     with pytest.raises(FileValidationError):
         translation_path(**MOUSE, cache_root=tmp_path)
+    assert data_info(name, cache_root=tmp_path, verify_files=True)["status"] == "damaged"
+    assert fetch_data(name, cache_root=tmp_path)["acquired"] == "repaired"
+    assert file_sha256(translation_path(**MOUSE, cache_root=tmp_path)) == pin["sha256"]
 
 
 def test_features_use_spliced_boundaries_and_keep_missingness():
@@ -141,7 +147,7 @@ def test_ribonn_exclusions_are_explicit_before_loading_any_weights():
         ("A" * 1300, "ATGTAA", "C" * 11000, "length_limit"),
         ("A", "ATGTAA", "C" * 11932, "length_limit"),
     ):
-        p = predict_translation_efficiency(leader, coding, trailer)
+        p = predict_translation_efficiency(leader, coding, trailer, model="ribonn")
         assert p.unavailable_reason == why and p.mean_predicted_te is None
     with pytest.raises(ValueError, match="Unsupported"):
         predict_translation_efficiency("A", "ATGTAA", "", species="yeast")
@@ -151,7 +157,7 @@ def test_ribonn_exclusions_are_explicit_before_loading_any_weights():
 
 def test_canine_guard_covers_empty_and_short_leaders():
     for n in (0, 1, 14):
-        p = predict_translation_efficiency("A" * n, "ATGTAA", "", species="canis_familiaris")
+        p = predict_translation_efficiency("A" * n, "ATGTAA", "", species="canis_familiaris", model="ribonn")
         assert p.missing_5utr and p.utr5_len == n and p.transfer
         assert p.mean_predicted_te is None and p.unavailable_reason == "missing_5utr"
     assert ribonn_exclusion("A" * 15 + "ATGTAA", 15, 21, "dog") is None
@@ -160,7 +166,7 @@ def test_canine_guard_covers_empty_and_short_leaders():
 def test_local_reference_cli_preserves_nulls(tmp_path, capsys):
     path = tmp_path / "mouse.parquet"
     release_slice().to_parquet(path)
-    run(["translation", "query", "--species", "mouse", "--release", "115", "--assembly", "GRCm39",
+    run(["translation-efficiency", "query", "--species", "mouse", "--release", "115", "--assembly", "GRCm39",
          "--canonical", "ENSMUSG00000095041", "--path", str(path), "--json"])
     result = json.loads(capsys.readouterr().out)
     assert result["unavailable_reason"] is None
@@ -174,7 +180,7 @@ def test_live_ribonn_matches_ensembl115_reference_predictions():
     for gene in ("IFNGR2", "ELANE"):
         ref = controls["transcripts"][gene]
         seq, a, b = ref["sequence"], ref["cds_start"], ref["cds_end"]
-        p = predict_translation_efficiency(seq[:a], seq[a:b], seq[b:])
+        p = predict_translation_efficiency(seq[:a], seq[a:b], seq[b:], model="ribonn")
         row = table.lookup(ref["transcript_id"])
         assert len(p.tissue_scores) == 78
         assert p.mean_predicted_te == pytest.approx(row["mean_predicted_te"], abs=1e-5)
