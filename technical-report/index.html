@@ -1,0 +1,2045 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Reference proteomes with evidence-backed noncanonical ORFs on PyEnsembl genomes">
+      
+      
+      
+        <link rel="canonical" href="https://openvax.github.io/orfdata/technical-report/">
+      
+      
+        <link rel="prev" href="../catalogs/">
+      
+      
+        <link rel="next" href="../measurements/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Predicted translation efficiency - orfdata</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/docs.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#predicted-translation-efficiency-of-spliced-mrna" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="orfdata" class="md-header__button md-logo" aria-label="orfdata" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            orfdata
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Predicted translation efficiency
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/openvax/orfdata" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    openvax/orfdata
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="orfdata" class="md-nav__button md-logo" aria-label="orfdata" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    orfdata
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/openvax/orfdata" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    openvax/orfdata
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proteomes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proteomes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proteome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a reference proteome
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viral/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Viral coding references
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../downloads/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Discover and download data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../downstream/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Downstream tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noncanonical ORFs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Noncanonical ORFs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ORFs and evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../initiation-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transcript-wide initiation models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../initiation-benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Initiation model benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../species/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Species, references and genetic codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../catalogs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optional ORF catalogues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quantitative data
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Quantitative data
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Predicted translation efficiency
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Predicted translation efficiency
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#look-up-reference-transcripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Look up reference transcripts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference-construction-and-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference construction and checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#score-a-supplied-transcript" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score a supplied transcript
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sequence-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sequence features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#training-a-separate-model-from-measured-te" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training a separate model from measured TE
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Training a separate model from measured TE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#measured-performance-of-a-small-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured performance of a small baseline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reproduce-the-baseline-on-cpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce the baseline on CPU
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-sequence-model-would-need" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a sequence model would need
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../measurements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measurements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pairing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparing RNA, ribosome and protein
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../source-references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Source references and mappings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../search-references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Protein search references
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Released data and gaps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datasets
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Datasets
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../human-tissue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Human tissue RNA and protein
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pfizer-protein/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Human, mouse and dog protein
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pfizer-peptides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pfizer dog peptide and group evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pfizer-rna/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dog and mouse RNA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mammary-stroma/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paired canine mammary stroma
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../copy-yeast/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yeast protein and RNA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ingolia-yeast/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yeast RNA and ribosome occupancy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dog-peptides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dog MHC ligands and PeptideAtlas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dog-data-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dog paired-data and Ribo-seq source audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command-line guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI design and audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/openvax/orfdata/blob/main/CHANGELOG.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/openvax/orfdata/issues/3" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#look-up-reference-transcripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Look up reference transcripts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference-construction-and-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference construction and checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#score-a-supplied-transcript" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score a supplied transcript
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sequence-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sequence features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#training-a-separate-model-from-measured-te" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Training a separate model from measured TE
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Training a separate model from measured TE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#measured-performance-of-a-small-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured performance of a small baseline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reproduce-the-baseline-on-cpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce the baseline on CPU
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-sequence-model-would-need" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a sequence model would need
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="predicted-translation-efficiency-of-spliced-mrna">Predicted translation efficiency of spliced mRNA<a class="headerlink" href="#predicted-translation-efficiency-of-spliced-mrna" title="Permanent link">&para;</a></h1>
+<p>Technical report for orfdata 0.82.0, 2026-12-27. <a href="https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1">Prediction release 2026.12.27</a>.</p>
+<p>Translation efficiency (TE) describes how much ribosome occupancy a transcript
+has relative to its RNA abundance. <a href="https://doi.org/10.1038/s41587-025-02712-x">Zheng et al.</a>
+trained RiboNN on residuals from a compositional regression of matched
+ribosome profiling and RNA sequencing counts. The output is a relative score.
+It has no direct conversion to proteins produced per RNA molecule, an absolute
+translation rate or a raw log2 count ratio.</p>
+<p>Each row carries <code>modality="predicted"</code>. The <a href="../measurements/">measurements</a>
+and <a href="../pairing/">paired assay ratios</a> remain separate. A TE prediction adds no
+evidence for translation of an ORF. <a href="../initiation-models/">Initiation models</a>
+address a different question, which start site a ribosome might use.</p>
+<h2 id="look-up-reference-transcripts">Look up reference transcripts<a class="headerlink" href="#look-up-reference-transcripts" title="Permanent link">&para;</a></h2>
+<p>The small default tables contain transcript summaries and sequence features.
+The larger human and mouse tables also include each native cell or tissue
+output. Both work without PyTorch or a local genome index.</p>
+<table>
+<thead>
+<tr>
+<th>Ensembl 115 reference</th>
+<th style="text-align: right;">Protein-coding transcripts</th>
+<th style="text-align: right;">Scored</th>
+<th>Prediction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Human GRCh38</td>
+<td style="text-align: right;">211,475</td>
+<td style="text-align: right;">180,736</td>
+<td>Mean over 78 human outputs</td>
+</tr>
+<tr>
+<td>Mouse GRCm39</td>
+<td style="text-align: right;">58,697</td>
+<td style="text-align: right;">41,308</td>
+<td>Mean over 68 mouse outputs</td>
+</tr>
+<tr>
+<td>Dog ROS_Cfam_1.0</td>
+<td style="text-align: right;">43,458</td>
+<td style="text-align: right;">27,994</td>
+<td>Equal mean of the human and mouse means</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_translation_table</span>
+
+<span class="n">te</span> <span class="o">=</span> <span class="n">load_translation_table</span><span class="p">(</span>
+    <span class="n">species</span><span class="o">=</span><span class="s2">"mouse"</span><span class="p">,</span> <span class="n">assembly</span><span class="o">=</span><span class="s2">"GRCm39"</span><span class="p">,</span> <span class="n">ensembl_release</span><span class="o">=</span><span class="mi">115</span><span class="p">,</span> <span class="n">download</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+<span class="n">canonical</span> <span class="o">=</span> <span class="n">te</span><span class="o">.</span><span class="n">canonical</span><span class="p">(</span><span class="s2">"ENSMUSG00000095041"</span><span class="p">)</span>
+<span class="n">other</span> <span class="o">=</span> <span class="n">te</span><span class="o">.</span><span class="n">lookup</span><span class="p">(</span><span class="s2">"ENSMUST00000179505.8"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">canonical</span><span class="p">[</span><span class="s2">"mean_predicted_te"</span><span class="p">],</span> <span class="n">other</span><span class="p">[</span><span class="s2">"mean_predicted_te"</span><span class="p">])</span>
+<span class="c1"># Approximately 0.318 and 0.708. Both coding sequences are 441 nt long.</span>
+</code></pre></div>
+<p><code>download=True</code> permits <a href="https://github.com/openvax/datacache">DataCache</a> to
+fetch the selected file. Omitting it requires a verified local installation.
+<code>orfdata translation list --json</code> lists file sizes, SHA-256 hashes and source
+pins. Use <code>path=</code> for a local Parquet with an independently trusted origin.
+The loader checks the requested reference against every row.</p>
+<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>translation<span class="w"> </span>query<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--assembly<span class="w"> </span>GRCh38<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--transcript-id<span class="w"> </span>ENST00000290219.11<span class="w"> </span>--tissues<span class="w"> </span>--download<span class="w"> </span>--json
+orfdata<span class="w"> </span>translation<span class="w"> </span>query<span class="w"> </span>--species<span class="w"> </span>dog<span class="w"> </span>--assembly<span class="w"> </span>ROS_Cfam_1.0<span class="w"> </span>--release<span class="w"> </span><span class="m">115</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--transcript-id<span class="w"> </span>ENSCAFT00845001724<span class="w"> </span>--download<span class="w"> </span>--json
+</code></pre></div>
+<p>The key is <strong>species, assembly, Ensembl release and transcript ID</strong>. Within
+one table <code>te.frame</code> is a pandas DataFrame indexed by unversioned transcript ID.
+A version supplied to <code>lookup</code> must match <code>transcript_version</code>. Unknown IDs
+raise <code>KeyError</code>. An existing row can have a null <code>mean_predicted_te</code> and an
+<code>unavailable_reason</code>. A canonical lookup uses only the GTF's
+<code>Ensembl_canonical</code> tag, even when that transcript lacks a score.</p>
+<p>For downstream expression analyses, retain the distinct isoforms encoding
+each peptide, count each transcript once, and report the expression that has
+no matching score. Multiplying transcripts per million by
+<code>2 ** (alpha * mean_predicted_te)</code> is a weighting hypothesis. Estimate and
+validate the coefficient on independent data before interpreting the result.</p>
+<h2 id="reference-construction-and-checks">Reference construction and checks<a class="headerlink" href="#reference-construction-and-checks" title="Permanent link">&para;</a></h2>
+<p>The inputs are <a href="https://ftp.ensembl.org/pub/release-115/">Ensembl release 115</a>
+standard assembly GTF annotations and spliced cDNA FASTAs. Select the
+<code>protein_coding</code> transcript biotype, match versioned transcripts and genes,
+and project annotated start and stop codons through exons in strand order.
+The coding sequence (CDS) includes the stop. For a PyEnsembl transcript the
+same interval runs from <code>first_start_codon_spliced_offset</code> to
+<code>last_stop_codon_spliced_offset + 1</code>, exclusive. A missing start or stop stays
+unknown. The human table excludes alternate patch annotations and other
+biotypes such as nonsense-mediated decay.</p>
+<p>The model input is the 5′ untranslated region (UTR), CDS and 3′ UTR in
+transcript order. Retain lengths in nucleotides. Mark a missing or empty 5′
+UTR with <code>missing_5utr</code>. For dog the release also flags leaders shorter than
+15 nt, a conservative annotation rule from <a href="https://github.com/openvax/orfdata/issues/282">issue 282</a>.
+Other exclusions include incomplete or noncanonical CDSs, internal stops,
+mitochondrial transcripts, ambiguous sequence, and lengths outside the
+published model's input bounds. The upstream code limits the 5′ UTR to 1,381 nt,
+CDS plus 3′ UTR to 11,937 nt and total length to 12,288 nt. No clipping is used.</p>
+<p>The <a href="https://github.com/Sanofi-Public/RiboNN/tree/dc896e1d1f78bf6b4e9bb7525c7852fcf25532e8">RiboNN implementation</a>
+and <a href="https://zenodo.org/records/17258709">weights</a> define two native ensembles.
+Each averages the five highest validation scores per outer fold across ten
+folds. The outputs are per-cell-type means across these 50 models.
+<code>std_predicted_te</code> describes population spread across native cell types.
+It is unrelated to uncertainty across model fits. Use <code>include_tissues=True</code>
+to retrieve the individual <code>te_*</code> columns. The dog table records both source
+means and <code>transfer=True</code>. There is no canine training set or matched tissue
+axis, so the tissue spread stays null.</p>
+<p>The independent PyTorch forward pass matched upstream on three human and
+three mouse transcripts. The largest absolute difference among 438 output
+values was below 0.0000003. This checks implementation agreement only.
+The released human scores and the exploratory run in issue 282 shared
+51,622 scored IDs (Pearson correlation 0.99947, median absolute difference
+0.0112). The earlier table lacked full sequence inputs, so the source of
+the differences is unresolved. Its other IDs included 11,177 transcripts
+outside the selected biotype and 13,892 transcripts the release left unscored.</p>
+<h2 id="score-a-supplied-transcript">Score a supplied transcript<a class="headerlink" href="#score-a-supplied-transcript" title="Permanent link">&para;</a></h2>
+<p>For live inference install <code>orfdata[ribonn]</code> and check the separate
+<a href="https://github.com/Sanofi-Public/RiboNN/blob/main/MODEL%20WEIGHTS%20LICENSE.txt">Sanofi model weight terms</a>.
+Authorized users can supply the original <code>weights.zip</code> via <code>weights=</code>,
+<code>ORFDATA_RIBONN_WEIGHTS</code> or the CLI's <code>--weights</code>. The explicit
+<code>download_ribonn_weights()</code> function and <code>--download-weights</code> option fetch and
+verify the archive. The package and data release contain no model weights.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">predict_translation_efficiency</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">score_transcript</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">weights</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">predict_translation_efficiency</span><span class="p">(</span>
+        <span class="n">tx</span><span class="o">.</span><span class="n">five_prime_utr_sequence</span><span class="p">,</span> <span class="n">tx</span><span class="o">.</span><span class="n">coding_sequence</span><span class="p">,</span> <span class="n">tx</span><span class="o">.</span><span class="n">three_prime_utr_sequence</span><span class="p">,</span>
+        <span class="n">species</span><span class="o">=</span><span class="n">tx</span><span class="o">.</span><span class="n">genome</span><span class="o">.</span><span class="n">species</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">weights</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>For batches, <code>orfdata.translation.RiboNN</code> accepts an archive, native model name
+and device. Its <code>predict</code> method consumes bounded batches of normalized DNA,
+CDS start and exclusive end tuples. Check <code>ribonn_exclusion</code> before batching.
+Reassemble results by versioned transcript ID and verify input and output sets
+before joining.</p>
+<p>The optional <code>OrthrusTE</code> adapter takes a loaded six-track
+<a href="https://github.com/bowang-lab/Orthrus">Orthrus encoder</a> and a fitted TE
+regressor. Supply explicit zero-based junction offsets, with each offset
+pointing to the first base of the next exon. An empty tuple means one exon.
+The <code>UTRLMTE</code> adapter uses a caller-loaded <a href="https://github.com/a96123155/UTR-LM">UTR-LM</a>
+cell-line TE head on the 5′ UTR alone. Both require checkpoint identification
+and target units. Pass the adapter as <code>model=</code>. Neither a pretrained embedding
+nor a mean ribosome load head alone provides a TE prediction. These adapters
+have input-contract tests only. No fitted heads ship with orfdata.</p>
+<h2 id="sequence-features">Sequence features<a class="headerlink" href="#sequence-features" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>translation<span class="w"> </span>features<span class="w"> </span>AUGUAACCA<span class="w"> </span>AUGGCUUAG<span class="w"> </span>CCA<span class="w"> </span>--json
+</code></pre></div>
+<p><code>translation_features</code> accepts a <code>TranscriptInput</code>, including one obtained from
+<code>orfdata.models.normalize_transcript_input</code> or <code>orfdata.translation.spliced_transcript</code>.
+<code>n_uaug</code> counts upstream AUGs and <code>n_uorf</code> counts those with an in-frame stop
+fully inside the 5′ UTR. An absent or ambiguous leader gives null counts.
+<code>kozak_matches</code> counts the two <a href="https://doi.org/10.1016/0092-8674(86)90762-2">Kozak preferences</a>
+at −3 and +4 only when both positions and AUG are observed.
+<code>orfdata[viennarna]</code> and <code>fold=True</code> (CLI <code>--fold</code>) enable
+<a href="https://www.tbi.univie.ac.at/RNA/">ViennaRNA</a> minimum free energies in kcal/mol.
+The release uses ViennaRNA 2.8.0 defaults on the first 60 bases of the leader
+and on −30 through +30 around AUG, with A at +1. Partial windows stay null.</p>
+<h2 id="training-a-separate-model-from-measured-te">Training a separate model from measured TE<a class="headerlink" href="#training-a-separate-model-from-measured-te" title="Permanent link">&para;</a></h2>
+<p>We can train a baseline without processing raw reads or using pretrained
+weights. Supplementary Tables 1 and 2 of the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12323635/">published study</a>
+summarize 1,076 human and 835 mouse matched datasets as 10,348 human genes
+across 78 cell types and 10,870 mouse genes across 68. For a replication,
+retain the authors' representative transcript for each gene, its version,
+sequence and CDS boundaries. Mask missing cell-type targets.</p>
+<h3 id="measured-performance-of-a-small-baseline">Measured performance of a small baseline<a class="headerlink" href="#measured-performance-of-a-small-baseline" title="Permanent link">&para;</a></h3>
+<p>The authors' <a href="https://github.com/CenikLab/TE_classic_ML/tree/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data">companion data</a>
+include spliced sequences, region lengths, versioned IDs, measured TE by
+cell type, the mean over observed cell types and ten fold assignments. The
+two files with missing values retained are tab-separated despite their
+<code>.csv</code> extension. Their cohorts are larger than the published RiboNN cohorts,
+so the following exploratory results cannot establish parity with RiboNN.</p>
+<table>
+<thead>
+<tr>
+<th>Species</th>
+<th style="text-align: right;">Input genes</th>
+<th style="text-align: right;">Eligible genes</th>
+<th style="text-align: right;">Lengths only R²</th>
+<th style="text-align: right;">All features R²</th>
+<th style="text-align: right;">All features MAE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Human</td>
+<td style="text-align: right;">11,153</td>
+<td style="text-align: right;">10,712</td>
+<td style="text-align: right;">0.349</td>
+<td style="text-align: right;">0.564</td>
+<td style="text-align: right;">0.349</td>
+</tr>
+<tr>
+<td>Mouse</td>
+<td style="text-align: right;">11,440</td>
+<td style="text-align: right;">11,142</td>
+<td style="text-align: right;">0.256</td>
+<td style="text-align: right;">0.502</td>
+<td style="text-align: right;">0.340</td>
+</tr>
+</tbody>
+</table>
+<p>We applied the live RiboNN input exclusions to the original sequences and
+fit separate ridge regressions per species. Each gene contributes one row.
+The first three inputs are log-transformed region lengths. The remaining
+80 describe upstream starts, Kozak context, base composition by region
+and in-frame codon frequencies including the stop. Standardization uses
+only the training folds. R² and mean absolute error (MAE) use the pooled
+held-out predictions for <code>mean_te</code>. The released reference tables continue
+to use RiboNN.</p>
+<h3 id="reproduce-the-baseline-on-cpu">Reproduce the baseline on CPU<a class="headerlink" href="#reproduce-the-baseline-on-cpu" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">product</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datacache</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.translation</span><span class="w"> </span><span class="kn">import</span> <span class="n">ribonn_exclusion</span><span class="p">,</span> <span class="n">spliced_transcript</span><span class="p">,</span> <span class="n">translation_features</span>
+
+<span class="n">source</span> <span class="o">=</span> <span class="s2">"https://raw.githubusercontent.com/CenikLab/TE_classic_ML/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data/"</span>
+<span class="n">datasets</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"human"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"data_with_human_TE_cellline_all_NA_plain.csv"</span><span class="p">,</span>
+              <span class="s2">"7cc44feaad8889db66690857b00b30ce3249afe5530085011d2896493e95c490"</span><span class="p">),</span>
+    <span class="s2">"mouse"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"data_with_mouse_TE_cellline_all_plain_NA.csv"</span><span class="p">,</span>
+              <span class="s2">"5610329c86532cbe9e948c5a397213dbb322a8329a2d604df49c263328bfd346"</span><span class="p">),</span>
+<span class="p">}</span>
+<span class="n">codons</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">bases</span><span class="p">)</span> <span class="k">for</span> <span class="n">bases</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="s2">"ACGT"</span><span class="p">,</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">3</span><span class="p">)]</span>
+
+<span class="k">for</span> <span class="n">species</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">digest</span><span class="p">)</span> <span class="ow">in</span> <span class="n">datasets</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">fetch_file</span><span class="p">(</span><span class="n">source</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">subdir</span><span class="o">=</span><span class="s2">"orfdata/translation/CenikLab-c765f17b"</span><span class="p">,</span>
+                      <span class="n">expected_sha256</span><span class="o">=</span><span class="n">digest</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">"</span><span class="se">\t</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">data</span><span class="o">.</span><span class="n">gene_id</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">is_unique</span>
+    <span class="k">assert</span> <span class="n">data</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"tx_sequence"</span><span class="p">)</span><span class="o">.</span><span class="n">fold</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">mean_te</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">like</span><span class="o">=</span><span class="s2">"bio_source_"</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+    <span class="n">rows</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">folds</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">itertuples</span><span class="p">():</span>
+        <span class="n">seq</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">tx_sequence</span>
+        <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">utr5_size</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">utr5_size</span> <span class="o">+</span> <span class="n">row</span><span class="o">.</span><span class="n">cds_size</span>
+        <span class="k">if</span> <span class="n">ribonn_exclusion</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">species</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="n">regions</span> <span class="o">=</span> <span class="n">seq</span><span class="p">[:</span><span class="n">start</span><span class="p">],</span> <span class="n">seq</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">],</span> <span class="n">seq</span><span class="p">[</span><span class="n">end</span><span class="p">:]</span>
+        <span class="n">f</span> <span class="o">=</span> <span class="n">translation_features</span><span class="p">(</span><span class="n">spliced_transcript</span><span class="p">(</span><span class="o">*</span><span class="n">regions</span><span class="p">))</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">seq</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">3</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">log1p</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">region</span><span class="p">))</span> <span class="k">for</span> <span class="n">region</span> <span class="ow">in</span> <span class="n">regions</span><span class="p">]</span>
+        <span class="n">x</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">log1p</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">n_uaug</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log1p</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">n_uorf</span><span class="p">),</span>
+                  <span class="nb">int</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">kozak_matches</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">),</span> <span class="n">f</span><span class="o">.</span><span class="n">kozak_matches</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">])</span>
+        <span class="n">x</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="p">))</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">regions</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="s2">"ACGT"</span><span class="p">)</span>
+        <span class="n">x</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">counts</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">/</span> <span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">cds_size</span> <span class="o">//</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">codons</span><span class="p">)</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">targets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">mean_te</span><span class="p">)</span>
+        <span class="n">folds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">fold</span><span class="p">)</span>
+    <span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">fold_ids</span> <span class="o">=</span> <span class="nb">map</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">,</span> <span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">folds</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+        <span class="n">pred</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">fold</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+            <span class="n">test</span> <span class="o">=</span> <span class="n">fold_ids</span> <span class="o">==</span> <span class="n">fold</span>
+            <span class="n">train</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">,</span> <span class="p">:</span><span class="n">k</span><span class="p">]</span>
+            <span class="n">scale</span> <span class="o">=</span> <span class="n">train</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">scale</span><span class="p">[</span><span class="n">scale</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+            <span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="p">:</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="n">train</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">/</span> <span class="n">scale</span>
+            <span class="n">mean</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+            <span class="n">weights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">z</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">z</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span> <span class="o">+</span> <span class="mi">10</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">k</span><span class="p">),</span>
+                                      <span class="n">z</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span> <span class="o">-</span> <span class="n">mean</span><span class="p">))</span>
+            <span class="n">pred</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">=</span> <span class="n">mean</span> <span class="o">+</span> <span class="n">z</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">@</span> <span class="n">weights</span>
+        <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">pred</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+        <span class="n">r2</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">pred</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">y</span> <span class="o">-</span> <span class="n">y</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">species</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">k</span><span class="p">,</span> <span class="n">r2</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">pred</span> <span class="o">-</span> <span class="n">y</span><span class="p">)))</span>
+</code></pre></div>
+<h3 id="what-a-sequence-model-would-need">What a sequence model would need<a class="headerlink" href="#what-a-sequence-model-would-need" title="Permanent link">&para;</a></h3>
+<p>Compare a compact one-dimensional convolutional network on full spliced
+inputs with this baseline on the same folds. Split by gene before training,
+group orthologs for cross-species evaluation,
+and reserve independent studies for validation. Report absolute error,
+correlation and calibration by species and cell type. Gene-level supervision
+alone cannot establish isoform-level accuracy. For that, evaluate within-gene
+differences against <a href="https://doi.org/10.7554/eLife.10921">isoform-resolved polysome measurements</a>.
+A native canine model needs matched canine RNA and ribosome profiles with
+sample metadata, coverage and transcript assignments. Keep transferred scores
+out of the experimental target set.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.indexes", "navigation.expand", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
