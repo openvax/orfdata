@@ -1713,7 +1713,7 @@ ORFdata installs.</p>
 <td><code>list</code>, <code>status</code>, <code>info</code>, <code>inspect</code>, <code>download</code>, <code>build</code>, <code>query</code></td>
 </tr>
 <tr>
-<td><code>translation</code></td>
+<td><code>translation-efficiency</code></td>
 <td><a href="../technical-report/">Spliced mRNA features and predicted translation efficiency</a></td>
 <td><code>list</code>, <code>query</code>, <code>features</code>, <code>download-training</code>, <code>train</code>, <code>predict</code></td>
 </tr>
@@ -1760,7 +1760,7 @@ only and refuse it):</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>datasets<span class="w"> </span>--cache-root<span class="w"> </span>/path/to/cache<span class="w"> </span>query<span class="w"> </span>pfizer-atlas-dog-protein
 orfdata<span class="w"> </span>datasets<span class="w"> </span>query<span class="w"> </span>pfizer-atlas-dog-protein<span class="w"> </span>--cache-root<span class="w"> </span>/path/to/cache
 </code></pre></div>
-<p>Every command that downloads takes <code>--timeout SECONDS</code>: how long a download may
+<p><code>orfdata data fetch</code> accepts <code>--timeout SECONDS</code> to specify how long a download may
 stall before it is retried, then fails (default 60; <code>--timeout none</code> waits
 indefinitely), <code>--resume</code> to continue interrupted transfers, and <code>--source-path</code>
 using one grammar (<code>ASSET=PATH</code>, or a bare <code>PATH</code> for single-asset resources).
