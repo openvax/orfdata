@@ -10,7 +10,11 @@ from datacache import FileValidationError
 from orfdata import (
     NotInstalledError,
     SimpleTE,
+    data_info,
+    data_path,
     download_te_training_data,
+    fetch_data,
+    list_data,
     load_simple_te,
     load_te_training_data,
     predict_translation_efficiency,
@@ -26,7 +30,7 @@ from orfdata.translation.simple.features import feature_matrix
 def test_verified_model_without_training_cache(simple_te_sources, tmp_path):
     with pytest.raises(NotInstalledError, match="download-training"):
         load_te_training_data("human")
-    with pytest.raises(NotInstalledError, match="translation train"):
+    with pytest.raises(NotInstalledError, match="translation-efficiency train"):
         load_simple_te("human")
     directory = download_te_training_data("Homo sapiens")
     frame = load_te_training_data("human")
@@ -56,10 +60,10 @@ def test_verified_model_without_training_cache(simple_te_sources, tmp_path):
 
 def test_train_force_and_cli_prediction(simple_te_sources, tmp_path, capsys):
     args = ["--species", "human", "--cache-root", str(tmp_path), "--json"]
-    run(["translation", "train", *args])
+    run(["translation-efficiency", "train", *args])
     initial = json.loads(capsys.readouterr().out)
     assert initial["tissues"] == 78
-    run(["translation", "train", "--force", *args])
+    run(["translation-efficiency", "train", "--force", *args])
     assert json.loads(capsys.readouterr().out)["path"] != initial["path"]
     frame = load_te_training_data("human", cache_root=tmp_path)
     model = load_simple_te("human", cache_root=tmp_path)
@@ -67,10 +71,13 @@ def test_train_force_and_cli_prediction(simple_te_sources, tmp_path, capsys):
     a, b = r.utr5_size, r.utr5_size + r.cds_size
     s = r.tx_sequence.replace("T", "U")
     regions = [s[:a], s[a:b], s[b:]]
-    run(["translation", "predict", "--model", "simple", *regions, *args])
+    run(["translation-efficiency", "predict", *regions, *args])
     output = json.loads(capsys.readouterr().out)
     assert output["model"] == "simple" and output["modality"] == "predicted"
     expected = model.predict(frame).iloc[0]
+    default = predict_translation_efficiency(*regions, cache_root=tmp_path)
+    assert default.model == "simple"
+    assert default.mean_predicted_te == pytest.approx(expected.mean_te)
     assert output["mean_predicted_te"] == pytest.approx(expected.mean_te)
     assert output["tissue_scores"] == pytest.approx(expected.iloc[1:].to_dict())
     assert output["std_predicted_te"] == pytest.approx(expected.iloc[1:].std(ddof=0))
@@ -97,6 +104,8 @@ def test_missing_labels_are_omitted_per_cell(simple_te_sources):
     )
     scores = SimpleTE.fit("human", data).predict(data)
     np.testing.assert_allclose(scores[k] - scores.mean_te, a @ reference, atol=1e-10)
+    fit = SimpleTE.fit_features("human", x, data[cells].to_numpy(float))
+    np.testing.assert_allclose(fit.predict_features(x), scores.to_numpy())
     data[k] = np.nan
     with pytest.raises(ValueError, match="missing all measurements"):
         SimpleTE.fit("human", data)
@@ -119,3 +128,114 @@ def test_invalid_inputs_and_fold_mismatch(simple_te_sources):
     assert p.unavailable_reason == "missing_5utr" and p.mean_predicted_te is None
     with pytest.raises(ValueError, match="only to RiboNN"):
         predict_translation_efficiency("A", "ATGTAA", "", model="simple", weights="weights.zip")
+
+
+def test_joint_training_and_species_specific_panels(simple_te_sources, tmp_path, capsys):
+    args = ["--cache-root", str(tmp_path), "--json"]
+    run(
+        [
+            "translation-efficiency",
+            "--cache-root",
+            str(tmp_path),
+            "train",
+            "--species",
+            "mouse",
+            "human",
+            "--json",
+        ]
+    )
+    trained = json.loads(capsys.readouterr().out)
+    assert trained["species"] == ["human", "mouse"] and trained["tissues"] == 146
+    assert trained["model"] == "joint"
+    group = ("human", "mouse")
+    model = load_simple_te(group, cache_root=tmp_path)
+    assert str(simple_te_path(["mouse", "human"], cache_root=tmp_path)) == trained["path"]
+    assert model.center[-1] == 0.5
+    for sp in group:
+        data = load_te_training_data(sp, cache_root=tmp_path)
+        batch = model.predict(data, species=sp)
+        assert batch.columns.tolist() == ["mean_te", *ribonn_tissues(sp)]
+        assert batch.mean_te.corr(data.set_index("transcript_id").mean_te) > 0.99
+        r = data.iloc[0]
+        a, b = r.utr5_size, r.utr5_size + r.cds_size
+        regions = [r.tx_sequence[:a], r.tx_sequence[a:b], r.tx_sequence[b:]]
+        run(
+            [
+                "translation-efficiency",
+                "predict",
+                "--species",
+                sp,
+                "--model",
+                "joint",
+                *regions,
+                *args,
+            ]
+        )
+        output = json.loads(capsys.readouterr().out)
+        assert output["model"] == "joint"
+        assert output["tissue_scores"] == pytest.approx(batch.iloc[0, 1:].to_dict())
+        score = predict_translation_efficiency(*regions, species=sp, model=model)
+        assert score.mean_predicted_te == pytest.approx(batch.iloc[0].mean_te)
+        with pytest.raises(NotInstalledError):
+            load_simple_te(sp, cache_root=tmp_path)
+    with pytest.raises(ValueError, match="target species"):
+        model.predict(data)
+    for predictor in ("joint", model):
+        with pytest.raises(ValueError, match="target species"):
+            predict_translation_efficiency(*regions, model=predictor)
+    with pytest.raises(ValueError, match="once"):
+        train_simple_te(["mouse", "Mus musculus"], cache_root=tmp_path)
+    with pytest.raises(ValueError, match="dog"):
+        predict_translation_efficiency(*regions, species="dog", model="joint")
+
+
+def test_unified_inventory_reuses_training_and_derived_caches(
+    simple_te_sources, tmp_path, monkeypatch
+):
+    root = tmp_path / "separate"
+    opts = dict(cache_root=root, kind="translation-efficiency")
+    names = {r.name for r in list_data(**opts, species="mouse")}
+    assert {"te-training-mouse", "simple-te-mouse", "simple-te-human-mouse"} <= names
+    assert "simple-te-human" not in names and not root.exists()
+    inputs = "te-training-human"
+    model = "simple-te-human"
+    assert fetch_data(inputs, **opts)["acquired"] == "downloaded"
+    directory = download_te_training_data("human", cache_root=root)
+    assert data_path(inputs, cache_root=root) == directory
+    assert fetch_data(model, **opts)["acquired"] == "built"
+    path = simple_te_path("human", cache_root=root)
+    assert data_path(model, cache_root=root) == path
+    info = data_info(model, **opts, verify_files=True)
+    assert info["installed_size"] == path.stat().st_size
+    assert (
+        info["sources"]["human-folds.tsv"]["sha256"]
+        == data_info(inputs, **opts)["sources"]["folds.tsv"]["sha256"]
+    )
+    path.write_bytes(b"damaged")
+    assert data_info(model, **opts, verify_files=True)["status"] == "damaged"
+    assert fetch_data(model, **opts)["acquired"] == "repaired"
+    directory.rename(tmp_path / "offline")
+    monkeypatch.setenv("OPENVAX_OFFLINE", "1")
+    assert [r.name for r in list_data(**opts, installed=True, verify_files=True)] == [model]
+    assert fetch_data(model, **opts)["acquired"] == "already installed"
+    assert data_path(model, **opts) == simple_te_path("human", cache_root=root)
+
+
+def test_residual_tree_archive_matches_sklearn_on_unseen_rows():
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    from orfdata.translation.simple.trees import ResidualTrees
+
+    rng = np.random.default_rng(1729)
+    x = rng.normal(size=(300, 5))
+    target = x[:, 0] ** 2 + np.sign(x[:, 1])
+    reg = HistGradientBoostingRegressor(
+        max_iter=125, max_depth=3, min_samples_leaf=10, early_stopping=False, random_state=0
+    ).fit(x, target)
+    trees = ResidualTrees.from_regressor(reg)
+    other = rng.normal(size=(40, 5))
+    other[0, trees.features[0, 0]] = trees.thresholds[0, 0]
+    np.testing.assert_allclose(trees.predict(other), reg.predict(other), atol=1e-12)
+    trees.features[0, 0] = 5
+    with pytest.raises(ValueError, match="residual trees"):
+        trees.validate(5)

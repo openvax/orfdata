@@ -86,11 +86,11 @@ COMMAND_TABLE = {
                     "orfdata.download_cli:run", data_parser),
     "query": Command("Find ORFs and export catalogue records", "orfdata.cli:query", query_parser),
     "initiation": Command(
-        "Score or compare translation initiation site (TIS) candidates",
+        "Score translation initiation site (TIS) candidates",
         "orfdata.cli:initiation",
         initiation_parser,
     ),
-    "translation": Command("Predict translation efficiency or query transcript scores",
+    "translation-efficiency": Command("Train TE models or predict and query scores",
                            "orfdata.cli:translation", translation_parser),
     "catalogs": Command("Manage optional ORF catalogues", "orfdata.catalog_cli:run", catalogs_parser),
     "datasets": Command("Manage and query quantitative RNA/protein datasets", "orfdata.dataset_cli:run",
@@ -98,7 +98,7 @@ COMMAND_TABLE = {
     "proteome": Command("Build a reference proteome and export FASTA", "orfdata.proteome_cli:run", proteome_parser),
     "viral": Command("Inspect viral coverage, subsets and installed layers", "orfdata.viral_cli:run",
                      viral_parser),
-    "setup": Command("Install default catalogues and references for a species", "orfdata.cli:setup",
+    "setup": Command("Install catalogues and references by species", "orfdata.cli:setup",
                      setup_parser),
     "genomes": Command("Manage pinned genome annotations", "orfdata.genomes_cli:run", genomes_parser),
     "chains": Command("List and download assembly mapping files", "orfdata.liftover_cli:chains", chains_parser),
@@ -278,7 +278,7 @@ def run(argv=None, prog=None, *, catalog_loader=None):
     return command.load()(arguments, prog=f"{prog} {name}")
 
 
-def translation(argv=None, prog="orfdata translation"):
+def translation(argv=None, prog="orfdata translation-efficiency"):
     """Inspect spliced mRNA features or retrieve predicted translation efficiency."""
     from dataclasses import asdict
 
@@ -303,7 +303,8 @@ def translation(argv=None, prog="orfdata translation"):
             result = dict(species=args.species, directory=str(directory))
         elif args.action == "train":
             model = te.train_simple_te(args.species, cache_root=args.cache_root, force=args.force)
-            result = dict(species=model.species, model="simple", tissues=len(te.ribonn_tissues(model.species)),
+            result = dict(species=model.species, model=model.name,
+                          tissues=sum(len(te.ribonn_tissues(sp)) for sp in model.training_species),
                           path=str(te.simple_te_path(args.species, cache_root=args.cache_root)))
         elif args.action == "features":
             tx = te.spliced_transcript(args.utr5, args.cds, args.utr3)

@@ -2,7 +2,7 @@
 
 Every ORFdata resource kind (viral collections, viral inventories, catalogues,
 quantitative datasets, native search references, pinned genomes, liftover
-chains, and pinned source-record archives) implements :class:`ResourceKind` and
+chains, pinned source-record archives and translation efficiency resources) implements :class:`ResourceKind` and
 registers itself in :data:`RESOURCE_KINDS`.
 
 ``list_data``, ``data_info``, ``data_path``, ``check_fetch``, ``fetch_data``
@@ -1087,6 +1087,56 @@ class RecordsResourceKind:
         )
 
 
+class TranslationEfficiencyResourceKind:
+    """Discover existing DataCache training bundles, derived models and reference predictions."""
+
+    kind = "translation-efficiency"
+
+    def resource(self, name, version, cache_root):
+        from .translation.resources import translation_resources
+
+        for item in translation_resources(cache_root):
+            if name == item.name and version in (None, item.version):
+                return item
+        raise ValueError(f"Unknown translation efficiency resource {name!r} at version {version!r}")
+
+    def rows(self, *, cache_root=None, verify_files=False) -> tuple[DataStatus, ...]:
+        from .translation.resources import translation_resources
+
+        return tuple(item.status(self.kind, cache_root, verify_files) for item in translation_resources(cache_root))
+
+    def inspect(self, name, version=None, *, cache_root=None, verify_files=False, options=None) -> DataStatus:
+        item = self.resource(name, version, cache_root)
+        return item.status(self.kind, cache_root, verify_files)
+
+    def info(self, name, version=None, *, cache_root=None, verify_files=False, options=None) -> dict[str, object]:
+        item = self.resource(name, version, cache_root)
+        result = item.status(self.kind, cache_root, verify_files).to_dict()
+        result["sources"] = item.sources
+        return result
+
+    def validate_options(self, row, *, cache_root=None, source_paths=None, options=None):
+        _reject_extra_options(self.kind, row.name, options)
+        item = self.resource(row.name, row.version, cache_root)
+        return resolve_source_paths(source_paths, item.sources if item.registry is not None else ())
+
+    def acquire(
+        self, name, version=None, *, cache_root=None, force=False, source_paths=None,
+        accept_terms=False, download_options=None, options=None,
+    ):
+        from .translation.simple import train_simple_te
+
+        item = self.resource(name, version, cache_root)
+        if item.registry is None:
+            return train_simple_te(
+                item.species, cache_root=cache_root, force=force, download_options=download_options,
+            )
+        return item.registry.download(
+            item.key, item.version, force=force,
+            source_paths=resolve_source_paths(source_paths, item.sources), **(download_options or {}),
+        )
+
+
 class ResourceKindRegistry:
     """Ordered registry mapping resource-kind names to :class:`ResourceKind` handlers."""
 
@@ -1130,6 +1180,7 @@ RESOURCE_KINDS = ResourceKindRegistry(
         GenomeResourceKind(),
         ChainResourceKind(),
         RecordsResourceKind(),
+        TranslationEfficiencyResourceKind(),
     )
 )
 

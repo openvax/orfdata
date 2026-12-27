@@ -1,41 +1,44 @@
-"""Learn a species-specific mean and cell-specific deviations from measured TE."""
+"""Shared mean TE regression and native cell-specific corrections."""
 
 from dataclasses import dataclass
-from importlib import import_module
-from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from ..ribonn import ribonn_tissues
-from .data import native_species
+from .data import native_species, training_species
 from .features import N_FEATURES, feature_matrix
+from .trees import ResidualTrees
 
-MODEL_VERSION = "1"
-
-
-def xgboost():
-    """Keep the optional dependency out of ordinary orfdata imports and downloads."""
-    try:
-        return import_module("xgboost")
-    except ImportError as exc:
-        raise ImportError("Simple TE requires pip install 'orfdata[simple-te]'") from exc
+MODEL_VERSION = "2"
 
 
 @dataclass(frozen=True, slots=True)
 class SimpleTE:
-    """Mean TE regression with shallow residual trees and one ridge correction per cell."""
+    """One mean regressor and one correction per observed species and cell type."""
 
-    species: str
+    training_species: tuple[str, ...]
     center: np.ndarray
     scale: np.ndarray
     coefficients: np.ndarray
     intercepts: np.ndarray
-    trees: Any
+    trees: ResidualTrees
+
+    @property
+    def species(self):
+        """Native species name for a single fit, or both names for a joint fit."""
+        return (
+            self.training_species[0] if len(self.training_species) == 1 else self.training_species
+        )
+
+    @property
+    def name(self):
+        """Predictor name for the CLI and prediction provenance."""
+        return "simple" if len(self.training_species) == 1 else "joint"
 
     @classmethod
     def fit(cls, species: str, data: pd.DataFrame) -> "SimpleTE":
-        """Fit a model in memory, leaving the standard cached fit untouched.
+        """Fit one species in memory without changing the cached model.
 
         Parameters
         ----------
@@ -43,80 +46,143 @@ class SimpleTE:
             Human or mouse.
         data : pandas.DataFrame
             Transcript rows and measured cell columns from load_te_training_data.
-            Each row and each cell must have at least one measurement.
 
         Returns
         -------
         SimpleTE
             Model fitted on just the supplied rows.
         """
-        native = native_species(species)
-        tasks = list(ribonn_tissues(native))
-        if not set(tasks).issubset(data):
-            raise ValueError(f"Missing measured {native} cell columns")
-        return cls.fit_features(native, feature_matrix(data, native), data[tasks].to_numpy(float))
+        return cls.fit_tables({native_species(species): data})
 
     @classmethod
-    def fit_features(cls, species, x, y):
-        """Fit to aligned feature rows and observations in native cell order."""
-        xgb = xgboost()
-        if (
-            y.ndim != 2
-            or x.shape != (len(y), N_FEATURES)
-            or y.shape[1] != len(ribonn_tissues(species))
-            or not np.isfinite(x).all()
-            or np.isinf(y).any()
-            or np.isnan(y).all(axis=0).any()
-            or np.isnan(y).all(axis=1).any()
-        ):
-            raise ValueError(
-                "Invalid TE feature matrix or missing all measurements for a gene or cell"
-            )
+    def fit_tables(cls, tables: dict[str, pd.DataFrame]) -> "SimpleTE":
+        """Fit one or both species with a shared mean and separate tissue panels.
+
+        Parameters
+        ----------
+        tables : dict of str to pandas.DataFrame
+            Training rows keyed by 'human' and/or 'mouse'. Each row and each
+            native cell must have at least one measurement.
+
+        Returns
+        -------
+        SimpleTE
+            In-memory fit. A joint fit uses a mouse indicator in the mean model.
+        """
+        group = training_species(tuple(tables))
+        tables = {native_species(sp): frame for sp, frame in tables.items()}
+        matrices, measurements = [], []
+        for sp in group:
+            tasks = list(ribonn_tissues(sp))
+            if not set(tasks).issubset(tables[sp]):
+                raise ValueError(f"Missing measured {sp} cell columns")
+            matrices.append(feature_matrix(tables[sp], sp))
+            measurements.append(tables[sp][tasks].to_numpy(float))
+        return cls.fit_features(group, matrices, measurements)
+
+    @classmethod
+    def fit_features(cls, species, x, y) -> "SimpleTE":
+        """Train from aligned arrays without repeating sequence feature extraction.
+
+        Parameters
+        ----------
+        species : str or sequence of str
+            One native species, or a sequence identifying the input matrices.
+        x, y : numpy.ndarray or sequence of numpy.ndarray
+            Feature rows and measured cells in native order. For a sequence
+            of species, supply one matrix of each kind per species.
+
+        Returns
+        -------
+        SimpleTE
+            In-memory fit for the supplied rows.
+        """
+        group = training_species(species)
+        if isinstance(species, str):
+            pairs = {group[0]: (x, y)}
+        else:
+            pairs = {native_species(sp): (a, b) for sp, a, b in zip(species, x, y, strict=True)}
+        matrices, measurements = [], []
+        for sp in group:
+            features, labels = pairs[sp]
+            if (
+                labels.ndim != 2
+                or features.shape != (len(labels), N_FEATURES)
+                or labels.shape[1] != len(ribonn_tissues(sp))
+                or not np.isfinite(features).all()
+                or np.isinf(labels).any()
+                or np.isnan(labels).all(axis=0).any()
+                or np.isnan(labels).all(axis=1).any()
+            ):
+                raise ValueError(
+                    "Invalid TE feature matrix or missing all measurements for a gene or cell"
+                )
+            if len(group) > 1:
+                features = np.c_[features, np.full(len(features), sp == "mouse")]
+            matrices.append(features)
+            measurements.append(labels)
+        x = np.vstack(matrices)
         center = x.mean(axis=0)
         std = x.std(axis=0)
         scale = np.where(std > 1e-9, std, 1.0)
         z = (x - center) / scale
-        mean = np.nanmean(y, axis=1)
-        coef = np.empty((N_FEATURES, y.shape[1] + 1))
-        bias = np.empty(y.shape[1] + 1)
-        identity = np.eye(N_FEATURES)
-        bias[0] = mean.mean()
-        coef[:, 0] = np.linalg.solve(z.T @ z + 10 * identity, z.T @ (mean - bias[0]))
-        residual = mean - bias[0] - z @ coef[:, 0]
-        trees = xgb.train(
-            dict(
-                max_depth=3,
-                learning_rate=0.07,
-                reg_lambda=5,
-                min_child_weight=50,
-                objective="reg:squarederror",
-                seed=0,
-                tree_method="hist",
-                nthread=3,
-            ),
-            xgb.QuantileDMatrix(x, label=residual, nthread=3),
-            num_boost_round=125,
-        )
-        for j, deviation in enumerate((y - mean[:, None]).T, 1):
-            seen = np.isfinite(deviation)
-            local = z[seen]
-            avg = local.mean(axis=0)
-            a = local - avg
-            target = deviation[seen]
-            coef[:, j] = np.linalg.solve(a.T @ a + 100 * identity, a.T @ (target - target.mean()))
-            bias[j] = target.mean() - avg @ coef[:, j]
-        return cls(species, center, scale, coef, bias, trees)
+        mean = np.concatenate([np.nanmean(y, axis=1) for y in measurements])
+        identity = np.eye(x.shape[1])
+        bias = [mean.mean()]
+        coef = [np.linalg.solve(z.T @ z + 10 * identity, z.T @ (mean - bias[0]))]
+        trees = ResidualTrees.fit(x, mean - bias[0] - z @ coef[0])
 
-    def predict_features(self, x):
-        """Return the direct mean followed by the native cell estimates."""
-        scores = (x - self.center) / self.scale @ self.coefficients + self.intercepts
-        scores[:, 0] += self.trees.inplace_predict(x)
+        # Never mix labels across species, even when two cell names coincide.
+        offset = 0
+        for y in measurements:
+            rows = slice(offset, offset + len(y))
+            for deviation in (y - mean[rows, None]).T:
+                seen = np.isfinite(deviation)
+                local = z[rows][seen]
+                avg = local.mean(axis=0)
+                a = local - avg
+                target = deviation[seen]
+                coef.append(
+                    np.linalg.solve(a.T @ a + 100 * identity, a.T @ (target - target.mean()))
+                )
+                bias.append(target.mean() - avg @ coef[-1])
+            offset += len(y)
+        return cls(group, center, scale, np.column_stack(coef), np.asarray(bias), trees)
+
+    def target_species(self, species):
+        """Require an explicit target for joint scoring and reject unsupported transfers."""
+        if species is None:
+            if len(self.training_species) != 1:
+                raise ValueError("Specify the target species for a joint SimpleTE fit")
+            return self.training_species[0]
+        native = native_species(species)
+        if native not in self.training_species:
+            raise ValueError("SimpleTE species does not match the transcript")
+        return native
+
+    def predict_features(self, x, *, species=None):
+        """Return mean TE followed by the requested species' cell estimates."""
+        native = self.target_species(species)
+        if x.ndim != 2 or x.shape[1] != N_FEATURES or not np.isfinite(x).all():
+            raise ValueError("Invalid SimpleTE feature matrix")
+        if len(self.training_species) > 1:
+            x = np.c_[x, np.full(len(x), native == "mouse")]
+        start = 1
+        for sp in self.training_species:
+            if sp == native:
+                break
+            start += len(ribonn_tissues(sp))
+        columns = np.r_[0, start : start + len(ribonn_tissues(native))]
+        scores = (x - self.center) / self.scale @ self.coefficients[:, columns] + self.intercepts[
+            columns
+        ]
+        scores[:, 0] += self.trees.predict(x)
         scores[:, 1:] += scores[:, :1]
         if not np.isfinite(scores).all():
             raise ValueError("Non-finite simple TE prediction")
         return scores
 
-    def predict(self, transcripts: pd.DataFrame) -> pd.DataFrame:
+    def predict(self, transcripts: pd.DataFrame, *, species: str | None = None) -> pd.DataFrame:
         """Score a batch of spliced mRNAs in the supplied order.
 
         Parameters
@@ -124,55 +190,63 @@ class SimpleTE:
         transcripts : pandas.DataFrame
             Unique transcript_id, tx_sequence, utr5_size and cds_size columns.
             Use DNA or RNA and include the terminal stop in the CDS length.
+        species : str, optional
+            Required for a joint fit. Selects the species indicator and native cells.
 
         Returns
         -------
         pandas.DataFrame
             The direct mean_te estimate and native cell scores by transcript ID.
         """
-        scores = self.predict_features(feature_matrix(transcripts, self.species))
+        native = self.target_species(species)
+        scores = self.predict_features(feature_matrix(transcripts, native), species=native)
         return pd.DataFrame(
-            scores,
-            index=transcripts.transcript_id,
-            columns=["mean_te", *ribonn_tissues(self.species)],
+            scores, index=transcripts.transcript_id, columns=["mean_te", *ribonn_tissues(native)]
         )
 
     def save(self, path):
-        """Write numeric arrays and the UBJSON booster in one pickle-free archive."""
+        """Write the linear coefficients and tree arrays in one pickle-free archive."""
         with open(path, "wb") as handle:
             np.savez_compressed(
                 handle,
-                species=self.species,
+                species=self.training_species,
                 version=MODEL_VERSION,
-                tissues=ribonn_tissues(self.species),
+                tissues=[cell for sp in self.training_species for cell in ribonn_tissues(sp)],
                 center=self.center,
                 scale=self.scale,
                 coefficients=self.coefficients,
                 intercepts=self.intercepts,
-                trees=np.frombuffer(self.trees.save_raw(raw_format="ubj"), dtype=np.uint8),
+                features=self.trees.features,
+                thresholds=self.trees.thresholds,
+                leaves=self.trees.leaves,
+                baseline=self.trees.baseline,
             )
 
     @classmethod
     def load(cls, path, species):
-        """Read an archive and verify its model version, species, tasks and dimensions."""
-        native = native_species(species)
-        tasks = ribonn_tissues(native)
+        """Validate the model version, species, tasks and dimensions before scoring."""
+        group = training_species(species)
+        tasks = tuple(cell for sp in group for cell in ribonn_tissues(sp))
         with np.load(path, allow_pickle=False) as params:
             if (
-                params["species"].item() != native
-                or params["version"].item() != MODEL_VERSION
+                params["version"].item() != MODEL_VERSION
+                or tuple(params["species"]) != group
                 or tuple(params["tissues"]) != tasks
             ):
                 raise ValueError("Incompatible simple TE model version, species or cell order")
             arrays = [params[k] for k in ("center", "scale", "coefficients", "intercepts")]
-            n = len(tasks) + 1
+            n, d = len(tasks) + 1, N_FEATURES + len(group) - 1
             if (
-                [a.shape for a in arrays] != [(N_FEATURES,), (N_FEATURES,), (N_FEATURES, n), (n,)]
+                [a.shape for a in arrays] != [(d,), (d,), (d, n), (n,)]
                 or not all(np.isfinite(a).all() for a in arrays)
                 or (arrays[1] <= 0).any()
             ):
                 raise ValueError("Invalid simple TE regression parameters")
-            trees = xgboost().Booster(params={"nthread": 3}, model_file=bytearray(params["trees"]))
-            if trees.num_features() != N_FEATURES:
-                raise ValueError("Incompatible simple TE tree features")
-            return cls(native, *arrays, trees)
+            trees = ResidualTrees(
+                params["features"],
+                params["thresholds"],
+                params["leaves"],
+                params["baseline"].item(),
+            )
+            trees.validate(d)
+            return cls(group, *arrays, trees)

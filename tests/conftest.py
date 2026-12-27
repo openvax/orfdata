@@ -228,18 +228,24 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture
 def simple_te_sources(tmp_path, monkeypatch):
-    """Twelve short human transcripts from CenikLab TE_classic_ML c765f17b."""
+    """Twelve short transcripts per species from CenikLab TE_classic_ML c765f17b."""
+    human = te_fixture("human", "simple.tsv", tmp_path, monkeypatch)
+    te_fixture("mouse", "simple_mouse.tsv", tmp_path, monkeypatch)
+    return human
+
+
+def te_fixture(species, filename, tmp_path, monkeypatch):
     from pathlib import Path
 
     from orfdata.cache import file_sha256
     from orfdata.translation.simple.data import SOURCES
 
-    measurements = Path(__file__).parent / "data" / "translation" / "simple.tsv"
-    folds = tmp_path / "folds.tsv"
+    measurements = Path(__file__).parent / "data" / "translation" / filename
+    folds = tmp_path / f"{species}-folds.tsv"
     pd.read_csv(measurements, sep="\t")[["SYMBOL", "fold"]].to_csv(folds, index=False, sep="\t")
     pins = {
         name: dict(url=path.as_uri(), size=path.stat().st_size, sha256=file_sha256(path))
         for name, path in (("measurements.tsv", measurements), ("folds.tsv", folds))
     }
-    monkeypatch.setitem(SOURCES, "human", pins)
+    monkeypatch.setitem(SOURCES, species, pins)
     return measurements, folds

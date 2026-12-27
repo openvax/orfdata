@@ -23,6 +23,15 @@ def translation_releases() -> list[dict]:
     return json.loads(files("orfdata").joinpath("data", "translation", "releases.json").read_text())
 
 
+def prediction_registry(asset, version, cache_root):
+    """Use the same pinned Parquet store for data discovery and transcript lookup."""
+    name = asset["url"].rsplit("/", 1)[1]
+    return pinned_registry(
+        "translation", version, {name: asset},
+        get_data_dir(cache_root) / "translation" / content_digest(asset),
+    )
+
+
 def translation_path(*, species, assembly, ensembl_release, include_tissues=False,
                      download=False, cache_root=None):
     """Resolve a reference prediction table through DataCache.
@@ -56,10 +65,7 @@ def translation_path(*, species, assembly, ensembl_release, include_tissues=Fals
     asset = release["assets"][variant]
     name = asset["url"].rsplit("/", 1)[1]
     version = release["version"]
-    registry = pinned_registry(
-        "translation", version, {name: asset},
-        get_data_dir(cache_root) / "translation" / content_digest(asset),
-    )
+    registry = prediction_registry(asset, version, cache_root)
     if download:
         registry.download("translation", version, show_progress=False)
     return installed_path(registry, "translation", version,

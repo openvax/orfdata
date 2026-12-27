@@ -41,7 +41,7 @@ ORFdata installs.
 | `query` | Preview or export ORF records | Use `--gene`, `--transcript`, `--orf-id`, `--species`, or `--catalog` |
 | `initiation` | Predict mammalian AUG translation initiation site (TIS) efficiency or compare competing transcript starts | `orfdata initiation AACAUCAUGUG 6`, `orfdata initiation SEQUENCE` |
 | `catalogs` | Manage optional ORF catalogues | `list`, `status`, `info`, `inspect`, `download`, `build`, `query` |
-| `translation` | [Spliced mRNA features and predicted translation efficiency](technical-report.md) | `list`, `query`, `features`, `download-training`, `train`, `predict` |
+| `translation-efficiency` | [Spliced mRNA features and predicted translation efficiency](technical-report.md) | `list`, `query`, `features`, `download-training`, `train`, `predict` |
 | `datasets` | Manage quantitative measurements and their source references | `list`, `info`, `inspect`, `download`, `build`, `query`, `pairs`, `references`, `download-reference`, `inspect-reference`, `query-reference` |
 | `proteome` | Export a reference proteome as FASTA | Use `--species` and `--release`, or `--genome` |
 | `viral` | Inspect viral reference coverage and installed layers | `coverage`, `contexts`, `subsets`, `summary`, `completeness`, `inventory download` |
@@ -59,7 +59,7 @@ orfdata datasets --cache-root /path/to/cache query pfizer-atlas-dog-protein
 orfdata datasets query pfizer-atlas-dog-protein --cache-root /path/to/cache
 ```
 
-Every command that downloads takes `--timeout SECONDS`: how long a download may
+`orfdata data fetch` accepts `--timeout SECONDS` to specify how long a download may
 stall before it is retried, then fails (default 60; `--timeout none` waits
 indefinitely), `--resume` to continue interrupted transfers, and `--source-path`
 using one grammar (`ASSET=PATH`, or a bare `PATH` for single-asset resources).

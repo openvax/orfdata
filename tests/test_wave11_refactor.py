@@ -183,7 +183,9 @@ def test_protein_sequence_evidence_detail_is_deep_frozen(tmp_path):
 
 def test_every_registered_resource_kind_satisfies_protocol_and_supports_custom_kind(tmp_path, monkeypatch):
     kinds = registered_resource_kinds()
-    assert set(kinds) == {"viral", "inventory", "catalog", "dataset", "reference", "genome", "chain", "records"}
+    from orfdata.command_parsers import RESOURCE_KIND_CHOICES
+
+    assert set(kinds) == set(RESOURCE_KIND_CHOICES)
     for kind in kinds:
         assert isinstance(get_resource_kind(kind), ResourceKind)
 
