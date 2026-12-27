@@ -32,6 +32,7 @@ from .command_parsers import (
     proteome_parser,
     query_parser,
     setup_parser,
+    translation_parser,
     viral_parser,
 )
 from .evidence import MS, RiboSeq, evidence_rule
@@ -85,10 +86,12 @@ COMMAND_TABLE = {
                     "orfdata.download_cli:run", data_parser),
     "query": Command("Find ORFs and export catalogue records", "orfdata.cli:query", query_parser),
     "initiation": Command(
-        "Predict translation initiation site (TIS) efficiency or compare competing starts",
+        "Score or compare translation initiation site (TIS) candidates",
         "orfdata.cli:initiation",
         initiation_parser,
     ),
+    "translation": Command("Predict translation efficiency or query transcript scores",
+                           "orfdata.cli:translation", translation_parser),
     "catalogs": Command("Manage optional ORF catalogues", "orfdata.catalog_cli:run", catalogs_parser),
     "datasets": Command("Manage and query quantitative RNA/protein datasets", "orfdata.dataset_cli:run",
                         datasets_parser),
@@ -134,12 +137,11 @@ def command_guide(prog="orfdata", *, parsers=None):
     """
     parser = ArgumentParser(
         prog=prog, description="ORFdata: discover reference data, query ORFs, and build proteomes.",
-        epilog="Start here:\n"
-               f"  {prog} data list                 See what can be downloaded or built\n"
+        epilog=f"  {prog} data list                 See what can be downloaded or built\n"
                f"  {prog} data status               See what is available locally\n"
                f"  {prog} data info NAME            Inspect a resource before fetching it\n"
                f"  {prog} help COMMAND              Find subcommands and options\n\n"
-               "Tables and summaries are the default; use --json for machine-readable output.\n"
+               "Use --json for machine-readable output.\n"
                "'download' and 'downloads' are deprecated aliases for 'data' (removed in 1.0.0).\n"
                "Documentation: https://openvax.github.io/orfdata/")
     parser.add_argument("--version", action="store_true", help="Show the installed version")
@@ -274,6 +276,41 @@ def run(argv=None, prog=None, *, catalog_loader=None):
         command_guide(prog).error(f"Unknown command {name!r}")  # Exits with status 2.
         raise SystemExit(2)
     return command.load()(arguments, prog=f"{prog} {name}")
+
+
+def translation(argv=None, prog="orfdata translation"):
+    """Inspect spliced mRNA features or retrieve predicted translation efficiency."""
+    from dataclasses import asdict
+
+    from .cli_output import print_result
+
+    parser = translation_parser(prog)
+    args = parser.parse_args(argv)
+    from . import translation as te
+
+    try:
+        if args.action == "list":
+            result = te.translation_releases()
+        elif args.action == "query":
+            table = te.load_translation_table(
+                species=args.species, assembly=args.assembly, ensembl_release=args.release,
+                path=args.path, download=args.download, cache_root=args.cache_root,
+                include_tissues=args.tissues,
+            )
+            result = table.canonical(args.canonical) if args.canonical else table.lookup(args.transcript_id)
+        elif args.action == "features":
+            tx = te.spliced_transcript(args.utr5, args.cds, args.utr3)
+            result = asdict(te.translation_features(tx, fold=args.fold))
+        else:
+            weights = te.download_ribonn_weights() if args.download_weights else args.weights
+            result = asdict(te.predict_translation_efficiency(
+                args.utr5, args.cds, args.utr3, species=args.species, weights=weights, device=args.device,
+            ))
+    except (KeyError, ValueError, OSError, ImportError, RuntimeError) as error:
+        parser.fail(error)
+        return
+    print_result(result, json_output=args.json,
+                 columns=("species", "assembly", "ensembl_release", "version", "transcripts", "scored"))
 
 
 def initiation(argv=None, prog="orfdata initiation"):

@@ -16,6 +16,7 @@ from orfdata.models import (
     compare_initiation,
     evidence_from_transcript_orfs,
     find_stop_offsets_by_frame,
+    score_noderer,
 )
 from orfdata.sequence import genetic_code
 
@@ -24,6 +25,31 @@ FIXTURE_PATH = Path(__file__).parent / "data" / "initiation" / "curated_controls
 
 def load_controls():
     return json.loads(FIXTURE_PATH.read_text())
+
+
+@pytest.mark.parametrize("offset", [-5, True, 9, 11])
+def test_noderer_rejects_invalid_site_even_when_inapplicable(offset):
+    for table in (1, 2):
+        with pytest.raises(ValueError, match="complete codon"):
+            score_noderer("GCCACCATGAA", offset, translation_table=table)
+
+
+def test_cds_end_cannot_split_the_start_codon():
+    for end in (7, 8):
+        with pytest.raises(ValueError, match="complete start codon"):
+            TranscriptInput("GCCACCATGAA", cds_start=6, cds_end=end)
+    assert TranscriptInput("GCCACCATGAA", cds_start=6, cds_end=9).cds_end == 9
+
+
+@pytest.mark.parametrize("leader, strength", [
+    ("ATGNNNTAA", "unscored"),
+    ("ATGCCCTAA", "unscored"),
+    ("CCCATGCCCTAA", "weak"),
+])
+def test_upstream_weak_call_requires_observed_kozak_bases(leader, strength):
+    assessment = assess_initiation(leader + "ATGCCCTAA", cds_start=len(leader))
+    route = assessment.candidate_at(len(leader)).route
+    assert route.upstream_blockers[0].strength_class == strength
 
 
 def test_dna_rna_alphabet_equivalence_and_determinism():

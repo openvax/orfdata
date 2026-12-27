@@ -66,6 +66,17 @@ a detected peptide does not by itself establish a stable, functional protein:
 most MS support in the bundled human catalogue comes from peptides eluted from
 HLA molecules.
 
+## Predicted translation efficiency
+
+Query [spliced transcript predictions](https://openvax.github.io/orfdata/technical-report/)
+for Ensembl 115 human, mouse or dog without installing model weights.
+The reference tables keep each isoform separate. Missing scores carry a reason.
+
+```sh
+orfdata translation list
+orfdata translation query --species human --assembly GRCh38 --release 115 --transcript-id ENST00000290219.11 --download
+```
+
 ## Command line
 
 Run `orfdata` for the command guide, or `orfdata help COMMAND` for one

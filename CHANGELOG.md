@@ -1,3 +1,9 @@
+# 0.82.0
+
+- Add `orfdata.translation` and `orfdata translation` for spliced mRNA features and transcript-specific predictions (#282). Ensembl 115 human, mouse and dog Parquet tables have separate checksummed releases, explicit missingness and exact reference checks. Dog scores use cross-species transfer.
+- Add optional live RiboNN inference from the verified Zenodo archive, ViennaRNA folding, and adapters for caller-supplied Orthrus TE probes and UTR-LM TE heads. Preserve native prediction units separately from Ribo-seq measurements.
+- Reject invalid Noderer offsets and CDS ends inside start codons. Keep incomplete Kozak contexts unscored when classifying upstream blockers (#283).
+
 # 0.81.1
 
 - Fix destroyed annotated start codons mutated to a stop codon (`ATG -> TAA/TAG/TGA`) receiving a non-zero `aa_length` and translating the stop codon as `'M'` (`CandidateStart.translate()` now returns `""` with `stop_offset == start_offset` and `aa_length == 0`) (#280).

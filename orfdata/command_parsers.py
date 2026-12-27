@@ -235,6 +235,41 @@ def add_discovery(parser, *, status=False):
         parser.set_defaults(installed=None, local=False)
 
 
+def translation_parser(prog="orfdata translation"):
+    """Build the guide to predicted transcript TE and sequence features."""
+    parser = ArgumentParser(prog=prog, description="Predicted relative translation efficiency (TE) of spliced mRNA")
+    commands = parser.add_subparsers(dest="action", required=True)
+    listing = commands.add_parser("list", help="List checksummed transcript prediction releases")
+    query = commands.add_parser("query", help="Look up a transcript or the Ensembl canonical transcript of a gene")
+    target = query.add_mutually_exclusive_group(required=True)
+    target.add_argument("--transcript-id", help="Ensembl transcript ID, optionally versioned")
+    target.add_argument("--canonical", metavar="GENE_ID", help="Gene ID with an Ensembl canonical transcript")
+    query.add_argument("--assembly", required=True, help="Exact assembly name, e.g. GRCh38")
+    query.add_argument("--release", type=int, required=True, help="Ensembl annotation release number")
+    query.add_argument("--tissues", action="store_true", help="Include all native cell and tissue outputs")
+    source = query.add_mutually_exclusive_group()
+    source.add_argument("--path", help="Validate and read a local prediction Parquet")
+    source.add_argument("--download", action="store_true", help="Allow DataCache to fetch the pinned table")
+    add_cache_root(query)
+    features = commands.add_parser("features", help="Describe upstream AUGs, uORFs and Kozak context")
+    features.add_argument("--fold", action="store_true", help="Compute complete 60-nt window energies with ViennaRNA")
+    predict = commands.add_parser("predict", help="Run the RiboNN ensemble on a spliced transcript")
+    weights = predict.add_mutually_exclusive_group()
+    weights.add_argument("--weights", help="Local Zenodo 17258709 weights.zip or set ORFDATA_RIBONN_WEIGHTS")
+    weights.add_argument("--download-weights", action="store_true",
+                         help="Fetch separately licensed Sanofi weights for authorized noncommercial research")
+    predict.add_argument("--device", default="cpu", help="PyTorch device (default cpu)")
+    for sub in (predict, query):
+        sub.add_argument("--species", required=True, help="Human, mouse or dog")
+    for sub in (features, predict):
+        sub.add_argument("utr5", help="Spliced 5′ UTR in DNA or RNA, '' if absent")
+        sub.add_argument("cds", help="Coding sequence including start and stop")
+        sub.add_argument("utr3", help="Spliced 3′ UTR, '' if absent")
+    for sub in (listing, query, features, predict):
+        add_json(sub)
+    return parser
+
+
 def initiation_parser(prog="orfdata initiation"):
     """Build the parser for single-site or transcript-wide translation initiation site (TIS) assessment."""
     parser = ArgumentParser(

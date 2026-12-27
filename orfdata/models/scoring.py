@@ -168,6 +168,8 @@ def score_noderer(
         Native Noderer reporter units and 95% bounds, or ``value=None`` with
         the exact ``unavailable_reason``.
     """
+    if type(start_offset) is not int or not 0 <= start_offset <= len(sequence) - 3:
+        raise ValueError("start_offset must identify a complete codon in the sequence")
     provenance = "Noderer et al. (2014) Table S2 (MSB 10:748)"
     if translation_table != 1:
         return SiteScore(

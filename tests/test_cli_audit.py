@@ -23,13 +23,14 @@ from test_pairing import create
 from test_pairing import paired as paired
 from test_proteome import genome as genome
 from test_proteome import make_catalog
+from test_translation import release_slice
 
 from orfdata import CatalogRegistry, DatasetManifest, DatasetRegistry, ORFCatalog
 from orfdata.cli import COMMANDS, run
 from orfdata.cli_parser import ArgumentParser
 from orfdata.sources.pfizer import import_protein
 
-GROUPS = ("data", "catalogs", "datasets", "genomes", "chains", "viral")
+GROUPS = ("data", "catalogs", "datasets", "genomes", "chains", "viral", "translation")
 
 
 def save_transcript(name, entries, tmp_path):
@@ -165,12 +166,19 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
     old = ORFCatalog([shifted(record) for record in native.records], dict(native.metadata, genome_build="GRCm38"))
     old_path = tmp_path / "old.json"
     old.save(old_path)
+    te_path = tmp_path / "mouse.parquet"
+    release_slice().to_parquet(te_path)
 
     # Order acquisitions before installed-state queries. Every command runs twice,
     # once as a human would use it and once with an explicit complete JSON export.
     return [
         (("query",), ["--catalog", str(source)]),
         (("initiation",), ["AACAUCAUGUG", "6"]),
+        (("translation", "list"), []),
+        (("translation", "features"), ["AUGUAACCA", "AUGGCUUAG", "CCA"]),
+        (("translation", "predict"), ["CCA", "AUGGCUUAG", "CCA", "--species", "dog"]),
+        (("translation", "query"), ["--path", str(te_path), "--species", "mouse", "--assembly",
+                                    "GRCm39", "--release", "115", "--transcript-id", "ENSMUST00000179505"]),
         (("catalogs", "list"), []),
         (("catalogs", "info"), [name]),
         (("catalogs", "download"), [name, "--source-path", f"catalog.json.gz={artifact}"]),

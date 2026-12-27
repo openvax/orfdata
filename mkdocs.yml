@@ -33,6 +33,7 @@ nav:
       - Species, references and genetic codes: species.md
       - Optional ORF catalogues: catalogs.md
   - Quantitative data:
+      - Predicted translation efficiency: technical-report.md
       - Measurements: measurements.md
       - Comparing RNA, ribosome and protein: pairing.md
       - Source references and mappings: source-references.md

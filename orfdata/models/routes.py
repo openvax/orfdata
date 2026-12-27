@@ -91,12 +91,13 @@ class RouteAssessment:
         }
 
 
-def classify_aug_strength(noderer_efficiency: int | None, kozak_matches: int) -> str:
+def classify_aug_strength(noderer_efficiency: int | None, kozak_matches: int | None) -> str:
     """Classify local AUG capture strength for qualitative scanning route analysis.
 
     Returns ``"strong"``, ``"moderate"``, ``"weak"``, or ``"unscored"``.
     Unscored sites (for example near a clipped 5' end) are kept distinct so
-    missing flanks are never mistaken for strong capture.
+    missing flanks are never mistaken for weak capture. Pass None for
+    ``kozak_matches`` unless both key positions were observed.
     """
     if noderer_efficiency is not None:
         if noderer_efficiency >= NODERER_STRONG_THRESHOLD:
@@ -316,7 +317,8 @@ def assess_routes(
         if cand.codon == "ATG":
             nod = cand.noderer_score
             eff = int(nod.value) if nod is not None and nod.is_scored and nod.value is not None else None
-            strength = classify_aug_strength(eff, cand.kozak.key_positions_matching)
+            matches = cand.kozak.key_positions_matching if cand.kozak.key_positions_observed == 2 else None
+            strength = classify_aug_strength(eff, matches)
             heapq.heappush(
                 spanning_heap,
                 (
