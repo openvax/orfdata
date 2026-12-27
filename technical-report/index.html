@@ -834,22 +834,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#training-a-separate-model-from-measured-te" class="md-nav__link">
+  <a href="#train-and-use-simplete" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Training a separate model from measured TE
+        Train and use SimpleTE
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Training a separate model from measured TE">
+    <nav class="md-nav" aria-label="Train and use SimpleTE">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#measured-performance-of-a-small-baseline" class="md-nav__link">
+  <a href="#data-and-storage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Measured performance of a small baseline
+        Data and storage
       
     </span>
   </a>
@@ -857,10 +857,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#reproduce-the-baseline-on-cpu" class="md-nav__link">
+  <a href="#model-and-comparison-with-ribonn" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Reproduce the baseline on CPU
+        Model and comparison with RiboNN
       
     </span>
   </a>
@@ -1641,22 +1641,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#training-a-separate-model-from-measured-te" class="md-nav__link">
+  <a href="#train-and-use-simplete" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Training a separate model from measured TE
+        Train and use SimpleTE
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Training a separate model from measured TE">
+    <nav class="md-nav" aria-label="Train and use SimpleTE">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#measured-performance-of-a-small-baseline" class="md-nav__link">
+  <a href="#data-and-storage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Measured performance of a small baseline
+        Data and storage
       
     </span>
   </a>
@@ -1664,10 +1664,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#reproduce-the-baseline-on-cpu" class="md-nav__link">
+  <a href="#model-and-comparison-with-ribonn" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Reproduce the baseline on CPU
+        Model and comparison with RiboNN
       
     </span>
   </a>
@@ -1711,7 +1711,7 @@
 
 
 <h1 id="predicted-translation-efficiency-of-spliced-mrna">Predicted translation efficiency of spliced mRNA<a class="headerlink" href="#predicted-translation-efficiency-of-spliced-mrna" title="Permanent link">&para;</a></h1>
-<p>Technical report for orfdata 0.82.0, 2026-12-27. <a href="https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1">Prediction release 2026.12.27</a>.</p>
+<p>Technical report for orfdata 0.83.0, 2026-12-27. <a href="https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1">Prediction release 2026.12.27</a>.</p>
 <p>Translation efficiency (TE) describes how much ribosome occupancy a transcript
 has relative to its RNA abundance. <a href="https://doi.org/10.1038/s41587-025-02712-x">Zheng et al.</a>
 trained RiboNN on residuals from a compositional regression of matched
@@ -1864,117 +1864,123 @@ at −3 and +4 only when both positions and AUG are observed.
 <a href="https://www.tbi.univie.ac.at/RNA/">ViennaRNA</a> minimum free energies in kcal/mol.
 The release uses ViennaRNA 2.8.0 defaults on the first 60 bases of the leader
 and on −30 through +30 around AUG, with A at +1. Partial windows stay null.</p>
-<h2 id="training-a-separate-model-from-measured-te">Training a separate model from measured TE<a class="headerlink" href="#training-a-separate-model-from-measured-te" title="Permanent link">&para;</a></h2>
-<p>We can train a baseline without processing raw reads or using pretrained
-weights. Supplementary Tables 1 and 2 of the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12323635/">published study</a>
-summarize 1,076 human and 835 mouse matched datasets as 10,348 human genes
-across 78 cell types and 10,870 mouse genes across 68. For a replication,
-retain the authors' representative transcript for each gene, its version,
-sequence and CDS boundaries. Mask missing cell-type targets.</p>
-<h3 id="measured-performance-of-a-small-baseline">Measured performance of a small baseline<a class="headerlink" href="#measured-performance-of-a-small-baseline" title="Permanent link">&para;</a></h3>
-<p>The authors' <a href="https://github.com/CenikLab/TE_classic_ML/tree/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data">companion data</a>
-include spliced sequences, region lengths, versioned IDs, measured TE by
-cell type, the mean over observed cell types and ten fold assignments. The
-two files with missing values retained are tab-separated despite their
-<code>.csv</code> extension. Their cohorts are larger than the published RiboNN cohorts,
-so the following exploratory results cannot establish parity with RiboNN.</p>
+<h2 id="train-and-use-simplete">Train and use SimpleTE<a class="headerlink" href="#train-and-use-simplete" title="Permanent link">&para;</a></h2>
+<p>SimpleTE fits separate human and mouse regressions on CPU. The model consumes
+a spliced nucleotide sequence and its coding boundaries. It requires neither
+RiboNN weights nor experimental measurements for the transcript at prediction
+time. The precomputed Ensembl tables and the default live predictor still use
+RiboNN.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'orfdata[simple-te]'</span>
+orfdata<span class="w"> </span>translation<span class="w"> </span>download-training<span class="w"> </span>--species<span class="w"> </span>human
+orfdata<span class="w"> </span>translation<span class="w"> </span>train<span class="w"> </span>--species<span class="w"> </span>human
+orfdata<span class="w"> </span>translation<span class="w"> </span>predict<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--model<span class="w"> </span>simple<span class="w"> </span>CCA<span class="w"> </span>ATGGCTTAG<span class="w"> </span>CCA<span class="w"> </span>--json
+</code></pre></div>
+<p>The short sequence demonstrates the interface. Use the complete spliced
+5′ UTR, CDS including its stop, and 3′ UTR for analysis. Replace <code>human</code>
+with <code>mouse</code> for the mouse fit. The optional <code>download-training</code> step
+prefetches the inputs for offline training. The Python equivalents are
+<code>download_te_training_data</code>, <code>train_simple_te</code> and
+<code>predict_translation_efficiency(..., model="simple")</code>. Pass the fitted
+model directly to the predictor for repeated calls.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_simple_te</span><span class="p">,</span> <span class="n">load_te_training_data</span><span class="p">,</span> <span class="n">simple_te_path</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">load_simple_te</span><span class="p">(</span><span class="s2">"human"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">simple_te_path</span><span class="p">(</span><span class="s2">"human"</span><span class="p">))</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">load_te_training_data</span><span class="p">(</span><span class="s2">"human"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">rows</span><span class="o">.</span><span class="n">head</span><span class="p">())[[</span><span class="s2">"mean_te"</span><span class="p">,</span> <span class="s2">"K562"</span><span class="p">,</span> <span class="s2">"HepG2"</span><span class="p">]])</span>
+</code></pre></div>
+<p>The batch interface requires <code>transcript_id</code>, <code>tx_sequence</code>, <code>utr5_size</code>
+and <code>cds_size</code>. Lengths are in nucleotides. The returned table preserves
+input order and uses the transcript ID as index. These examples score training
+rows. For validation, fit on a subset with <code>SimpleTE.fit("human", rows[rows.fold != 0])</code>
+and predict only the withheld rows. An in-memory fit leaves the standard
+DataCache model untouched.</p>
+<h3 id="data-and-storage">Data and storage<a class="headerlink" href="#data-and-storage" title="Permanent link">&para;</a></h3>
+<p>The authors' <a href="https://github.com/CenikLab/TE_classic_ML/tree/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data">companion tables and gene folds</a>
+contain one representative sequence per gene, versioned identifiers, region
+lengths and measurements for 78 human and 68 mouse contexts. These matrices
+differ in size from the cohorts in the paper. We check the independent fold
+map, tissue order and measured row means, then apply the live RiboNN sequence
+and length criteria. Of 11,153 human and 11,440 mouse rows, 10,712 and 11,142
+respectively qualify. No imputed labels or RiboNN predictions enter training.</p>
+<p>DataCache verifies file sizes and SHA-256 digests. The source files live under
+<code>orfdata/translation/training</code> and the fitted models under
+<code>orfdata/translation/simple</code> in the OpenVax cache. Set <code>cache_root</code> in Python
+or <code>--cache-root</code> on the CLI to override the root. Each model store depends
+on the species, source revision and pins, ordered cell names and training
+recipe version. Version 1 stores numeric arrays and the XGBoost trees in
+UBJSON inside a single pickle-free NumPy archive.</p>
+<p>Training reuses a verified fit before accessing any inputs. Use <code>--force</code> or
+<code>force=True</code> to refit. DataCache publishes a new generation only after the
+model reloads successfully. Prediction reads a verified local fit offline,
+even after the training inputs have been removed.</p>
+<h3 id="model-and-comparison-with-ribonn">Model and comparison with RiboNN<a class="headerlink" href="#model-and-comparison-with-ribonn" title="Permanent link">&para;</a></h3>
+<p>The 332 inputs describe region lengths and composition, upstream starts,
+Kozak context, boundary sequences, codons and the encoded protein.
+We regress each gene's mean over observed contexts on standardized features
+with ridge penalty 10, then fit 125 depth-three XGBoost trees to the residuals.
+For each cell, a ridge regression with penalty 100 learns the deviation from
+the measured gene mean on rows with that cell's measurement. The predicted
+cell score adds this correction to the predicted gene mean. The direct
+<code>mean_te</code> estimate can differ from the average of the predicted cell scores.</p>
+<p>The table reports the average of ten held-out squared Pearson correlations
+on the companion folds. For each test fold, the comparison uses only the
+five <a href="https://zenodo.org/records/17258709">RiboNN checkpoints</a> with that test
+fold and the highest validation scores. For both models the mean rows average
+predicted cell scores over the contexts observed for each test gene. The mask
+is used only for evaluation.</p>
 <table>
 <thead>
 <tr>
-<th>Species</th>
-<th style="text-align: right;">Input genes</th>
-<th style="text-align: right;">Eligible genes</th>
-<th style="text-align: right;">Lengths only R²</th>
-<th style="text-align: right;">All features R²</th>
-<th style="text-align: right;">All features MAE</th>
+<th>Target</th>
+<th style="text-align: right;">Genes</th>
+<th style="text-align: right;">SimpleTE r²</th>
+<th style="text-align: right;">RiboNN r²</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Human</td>
-<td style="text-align: right;">11,153</td>
+<td>Human mean over observed contexts</td>
 <td style="text-align: right;">10,712</td>
-<td style="text-align: right;">0.349</td>
-<td style="text-align: right;">0.564</td>
-<td style="text-align: right;">0.349</td>
+<td style="text-align: right;">0.643</td>
+<td style="text-align: right;">0.622</td>
 </tr>
 <tr>
-<td>Mouse</td>
-<td style="text-align: right;">11,440</td>
+<td>Mouse mean over observed contexts</td>
 <td style="text-align: right;">11,142</td>
-<td style="text-align: right;">0.256</td>
-<td style="text-align: right;">0.502</td>
-<td style="text-align: right;">0.340</td>
+<td style="text-align: right;">0.603</td>
+<td style="text-align: right;">0.638</td>
+</tr>
+<tr>
+<td>K562</td>
+<td style="text-align: right;">9,436</td>
+<td style="text-align: right;">0.456</td>
+<td style="text-align: right;">0.417</td>
+</tr>
+<tr>
+<td>HepG2</td>
+<td style="text-align: right;">10,095</td>
+<td style="text-align: right;">0.314</td>
+<td style="text-align: right;">0.236</td>
+</tr>
+<tr>
+<td>K562 minus HepG2</td>
+<td style="text-align: right;">9,151</td>
+<td style="text-align: right;">0.398</td>
+<td style="text-align: right;">0.345</td>
 </tr>
 </tbody>
 </table>
-<p>We applied the live RiboNN input exclusions to the original sequences and
-fit separate ridge regressions per species. Each gene contributes one row.
-The first three inputs are log-transformed region lengths. The remaining
-80 describe upstream starts, Kozak context, base composition by region
-and in-frame codon frequencies including the stop. Standardization uses
-only the training folds. R² and mean absolute error (MAE) use the pooled
-held-out predictions for <code>mean_te</code>. The released reference tables continue
-to use RiboNN.</p>
-<h3 id="reproduce-the-baseline-on-cpu">Reproduce the baseline on CPU<a class="headerlink" href="#reproduce-the-baseline-on-cpu" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">product</span>
-
-<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">datacache</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_file</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.translation</span><span class="w"> </span><span class="kn">import</span> <span class="n">ribonn_exclusion</span><span class="p">,</span> <span class="n">spliced_transcript</span><span class="p">,</span> <span class="n">translation_features</span>
-
-<span class="n">source</span> <span class="o">=</span> <span class="s2">"https://raw.githubusercontent.com/CenikLab/TE_classic_ML/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data/"</span>
-<span class="n">datasets</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"human"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"data_with_human_TE_cellline_all_NA_plain.csv"</span><span class="p">,</span>
-              <span class="s2">"7cc44feaad8889db66690857b00b30ce3249afe5530085011d2896493e95c490"</span><span class="p">),</span>
-    <span class="s2">"mouse"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"data_with_mouse_TE_cellline_all_plain_NA.csv"</span><span class="p">,</span>
-              <span class="s2">"5610329c86532cbe9e948c5a397213dbb322a8329a2d604df49c263328bfd346"</span><span class="p">),</span>
-<span class="p">}</span>
-<span class="n">codons</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">bases</span><span class="p">)</span> <span class="k">for</span> <span class="n">bases</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="s2">"ACGT"</span><span class="p">,</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">3</span><span class="p">)]</span>
-
-<span class="k">for</span> <span class="n">species</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">digest</span><span class="p">)</span> <span class="ow">in</span> <span class="n">datasets</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-    <span class="n">path</span> <span class="o">=</span> <span class="n">fetch_file</span><span class="p">(</span><span class="n">source</span> <span class="o">+</span> <span class="n">name</span><span class="p">,</span> <span class="n">subdir</span><span class="o">=</span><span class="s2">"orfdata/translation/CenikLab-c765f17b"</span><span class="p">,</span>
-                      <span class="n">expected_sha256</span><span class="o">=</span><span class="n">digest</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
-    <span class="n">data</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">"</span><span class="se">\t</span><span class="s2">"</span><span class="p">)</span>
-    <span class="k">assert</span> <span class="n">data</span><span class="o">.</span><span class="n">gene_id</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">is_unique</span>
-    <span class="k">assert</span> <span class="n">data</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"tx_sequence"</span><span class="p">)</span><span class="o">.</span><span class="n">fold</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">==</span> <span class="mi">1</span>
-    <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">mean_te</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">like</span><span class="o">=</span><span class="s2">"bio_source_"</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
-    <span class="n">rows</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">folds</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">itertuples</span><span class="p">():</span>
-        <span class="n">seq</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">tx_sequence</span>
-        <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">row</span><span class="o">.</span><span class="n">utr5_size</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">utr5_size</span> <span class="o">+</span> <span class="n">row</span><span class="o">.</span><span class="n">cds_size</span>
-        <span class="k">if</span> <span class="n">ribonn_exclusion</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">species</span><span class="p">):</span>
-            <span class="k">continue</span>
-        <span class="n">regions</span> <span class="o">=</span> <span class="n">seq</span><span class="p">[:</span><span class="n">start</span><span class="p">],</span> <span class="n">seq</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">],</span> <span class="n">seq</span><span class="p">[</span><span class="n">end</span><span class="p">:]</span>
-        <span class="n">f</span> <span class="o">=</span> <span class="n">translation_features</span><span class="p">(</span><span class="n">spliced_transcript</span><span class="p">(</span><span class="o">*</span><span class="n">regions</span><span class="p">))</span>
-        <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">seq</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">3</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
-        <span class="n">x</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">log1p</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">region</span><span class="p">))</span> <span class="k">for</span> <span class="n">region</span> <span class="ow">in</span> <span class="n">regions</span><span class="p">]</span>
-        <span class="n">x</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">log1p</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">n_uaug</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log1p</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">n_uorf</span><span class="p">),</span>
-                  <span class="nb">int</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">kozak_matches</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">),</span> <span class="n">f</span><span class="o">.</span><span class="n">kozak_matches</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">])</span>
-        <span class="n">x</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="p">))</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">regions</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="s2">"ACGT"</span><span class="p">)</span>
-        <span class="n">x</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">counts</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">/</span> <span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">cds_size</span> <span class="o">//</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">codons</span><span class="p">)</span>
-        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-        <span class="n">targets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">mean_te</span><span class="p">)</span>
-        <span class="n">folds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">fold</span><span class="p">)</span>
-    <span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">fold_ids</span> <span class="o">=</span> <span class="nb">map</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">,</span> <span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">folds</span><span class="p">))</span>
-    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
-        <span class="n">pred</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">fold</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
-            <span class="n">test</span> <span class="o">=</span> <span class="n">fold_ids</span> <span class="o">==</span> <span class="n">fold</span>
-            <span class="n">train</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">,</span> <span class="p">:</span><span class="n">k</span><span class="p">]</span>
-            <span class="n">scale</span> <span class="o">=</span> <span class="n">train</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-            <span class="n">scale</span><span class="p">[</span><span class="n">scale</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
-            <span class="n">z</span> <span class="o">=</span> <span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="p">:</span><span class="n">k</span><span class="p">]</span> <span class="o">-</span> <span class="n">train</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">/</span> <span class="n">scale</span>
-            <span class="n">mean</span> <span class="o">=</span> <span class="n">y</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
-            <span class="n">weights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">z</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">z</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span> <span class="o">+</span> <span class="mi">10</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">k</span><span class="p">),</span>
-                                      <span class="n">z</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="o">~</span><span class="n">test</span><span class="p">]</span> <span class="o">-</span> <span class="n">mean</span><span class="p">))</span>
-            <span class="n">pred</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">=</span> <span class="n">mean</span> <span class="o">+</span> <span class="n">z</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">@</span> <span class="n">weights</span>
-        <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">pred</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
-        <span class="n">r2</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">pred</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">((</span><span class="n">y</span> <span class="o">-</span> <span class="n">y</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="n">species</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">k</span><span class="p">,</span> <span class="n">r2</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">pred</span> <span class="o">-</span> <span class="n">y</span><span class="p">)))</span>
-</code></pre></div>
+<p>The direct mean prediction scored 0.620 in human and 0.567 in mouse. Using
+the original 83-feature ridge baseline, pooled predictive R² (1 − SSE/SST)
+was 0.564 and 0.502. These two metrics answer different questions.
+Adding microRNA site counts weighted by ENCODE K562 and HepG2 profiles
+changed the fold-wise r² for the difference from 0.3978 to 0.3975, so
+SimpleTE omits that extension.</p>
+<p>Feature development reused the companion data, and the original checkpoint
+training cohorts may differ. The results describe held-out genes in familiar
+contexts. Independent studies and isoform-resolved targets are needed to
+establish broader accuracy.</p>
 <h3 id="what-a-sequence-model-would-need">What a sequence model would need<a class="headerlink" href="#what-a-sequence-model-would-need" title="Permanent link">&para;</a></h3>
 <p>Compare a compact one-dimensional convolutional network on full spliced
 inputs with this baseline on the same folds. Split by gene before training,
