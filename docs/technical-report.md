@@ -156,17 +156,105 @@ at −3 and +4 only when both positions and AUG are observed.
 The release uses ViennaRNA 2.8.0 defaults on the first 60 bases of the leader
 and on −30 through +30 around AUG, with A at +1. Partial windows stay null.
 
-## Training a separate model
+## Training a separate model from measured TE
 
-Start with Supplementary Tables 1 and 2 of the [published study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12323635/).
-They summarize 1,076 human and 835 mouse matched datasets as 10,348 human genes
-across 78 cell types and 10,870 mouse genes across 68. Retain the authors'
-representative transcript for each gene, its annotation version, sequence
-and CDS boundaries. Mask missing targets. A small baseline can predict
-mean TE from sequence features by regularized regression. Compare it with
-a compact one-dimensional convolutional network on full spliced inputs.
+We can train a baseline without processing raw reads or using pretrained
+weights. Supplementary Tables 1 and 2 of the [published study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12323635/)
+summarize 1,076 human and 835 mouse matched datasets as 10,348 human genes
+across 78 cell types and 10,870 mouse genes across 68. For a replication,
+retain the authors' representative transcript for each gene, its version,
+sequence and CDS boundaries. Mask missing cell-type targets.
 
-Split by gene before training, group orthologs for cross-species evaluation,
+### Measured performance of a small baseline
+
+The authors' [companion data](https://github.com/CenikLab/TE_classic_ML/tree/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data)
+include spliced sequences, region lengths, versioned IDs, measured TE by
+cell type, the mean over observed cell types and ten fold assignments. The
+two files with missing values retained are tab-separated despite their
+`.csv` extension. Their cohorts are larger than the published RiboNN cohorts,
+so the following exploratory results cannot establish parity with RiboNN.
+
+| Species | Input genes | Eligible genes | Lengths only R² | All features R² | All features MAE |
+|---|---:|---:|---:|---:|---:|
+| Human | 11,153 | 10,712 | 0.349 | 0.564 | 0.349 |
+| Mouse | 11,440 | 11,142 | 0.256 | 0.502 | 0.340 |
+
+We applied the live RiboNN input exclusions to the original sequences and
+fit separate ridge regressions per species. Each gene contributes one row.
+The first three inputs are log-transformed region lengths. The remaining
+80 describe upstream starts, Kozak context, base composition by region
+and in-frame codon frequencies including the stop. Standardization uses
+only the training folds. R² and mean absolute error (MAE) use the pooled
+held-out predictions for `mean_te`. The released reference tables continue
+to use RiboNN.
+
+### Reproduce the baseline on CPU
+
+```python
+from collections import Counter
+from itertools import product
+
+import numpy as np
+import pandas as pd
+from datacache import fetch_file
+from orfdata.translation import ribonn_exclusion, spliced_transcript, translation_features
+
+source = "https://raw.githubusercontent.com/CenikLab/TE_classic_ML/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data/"
+datasets = {
+    "human": ("data_with_human_TE_cellline_all_NA_plain.csv",
+              "7cc44feaad8889db66690857b00b30ce3249afe5530085011d2896493e95c490"),
+    "mouse": ("data_with_mouse_TE_cellline_all_plain_NA.csv",
+              "5610329c86532cbe9e948c5a397213dbb322a8329a2d604df49c263328bfd346"),
+}
+codons = ["".join(bases) for bases in product("ACGT", repeat=3)]
+
+for species, (name, digest) in datasets.items():
+    path = fetch_file(source + name, subdir="orfdata/translation/CenikLab-c765f17b",
+                      expected_sha256=digest, timeout=60)
+    data = pd.read_csv(path, sep="\t")
+    assert data.gene_id.str.split(".").str[0].is_unique
+    assert data.groupby("tx_sequence").fold.nunique().max() == 1
+    assert np.allclose(data.mean_te, data.filter(like="bio_source_").mean(axis=1))
+    rows, targets, folds = [], [], []
+    for row in data.itertuples():
+        seq = row.tx_sequence
+        start, end = row.utr5_size, row.utr5_size + row.cds_size
+        if ribonn_exclusion(seq, start, end, species):
+            continue
+        regions = seq[:start], seq[start:end], seq[end:]
+        f = translation_features(spliced_transcript(*regions))
+        counts = Counter(seq[i:i+3] for i in range(start, end, 3))
+        x = [np.log1p(len(region)) for region in regions]
+        x.extend([np.log1p(f.n_uaug), np.log1p(f.n_uorf),
+                  int(f.kozak_matches is None), f.kozak_matches or 0])
+        x.extend(r.count(b) / max(1, len(r)) for r in regions for b in "ACGT")
+        x.extend(counts[c] / (row.cds_size // 3) for c in codons)
+        rows.append(x)
+        targets.append(row.mean_te)
+        folds.append(row.fold)
+    X, y, fold_ids = map(np.asarray, (rows, targets, folds))
+    for k in (3, X.shape[1]):
+        pred = np.full(len(y), np.nan)
+        for fold in range(10):
+            test = fold_ids == fold
+            train = X[~test, :k]
+            scale = train.std(axis=0)
+            scale[scale == 0] = 1
+            z = (X[:, :k] - train.mean(axis=0)) / scale
+            mean = y[~test].mean()
+            weights = np.linalg.solve(z[~test].T @ z[~test] + 10 * np.eye(k),
+                                      z[~test].T @ (y[~test] - mean))
+            pred[test] = mean + z[test] @ weights
+        assert np.isfinite(pred).all()
+        r2 = 1 - np.sum((pred - y) ** 2) / np.sum((y - y.mean()) ** 2)
+        print(species, len(y), k, r2, np.mean(abs(pred - y)))
+```
+
+### What a sequence model would need
+
+Compare a compact one-dimensional convolutional network on full spliced
+inputs with this baseline on the same folds. Split by gene before training,
+group orthologs for cross-species evaluation,
 and reserve independent studies for validation. Report absolute error,
 correlation and calibration by species and cell type. Gene-level supervision
 alone cannot establish isoform-level accuracy. For that, evaluate within-gene
