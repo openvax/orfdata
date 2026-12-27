@@ -110,7 +110,7 @@ def test_every_command_is_discoverable_without_io(monkeypatch, capsys, tmp_path)
 
 
 @pytest.fixture
-def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_panel):
+def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_panel, simple_te_sources):
     # Refuse real network connections; local pinned files and fixture NCBI records suffice.
     def refuse(*args, **kwargs):
         pytest.fail("The CLI audit must not access the network")
@@ -175,6 +175,8 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
         (("query",), ["--catalog", str(source)]),
         (("initiation",), ["AACAUCAUGUG", "6"]),
         (("translation", "list"), []),
+        (("translation", "download-training"), ["--species", "human"]),
+        (("translation", "train"), ["--species", "human"]),
         (("translation", "features"), ["AUGUAACCA", "AUGGCUUAG", "CCA"]),
         (("translation", "predict"), ["CCA", "AUGGCUUAG", "CCA", "--species", "dog"]),
         (("translation", "query"), ["--path", str(te_path), "--species", "mouse", "--assembly",

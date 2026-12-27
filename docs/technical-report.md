@@ -1,6 +1,6 @@
 # Predicted translation efficiency of spliced mRNA
 
-Technical report for orfdata 0.82.0, 2026-12-27. [Prediction release 2026.12.27](https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1).
+Technical report for orfdata 0.83.0, 2026-12-27. [Prediction release 2026.12.27](https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1).
 
 Translation efficiency (TE) describes how much ribosome occupancy a transcript
 has relative to its RNA abundance. [Zheng et al.](https://doi.org/10.1038/s41587-025-02712-x)
@@ -156,99 +156,105 @@ at −3 and +4 only when both positions and AUG are observed.
 The release uses ViennaRNA 2.8.0 defaults on the first 60 bases of the leader
 and on −30 through +30 around AUG, with A at +1. Partial windows stay null.
 
-## Training a separate model from measured TE
+## Train and use SimpleTE
 
-We can train a baseline without processing raw reads or using pretrained
-weights. Supplementary Tables 1 and 2 of the [published study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12323635/)
-summarize 1,076 human and 835 mouse matched datasets as 10,348 human genes
-across 78 cell types and 10,870 mouse genes across 68. For a replication,
-retain the authors' representative transcript for each gene, its version,
-sequence and CDS boundaries. Mask missing cell-type targets.
+SimpleTE fits separate human and mouse regressions on CPU. The model consumes
+a spliced nucleotide sequence and its coding boundaries. It requires neither
+RiboNN weights nor experimental measurements for the transcript at prediction
+time. The precomputed Ensembl tables and the default live predictor still use
+RiboNN.
 
-### Measured performance of a small baseline
+```sh
+python -m pip install 'orfdata[simple-te]'
+orfdata translation download-training --species human
+orfdata translation train --species human
+orfdata translation predict --species human --model simple CCA ATGGCTTAG CCA --json
+```
 
-The authors' [companion data](https://github.com/CenikLab/TE_classic_ML/tree/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data)
-include spliced sequences, region lengths, versioned IDs, measured TE by
-cell type, the mean over observed cell types and ten fold assignments. The
-two files with missing values retained are tab-separated despite their
-`.csv` extension. Their cohorts are larger than the published RiboNN cohorts,
-so the following exploratory results cannot establish parity with RiboNN.
-
-| Species | Input genes | Eligible genes | Lengths only R² | All features R² | All features MAE |
-|---|---:|---:|---:|---:|---:|
-| Human | 11,153 | 10,712 | 0.349 | 0.564 | 0.349 |
-| Mouse | 11,440 | 11,142 | 0.256 | 0.502 | 0.340 |
-
-We applied the live RiboNN input exclusions to the original sequences and
-fit separate ridge regressions per species. Each gene contributes one row.
-The first three inputs are log-transformed region lengths. The remaining
-80 describe upstream starts, Kozak context, base composition by region
-and in-frame codon frequencies including the stop. Standardization uses
-only the training folds. R² and mean absolute error (MAE) use the pooled
-held-out predictions for `mean_te`. The released reference tables continue
-to use RiboNN.
-
-### Reproduce the baseline on CPU
+The short sequence demonstrates the interface. Use the complete spliced
+5′ UTR, CDS including its stop, and 3′ UTR for analysis. Replace `human`
+with `mouse` for the mouse fit. The optional `download-training` step
+prefetches the inputs for offline training. The Python equivalents are
+`download_te_training_data`, `train_simple_te` and
+`predict_translation_efficiency(..., model="simple")`. Pass the fitted
+model directly to the predictor for repeated calls.
 
 ```python
-from collections import Counter
-from itertools import product
+from orfdata import load_simple_te, load_te_training_data, simple_te_path
 
-import numpy as np
-import pandas as pd
-from datacache import fetch_file
-from orfdata.translation import ribonn_exclusion, spliced_transcript, translation_features
-
-source = "https://raw.githubusercontent.com/CenikLab/TE_classic_ML/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data/"
-datasets = {
-    "human": ("data_with_human_TE_cellline_all_NA_plain.csv",
-              "7cc44feaad8889db66690857b00b30ce3249afe5530085011d2896493e95c490"),
-    "mouse": ("data_with_mouse_TE_cellline_all_plain_NA.csv",
-              "5610329c86532cbe9e948c5a397213dbb322a8329a2d604df49c263328bfd346"),
-}
-codons = ["".join(bases) for bases in product("ACGT", repeat=3)]
-
-for species, (name, digest) in datasets.items():
-    path = fetch_file(source + name, subdir="orfdata/translation/CenikLab-c765f17b",
-                      expected_sha256=digest, timeout=60)
-    data = pd.read_csv(path, sep="\t")
-    assert data.gene_id.str.split(".").str[0].is_unique
-    assert data.groupby("tx_sequence").fold.nunique().max() == 1
-    assert np.allclose(data.mean_te, data.filter(like="bio_source_").mean(axis=1))
-    rows, targets, folds = [], [], []
-    for row in data.itertuples():
-        seq = row.tx_sequence
-        start, end = row.utr5_size, row.utr5_size + row.cds_size
-        if ribonn_exclusion(seq, start, end, species):
-            continue
-        regions = seq[:start], seq[start:end], seq[end:]
-        f = translation_features(spliced_transcript(*regions))
-        counts = Counter(seq[i:i+3] for i in range(start, end, 3))
-        x = [np.log1p(len(region)) for region in regions]
-        x.extend([np.log1p(f.n_uaug), np.log1p(f.n_uorf),
-                  int(f.kozak_matches is None), f.kozak_matches or 0])
-        x.extend(r.count(b) / max(1, len(r)) for r in regions for b in "ACGT")
-        x.extend(counts[c] / (row.cds_size // 3) for c in codons)
-        rows.append(x)
-        targets.append(row.mean_te)
-        folds.append(row.fold)
-    X, y, fold_ids = map(np.asarray, (rows, targets, folds))
-    for k in (3, X.shape[1]):
-        pred = np.full(len(y), np.nan)
-        for fold in range(10):
-            test = fold_ids == fold
-            train = X[~test, :k]
-            scale = train.std(axis=0)
-            scale[scale == 0] = 1
-            z = (X[:, :k] - train.mean(axis=0)) / scale
-            mean = y[~test].mean()
-            weights = np.linalg.solve(z[~test].T @ z[~test] + 10 * np.eye(k),
-                                      z[~test].T @ (y[~test] - mean))
-            pred[test] = mean + z[test] @ weights
-        assert np.isfinite(pred).all()
-        r2 = 1 - np.sum((pred - y) ** 2) / np.sum((y - y.mean()) ** 2)
-        print(species, len(y), k, r2, np.mean(abs(pred - y)))
+model = load_simple_te("human")
+print(simple_te_path("human"))
+rows = load_te_training_data("human")
+print(model.predict(rows.head())[["mean_te", "K562", "HepG2"]])
 ```
+
+The batch interface requires `transcript_id`, `tx_sequence`, `utr5_size`
+and `cds_size`. Lengths are in nucleotides. The returned table preserves
+input order and uses the transcript ID as index. These examples score training
+rows. For validation, fit on a subset with `SimpleTE.fit("human", rows[rows.fold != 0])`
+and predict only the withheld rows. An in-memory fit leaves the standard
+DataCache model untouched.
+
+### Data and storage
+
+The authors' [companion tables and gene folds](https://github.com/CenikLab/TE_classic_ML/tree/c765f17b584af88b9c2d0b09b31be573d1d0bca5/data)
+contain one representative sequence per gene, versioned identifiers, region
+lengths and measurements for 78 human and 68 mouse contexts. These matrices
+differ in size from the cohorts in the paper. We check the independent fold
+map, tissue order and measured row means, then apply the live RiboNN sequence
+and length criteria. Of 11,153 human and 11,440 mouse rows, 10,712 and 11,142
+respectively qualify. No imputed labels or RiboNN predictions enter training.
+
+DataCache verifies file sizes and SHA-256 digests. The source files live under
+`orfdata/translation/training` and the fitted models under
+`orfdata/translation/simple` in the OpenVax cache. Set `cache_root` in Python
+or `--cache-root` on the CLI to override the root. Each model store depends
+on the species, source revision and pins, ordered cell names and training
+recipe version. Version 1 stores numeric arrays and the XGBoost trees in
+UBJSON inside a single pickle-free NumPy archive.
+
+Training reuses a verified fit before accessing any inputs. Use `--force` or
+`force=True` to refit. DataCache publishes a new generation only after the
+model reloads successfully. Prediction reads a verified local fit offline,
+even after the training inputs have been removed.
+
+### Model and comparison with RiboNN
+
+The 332 inputs describe region lengths and composition, upstream starts,
+Kozak context, boundary sequences, codons and the encoded protein.
+We regress each gene's mean over observed contexts on standardized features
+with ridge penalty 10, then fit 125 depth-three XGBoost trees to the residuals.
+For each cell, a ridge regression with penalty 100 learns the deviation from
+the measured gene mean on rows with that cell's measurement. The predicted
+cell score adds this correction to the predicted gene mean. The direct
+`mean_te` estimate can differ from the average of the predicted cell scores.
+
+The table reports the average of ten held-out squared Pearson correlations
+on the companion folds. For each test fold, the comparison uses only the
+five [RiboNN checkpoints](https://zenodo.org/records/17258709) with that test
+fold and the highest validation scores. For both models the mean rows average
+predicted cell scores over the contexts observed for each test gene. The mask
+is used only for evaluation.
+
+| Target | Genes | SimpleTE r² | RiboNN r² |
+| --- | ---: | ---: | ---: |
+| Human mean over observed contexts | 10,712 | 0.643 | 0.622 |
+| Mouse mean over observed contexts | 11,142 | 0.603 | 0.638 |
+| K562 | 9,436 | 0.456 | 0.417 |
+| HepG2 | 10,095 | 0.314 | 0.236 |
+| K562 minus HepG2 | 9,151 | 0.398 | 0.345 |
+
+The direct mean prediction scored 0.620 in human and 0.567 in mouse. Using
+the original 83-feature ridge baseline, pooled predictive R² (1 − SSE/SST)
+was 0.564 and 0.502. These two metrics answer different questions.
+Adding microRNA site counts weighted by ENCODE K562 and HepG2 profiles
+changed the fold-wise r² for the difference from 0.3978 to 0.3975, so
+SimpleTE omits that extension.
+
+Feature development reused the companion data, and the original checkpoint
+training cohorts may differ. The results describe held-out genes in familiar
+contexts. Independent studies and isoform-resolved targets are needed to
+establish broader accuracy.
 
 ### What a sequence model would need
 

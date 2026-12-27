@@ -253,7 +253,16 @@ def translation_parser(prog="orfdata translation"):
     add_cache_root(query)
     features = commands.add_parser("features", help="Describe upstream AUGs, uORFs and Kozak context")
     features.add_argument("--fold", action="store_true", help="Compute complete 60-nt window energies with ViennaRNA")
-    predict = commands.add_parser("predict", help="Run the RiboNN ensemble on a spliced transcript")
+    training = commands.add_parser("download-training", help="Install verified TE measurements and gene folds")
+    train = commands.add_parser("train", help="Fit and cache SimpleTE on CPU, fetching missing training data")
+    train.add_argument("--force", action="store_true", help="Refit instead of reusing an existing model")
+    for sub in (training, train):
+        sub.add_argument("--species", required=True, help="Human or mouse")
+        add_cache_root(sub)
+    predict = commands.add_parser("predict", help="Score one spliced transcript with RiboNN or SimpleTE")
+    predict.add_argument("--model", choices=("ribonn", "simple"), default="ribonn",
+                         help="Use the RiboNN ensemble (default) or a locally trained SimpleTE fit")
+    add_cache_root(predict)
     weights = predict.add_mutually_exclusive_group()
     weights.add_argument("--weights", help="Local Zenodo 17258709 weights.zip or set ORFDATA_RIBONN_WEIGHTS")
     weights.add_argument("--download-weights", action="store_true",
@@ -265,7 +274,7 @@ def translation_parser(prog="orfdata translation"):
         sub.add_argument("utr5", help="Spliced 5′ UTR in DNA or RNA, '' if absent")
         sub.add_argument("cds", help="Coding sequence including start and stop")
         sub.add_argument("utr3", help="Spliced 3′ UTR, '' if absent")
-    for sub in (listing, query, features, predict):
+    for sub in (listing, query, features, predict, training, train):
         add_json(sub)
     return parser
 
