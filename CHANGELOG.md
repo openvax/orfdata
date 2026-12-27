@@ -1,3 +1,7 @@
+# 0.83.0
+
+- Add the optional SimpleTE model for human and mouse spliced mRNAs. Download measured training data, train and cache separate CPU fits, and score individual transcripts or batches. The default RiboNN predictor and reference tables are unchanged.
+
 # 0.82.0
 
 - Add `orfdata.translation` and `orfdata translation` for spliced mRNA features and transcript-specific predictions (#282). Ensembl 115 human, mouse and dog Parquet tables have separate checksummed releases, explicit missingness and exact reference checks. Dog scores use cross-species transfer.

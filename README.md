@@ -77,6 +77,16 @@ orfdata translation list
 orfdata translation query --species human --assembly GRCh38 --release 115 --transcript-id ENST00000290219.11 --download
 ```
 
+To fit a local CPU model from measured human or mouse TE, install
+`orfdata[simple-te]`. [SimpleTE](https://openvax.github.io/orfdata/technical-report/#train-and-use-simplete)
+downloads pinned training data on the first fit. Later runs reuse the verified
+model offline.
+
+```sh
+orfdata translation train --species human
+orfdata translation predict --model simple --species human CCA ATGGCTTAG CCA --json
+```
+
 ## Command line
 
 Run `orfdata` for the command guide, or `orfdata help COMMAND` for one

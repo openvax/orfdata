@@ -298,13 +298,23 @@ def translation(argv=None, prog="orfdata translation"):
                 include_tissues=args.tissues,
             )
             result = table.canonical(args.canonical) if args.canonical else table.lookup(args.transcript_id)
+        elif args.action == "download-training":
+            directory = te.download_te_training_data(args.species, cache_root=args.cache_root)
+            result = dict(species=args.species, directory=str(directory))
+        elif args.action == "train":
+            model = te.train_simple_te(args.species, cache_root=args.cache_root, force=args.force)
+            result = dict(species=model.species, model="simple", tissues=len(te.ribonn_tissues(model.species)),
+                          path=str(te.simple_te_path(args.species, cache_root=args.cache_root)))
         elif args.action == "features":
             tx = te.spliced_transcript(args.utr5, args.cds, args.utr3)
             result = asdict(te.translation_features(tx, fold=args.fold))
         else:
-            weights = te.download_ribonn_weights() if args.download_weights else args.weights
+            if args.download_weights and args.model != "ribonn":
+                raise ValueError("--download-weights applies only to RiboNN")
+            weights = te.download_ribonn_weights(cache_root=args.cache_root) if args.download_weights else args.weights
             result = asdict(te.predict_translation_efficiency(
                 args.utr5, args.cds, args.utr3, species=args.species, weights=weights, device=args.device,
+                model=args.model, cache_root=args.cache_root,
             ))
     except (KeyError, ValueError, OSError, ImportError, RuntimeError) as error:
         parser.fail(error)

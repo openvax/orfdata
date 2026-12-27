@@ -183,7 +183,16 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
     from .source_store import SourceStore as SourceStore
     from .source_store import prune_source_store as prune_source_store
     from .source_store import source_store_dir as source_store_dir
-    from .translation import load_translation_table, predict_translation_efficiency
+    from .translation import (
+        SimpleTE,
+        download_te_training_data,
+        load_simple_te,
+        load_te_training_data,
+        load_translation_table,
+        predict_translation_efficiency,
+        simple_te_path,
+        train_simple_te,
+    )
     from .viral import HostAssociation as HostAssociation
     from .viral import ViralProduct as ViralProduct
     from .viral import ViralReference as ViralReference
@@ -252,7 +261,16 @@ EXPORTED_FROM: dict[str, str] = {
         ),
         "reference": ("ReferenceContext", "ScopedTarget"),
         "sequence": ("GeneticCode", "genetic_code", "read_orf_path"),
-        "translation": ("load_translation_table", "predict_translation_efficiency"),
+        "translation": (
+            "SimpleTE",
+            "download_te_training_data",
+            "load_simple_te",
+            "load_te_training_data",
+            "simple_te_path",
+            "train_simple_te",
+            "load_translation_table",
+            "predict_translation_efficiency",
+        ),
     }.items()
     for name in names
 }
@@ -523,6 +541,12 @@ __all__ = [
     "InitiationEfficiency",
     "annotate_initiation_context",
     "predict_initiation_efficiency",
+    "SimpleTE",
+    "download_te_training_data",
+    "load_simple_te",
+    "load_te_training_data",
+    "simple_te_path",
+    "train_simple_te",
     "load_translation_table",
     "predict_translation_efficiency",
     "GeneticCode",

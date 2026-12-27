@@ -1,11 +1,13 @@
 """Transcript-level prediction in native model units, separate from measurements."""
 
+from __future__ import annotations
+
 import math
 import os
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import import_module
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -15,6 +17,9 @@ from ..reference import canonical_species
 from ..sequence import genetic_code
 from .features import spliced_transcript
 from .ribonn import MAX_LEADER, MAX_SUFFIX, MAX_TRANSCRIPT, RiboNN, ribonn_tissues
+
+if TYPE_CHECKING:
+    from .simple import SimpleTE
 
 NATIVE_MODELS = {
     "homo_sapiens": ("human",),
@@ -151,8 +156,8 @@ def load_ribonn(species: str, weights: str, device: str) -> RiboNN:
 
 def predict_translation_efficiency(
     utr5: str, cds: str, utr3: str, *, species: str = "human",
-    model: str | OrthrusTE | UTRLMTE = "ribonn", weights=None, device: str = "cpu",
-    junction_offsets=None,
+    model: str | SimpleTE | OrthrusTE | UTRLMTE = "ribonn", weights=None, device: str = "cpu",
+    junction_offsets=None, cache_root=None,
 ) -> TranslationPrediction:
     """Predict relative translation efficiency for one spliced mRNA.
 
@@ -162,20 +167,23 @@ def predict_translation_efficiency(
         Transcript-oriented DNA or RNA. Include the start and stop in CDS.
     species : str
         Human, mouse or dog. Dog uses an equal mean of two native means.
-    model : str or OrthrusTE or UTRLMTE
-        'ribonn' or a loaded, explicitly versioned TE predictor.
+    model : str or SimpleTE or OrthrusTE or UTRLMTE
+        'ribonn', 'simple' for a local fit, or a loaded predictor.
     weights : path-like, optional
         RiboNN weights.zip. Defaults to ORFDATA_RIBONN_WEIGHTS. No automatic download.
     device : str
         PyTorch device for RiboNN.
     junction_offsets : iterable of int, optional
         Required for Orthrus. Supply () only for a known single exon.
+    cache_root : path-like, optional
+        OpenVax cache root for a local simple model.
 
     Returns
     -------
     TranslationPrediction
         Relative model score or explicit reason for missingness. Tissue spread
         is the population standard deviation across native output channels.
+        SimpleTE reports its independently fitted mean.
     """
     species = canonical_species(species)
     if species not in NATIVE_MODELS:
@@ -185,9 +193,29 @@ def predict_translation_efficiency(
     assert start is not None and end is not None
     sources = NATIVE_MODELS[species]
     missing = missing_leader(start, species)
+    from .simple import MODEL_VERSION, SimpleTE, load_simple_te, native_species
+    from .simple.features import transcript_features
+
+    if isinstance(model, SimpleTE) or (isinstance(model, str) and model == "simple"):
+        if weights is not None or device != "cpu":
+            raise ValueError("weights and device apply only to RiboNN")
+        native = native_species(species)
+        if isinstance(model, SimpleTE) and model.species != native:
+            raise ValueError("SimpleTE species does not match the transcript")
+        metadata = (species, "simple", MODEL_VERSION, RIBONN_UNITS, False, start, missing)
+        reason = ribonn_exclusion(tx.sequence, start, end, species)
+        if reason:
+            return TranslationPrediction(*metadata, unavailable_reason=reason)
+        fitted = model if isinstance(model, SimpleTE) else load_simple_te(native, cache_root=cache_root)
+        features = transcript_features(tx.sequence, start, end, native)
+        row = fitted.predict_features(features[None, :])[0]
+        return TranslationPrediction(
+            *metadata, float(row[0]), float(row[1:].std()),
+            dict(zip(ribonn_tissues(native), row[1:].tolist(), strict=True)),
+        )
     if isinstance(model, str):
         if model != "ribonn":
-            raise ValueError("Expected 'ribonn', a loaded OrthrusTE or a loaded UTRLMTE")
+            raise ValueError("Expected 'ribonn', 'simple' or a loaded TE predictor")
         metadata = (species, model, RIBONN_VERSION, RIBONN_UNITS, len(sources) > 1, start, missing)
         reason = ribonn_exclusion(tx.sequence, start, end, species)
         if reason:
