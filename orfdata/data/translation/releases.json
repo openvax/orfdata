@@ -1,0 +1,72 @@
+[
+  {
+    "species": "homo_sapiens",
+    "assembly": "GRCh38",
+    "ensembl_release": 115,
+    "version": "2026.12.27",
+    "transcripts": 211475,
+    "scored": 180736,
+    "weights_sha256": "2ce3bc1adb38ec6752c79147241a4fb2664e9804e806b3eab1287489a15d8b64",
+    "sources": {
+      "Homo_sapiens.GRCh38.115.gtf.gz": "2f8e31578c3aa2f35646927c4a3b3b0dcf0321e57c0ebd3ecc81afcbc836d1a8",
+      "Homo_sapiens.GRCh38.cdna.all.fa.gz": "93af088ed22a46daa9645fc6292fb120c1e4ffe791d24abbcbd35062666c03f1"
+    },
+    "assets": {
+      "summary": {
+        "url": "https://github.com/openvax/orfdata/releases/download/data-translation-ensembl115-1/human-ensembl115-ribonn-summary.parquet",
+        "sha256": "907c13ce202d11f0b4417d18fb0280ad00a68d588c3e334f1c2c5405ba7c63ca",
+        "size": 3588469
+      },
+      "tissues": {
+        "url": "https://github.com/openvax/orfdata/releases/download/data-translation-ensembl115-1/human-ensembl115-ribonn-tissues.parquet",
+        "sha256": "b3692a36026a6133a202ceee776ccbdec8401a4f14e8eb544cc3b191979db254",
+        "size": 56711226
+      }
+    }
+  },
+  {
+    "species": "mus_musculus",
+    "assembly": "GRCm39",
+    "ensembl_release": 115,
+    "version": "2026.12.27",
+    "transcripts": 58697,
+    "scored": 41308,
+    "weights_sha256": "2ce3bc1adb38ec6752c79147241a4fb2664e9804e806b3eab1287489a15d8b64",
+    "sources": {
+      "Mus_musculus.GRCm39.115.gtf.gz": "fa45f9fed56e85d5c83e5912f88d76e277729da0761f99e33e4c88d4b08a9ec0",
+      "Mus_musculus.GRCm39.cdna.all.fa.gz": "6f394d606bda651bcc37211a02fd9b3c8ef8e82b061a57b863195d4bfa2237ed"
+    },
+    "assets": {
+      "summary": {
+        "url": "https://github.com/openvax/orfdata/releases/download/data-translation-ensembl115-1/mouse-ensembl115-ribonn-summary.parquet",
+        "sha256": "7c7c7e0d7f275cf429abfddd07dac78830e005c123e4b7f0507f11594c318002",
+        "size": 1099127
+      },
+      "tissues": {
+        "url": "https://github.com/openvax/orfdata/releases/download/data-translation-ensembl115-1/mouse-ensembl115-ribonn-tissues.parquet",
+        "sha256": "2c5037e1712492d3212eb870229197a9462614eb7e458f3a1bf962e024c00829",
+        "size": 11862528
+      }
+    }
+  },
+  {
+    "species": "canis_lupus_familiaris",
+    "assembly": "ROS_Cfam_1.0",
+    "ensembl_release": 115,
+    "version": "2026.12.27",
+    "transcripts": 43458,
+    "scored": 27994,
+    "weights_sha256": "2ce3bc1adb38ec6752c79147241a4fb2664e9804e806b3eab1287489a15d8b64",
+    "sources": {
+      "Canis_lupus_familiaris.ROS_Cfam_1.0.115.gtf.gz": "e230e0ed4d9c23b43cac712e08c78c838d4da187fb7c9bb3495cdc082eecfc4b",
+      "Canis_lupus_familiaris.ROS_Cfam_1.0.cdna.all.fa.gz": "6f4e957422ec58a6c0bf09c49dff10fd7766417b8d30249f2d4fb4287b43107c"
+    },
+    "assets": {
+      "summary": {
+        "url": "https://github.com/openvax/orfdata/releases/download/data-translation-ensembl115-1/dog-ensembl115-ribonn-summary.parquet",
+        "sha256": "2b757ea455f67e31fd2542675601f040ced8f9c9e9c7547e544c8fde4336df2e",
+        "size": 977204
+      }
+    }
+  }
+]

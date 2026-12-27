@@ -41,6 +41,7 @@ ORFdata installs.
 | `query` | Preview or export ORF records | Use `--gene`, `--transcript`, `--orf-id`, `--species`, or `--catalog` |
 | `initiation` | Predict mammalian AUG translation initiation site (TIS) efficiency or compare competing transcript starts | `orfdata initiation AACAUCAUGUG 6`, `orfdata initiation SEQUENCE` |
 | `catalogs` | Manage optional ORF catalogues | `list`, `status`, `info`, `inspect`, `download`, `build`, `query` |
+| `translation` | [Spliced mRNA features and predicted translation efficiency](technical-report.md) | `list`, `query`, `features`, `predict` |
 | `datasets` | Manage quantitative measurements and their source references | `list`, `info`, `inspect`, `download`, `build`, `query`, `pairs`, `references`, `download-reference`, `inspect-reference`, `query-reference` |
 | `proteome` | Export a reference proteome as FASTA | Use `--species` and `--release`, or `--genome` |
 | `viral` | Inspect viral reference coverage and installed layers | `coverage`, `contexts`, `subsets`, `summary`, `completeness`, `inventory download` |

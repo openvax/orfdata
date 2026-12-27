@@ -25,6 +25,7 @@ dependencies = [
     "datacache>=1.41.0,<3",
     "requests>=2,<3",
     "pandas>=3,<4",
+    "numpy>=2,<3",
     "pyensembl>=2.36.0",
     "openpyxl>=3.1,<4",
     "pyarrow>=14",
@@ -37,6 +38,8 @@ dependencies = [
 canine-extraction = ["apsw>=3.54,<4"]
 # Optional TITER context score reader (pure-NumPy inference over HDF5 weights).
 titer = ["h5py>=3.10,<4"]
+ribonn = ["torch>=2.6,<3"]
+viennarna = ["ViennaRNA>=2.6,<3"]
 # gb-io and biopython are development dependencies only, used as independent
 # format/translation oracles: tests compare ORFdata's GenBank reader with
 # gb-io, and tools/verify_riborf_native.py independently audits native mouse
@@ -57,7 +60,7 @@ version = {attr = "orfdata.version.__version__"}
 include = ["orfdata*"]
 
 [tool.setuptools.package-data]
-orfdata = ["data/initiation/*", "data/orf-evidence/*", "data/ires/*", "data/viral/*", "data/datasets.json", "data/catalogs.json", "data/chains.json", "data/genomes.json", "data/genomes/*.gz", "data/source_records.json"]
+orfdata = ["data/translation/*.json", "data/initiation/*", "data/orf-evidence/*", "data/ires/*", "data/viral/*", "data/datasets.json", "data/catalogs.json", "data/chains.json", "data/genomes.json", "data/genomes/*.gz", "data/source_records.json"]
 
 [tool.ruff]
 target-version = "py311"
