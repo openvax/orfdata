@@ -265,7 +265,8 @@ def translation_parser(prog="orfdata translation-efficiency"):
     weights = predict.add_mutually_exclusive_group()
     weights.add_argument("--weights", help="Local Zenodo 17258709 weights.zip or set ORFDATA_RIBONN_WEIGHTS")
     weights.add_argument("--download-weights", action="store_true",
-                         help="Fetch separately licensed Sanofi weights for authorized noncommercial research")
+                         help="Fetch pretrained SimpleTE weights or, with --model ribonn, separately "
+                              "licensed Sanofi weights for authorized noncommercial research")
     predict.add_argument("--device", default="cpu", help="PyTorch device (default cpu)")
     for sub in (predict, query):
         sub.add_argument("--species", required=True, help="Human, mouse or dog")

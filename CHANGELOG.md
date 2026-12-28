@@ -1,3 +1,8 @@
+# 0.85.0
+
+- Publish checksummed, pretrained SimpleTE models for human, mouse and joint prediction. Use `load_simple_te("human", download=True)` or `orfdata data fetch simple-te-weights-human`. Subsequent loads work offline without the training tables.
+- Count the upstream AUG feature once in SimpleTE v3 (#289). The corrected layout has 331 sequence columns. Model archives record the architecture and training data revision separately. Download v3 weights or retrain once using the existing cached inputs. Older fits remain in their own cache.
+
 # 0.84.0
 
 - Include SimpleTE in the base install and make it the default live predictor. Replace XGBoost with scikit-learn and store verified, pickle-free arrays. Run training once to refresh older fits. Existing training downloads are reused.

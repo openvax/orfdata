@@ -1,6 +1,7 @@
 """Shared mean TE regression and native cell-specific corrections."""
 
 from dataclasses import dataclass
+from typing import ClassVar
 
 import numpy as np
 import pandas as pd
@@ -10,19 +11,21 @@ from .data import native_species, training_species
 from .features import N_FEATURES, feature_matrix
 from .trees import ResidualTrees
 
-MODEL_VERSION = "2"
+MODEL_VERSION = "3"
 
 
 @dataclass(frozen=True, slots=True)
 class SimpleTE:
     """One mean regressor and one correction per observed species and cell type."""
 
+    model_version: ClassVar[str] = MODEL_VERSION
     training_species: tuple[str, ...]
     center: np.ndarray
     scale: np.ndarray
     coefficients: np.ndarray
     intercepts: np.ndarray
     trees: ResidualTrees
+    training_revision: str | None = None
 
     @property
     def species(self):
@@ -211,6 +214,7 @@ class SimpleTE:
                 handle,
                 species=self.training_species,
                 version=MODEL_VERSION,
+                training_revision=self.training_revision or "",
                 tissues=[cell for sp in self.training_species for cell in ribonn_tissues(sp)],
                 center=self.center,
                 scale=self.scale,
@@ -249,4 +253,7 @@ class SimpleTE:
                 params["baseline"].item(),
             )
             trees.validate(d)
-            return cls(group, *arrays, trees)
+            revision = params["training_revision"].item()
+            if not isinstance(revision, str):
+                raise ValueError("Invalid SimpleTE training revision")
+            return cls(group, *arrays, trees, training_revision=revision or None)

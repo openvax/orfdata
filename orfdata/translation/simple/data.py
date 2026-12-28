@@ -1,4 +1,4 @@
-"""Pinned measured translation efficiencies and original gene folds from CenikLab."""
+"""Pinned training measurements, original gene folds and published SimpleTE weights."""
 
 import logging
 import re
@@ -42,6 +42,29 @@ SOURCES = {
         ),
     },
 }
+
+
+WEIGHTS_VERSION = "v3-c765f17b584a-1"
+WEIGHTS_URL = f"https://github.com/openvax/orfdata/releases/download/data-simple-te-{WEIGHTS_VERSION}/"
+WEIGHTS = {
+    key: {
+        f"simple-te-{key}.npz": dict(
+            url=WEIGHTS_URL + f"simple-te-{key}.npz", size=size, sha256=digest
+        )
+    }
+    for key, size, digest in (
+        ("human", 221554, "daa81c81795f4091e431ae42c1bdc1fe18ecfc3e30114424ac7f94ff4853184b"),
+        ("mouse", 195871, "46df11cc6e1528940f38a945e99751d2f81e52142800a510630541f2ce95be78"),
+        ("human-mouse", 396923, "b1e1f59df6e97cbd9f98a9358fb86fb755c01e2fc70aaca1ce8c2ece81bf4a1a"),
+    )
+}
+
+
+def weights_registry(key, cache_root):
+    """Keep downloaded weights separate from locally trained models."""
+    pins = WEIGHTS[key]
+    store = get_data_dir(cache_root) / "translation" / "simple" / key / content_digest(pins)
+    return pinned_registry(key, WEIGHTS_VERSION, pins, store)
 
 
 def native_species(species: str) -> str:

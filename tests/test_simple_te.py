@@ -21,10 +21,94 @@ from orfdata import (
     simple_te_path,
     train_simple_te,
 )
+from orfdata.cache import file_sha256
 from orfdata.cli import run
 from orfdata.translation import ribonn_tissues
-from orfdata.translation.simple.data import read_training_data
+from orfdata.translation.simple.data import REVISION, WEIGHTS, read_training_data
 from orfdata.translation.simple.features import feature_matrix
+
+
+def test_upstream_aug_count_appears_once_in_v3(simple_te_sources):
+    frame = load_te_training_data("mouse", download=True)
+    counts = np.array([
+        seq[:length].count("ATG")
+        for seq, length in zip(frame.tx_sequence, frame.utr5_size, strict=True)
+    ])
+    assert counts.max() > 0 and counts.min() == 0
+    matrix = feature_matrix(frame, "mouse")
+    assert matrix.shape == (len(frame), 331)
+    matches = np.all(matrix == np.log1p(counts)[:, None], axis=0)
+    assert np.flatnonzero(matches).tolist() == [3]
+    np.testing.assert_array_equal(matrix[:, 116], counts > 0)
+
+
+@pytest.mark.parametrize("group", [("human",), ("mouse",), ("human", "mouse")])
+def test_published_weights_without_training_data(
+    simple_te_sources, tmp_path, monkeypatch, group, capsys
+):
+    key = "-".join(group)
+    expected = train_simple_te(group)
+    source = simple_te_path(group)
+    root = tmp_path / "consumer"
+    resource = f"simple-te-weights-{key}"
+    pin = dict(url=source.as_uri(), size=source.stat().st_size, sha256=file_sha256(source))
+    monkeypatch.setitem(WEIGHTS, key, {"weights.npz": pin})
+    assert data_info(resource, cache_root=root)["download_size"] == source.stat().st_size
+    model = load_simple_te(group, cache_root=root, download=True)
+    assert model.training_revision == REVISION and model.model_version == "3"
+    installed = simple_te_path(group, cache_root=root)
+    assert installed == data_path(resource, cache_root=root)
+    assert fetch_data(resource, cache_root=root)["acquired"] == "already installed"
+    offline = load_simple_te(group, cache_root=root)
+    for sp in group:
+        with pytest.raises(NotInstalledError):
+            load_te_training_data(sp, cache_root=root)
+        rows = load_te_training_data(sp)
+        pd.testing.assert_frame_equal(
+            offline.predict(rows, species=sp), expected.predict(rows, species=sp)
+        )
+        r = rows.iloc[0]
+        a, b = r.utr5_size, r.utr5_size + r.cds_size
+        run([
+            "translation-efficiency", "predict", "--cache-root", str(root),
+            "--model", model.name, "--species", sp, "--download-weights", "--json",
+            r.tx_sequence[:a], r.tx_sequence[a:b], r.tx_sequence[b:],
+        ])
+        result = json.loads(capsys.readouterr().out)
+        assert result["model_version"] == model.model_version
+        assert result["training_revision"] == REVISION
+        assert result["mean_predicted_te"] == pytest.approx(
+            model.predict(rows.head(1), species=sp).iloc[0].mean_te
+        )
+    # A request to train must still create a local fit. The two stores coexist.
+    train_simple_te(group, cache_root=root)
+    assert simple_te_path(group, cache_root=root) != installed
+    assert simple_te_path(group, cache_root=root, download=True) == installed
+    installed.write_bytes(b"damaged")
+    with pytest.raises(FileValidationError):
+        load_simple_te(group, cache_root=root, download=True)
+
+
+def test_archive_rejects_v2_and_preserves_custom_fit_provenance(
+    simple_te_sources, tmp_path, monkeypatch
+):
+    rows = load_te_training_data("human", download=True)
+    custom = SimpleTE.fit("human", rows)
+    path = tmp_path / "custom.npz"
+    custom.save(path)
+    assert SimpleTE.load(path, "human").training_revision is None
+    # A valid custom archive cannot masquerade as a fit on the pinned data.
+    pin = dict(url=path.as_uri(), size=path.stat().st_size, sha256=file_sha256(path))
+    monkeypatch.setitem(WEIGHTS, "human", {"weights.npz": pin})
+    with pytest.raises(ValueError, match="training revision"):
+        load_simple_te("human", cache_root=tmp_path / "consumer", download=True)
+    with np.load(path, allow_pickle=False) as params:
+        old = dict(params)
+    old.pop("training_revision")
+    old["version"] = "2"
+    np.savez(path, **old)
+    with pytest.raises(ValueError, match="version"):
+        SimpleTE.load(path, "human")
 
 
 def test_verified_model_without_training_cache(simple_te_sources, tmp_path):

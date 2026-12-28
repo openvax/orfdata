@@ -91,6 +91,7 @@ class TranslationPrediction:
     source_means: dict[str, float] | None = None
     unavailable_reason: str | None = None
     modality: str = "predicted"
+    training_revision: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,6 +228,7 @@ def predict_translation_efficiency(
         return TranslationPrediction(
             *metadata, float(row[0]), float(row[1:].std()),
             dict(zip(ribonn_tissues(native), row[1:].tolist(), strict=True)),
+            training_revision=fitted.training_revision,
         )
     if isinstance(model, str):
         if model != "ribonn":

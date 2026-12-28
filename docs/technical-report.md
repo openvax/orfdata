@@ -1,6 +1,6 @@
 # Predicted translation efficiency of spliced mRNA
 
-Technical report for orfdata 0.84.0, 2026-12-27. [Prediction release 2026.12.27](https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1).
+Technical report for orfdata 0.85.0, 2026-12-27. [Prediction release 2026.12.27](https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1).
 
 Translation efficiency (TE) describes how much ribosome occupancy a transcript
 has relative to its RNA abundance. [Zheng et al.](https://doi.org/10.1038/s41587-025-02712-x)
@@ -112,7 +112,7 @@ SimpleTE is the default for live predictions. To use RiboNN, select
 Authorized users can supply the original `weights.zip` via `weights=`,
 `ORFDATA_RIBONN_WEIGHTS` or the CLI's `--weights`. The explicit
 `download_ribonn_weights()` function and `--download-weights` option fetch and
-verify the archive. The package and data release contain no model weights.
+verify the archive. ORFdata does not redistribute the RiboNN weights.
 
 ```python
 from orfdata import predict_translation_efficiency
@@ -164,11 +164,37 @@ takes a spliced nucleotide sequence and its coding boundaries. It requires
 neither RiboNN weights nor experimental measurements for the transcript at
 prediction time. Single-species training is the default for each species.
 
+The [SimpleTE v3 release](https://github.com/openvax/orfdata/releases/tag/data-simple-te-v3-c765f17b584a-1)
+provides checksummed weight archives for human (222 kB), mouse (196 kB) and
+the joint fit (397 kB). Each file contains the model version, the full
+training data revision and the ordered cell panels. These models estimate
+relative TE. They have no calibration to protein copies per hour.
+
+```python
+from orfdata import load_simple_te
+
+human = load_simple_te("human", download=True)
+print(human.model_version, human.training_revision)
+joint = load_simple_te(("human", "mouse"), download=True)
+```
+
+Use `download=True` to select the published fit. The default offline lookup
+prefers a locally trained fit, then checks the cached published weights.
+A damaged fit fails verification. Training and downloading use separate
+stores. Fitting arbitrary rows in memory leaves `training_revision` unset.
+
 ```sh
 python -m pip install orfdata
+orfdata data fetch simple-te-weights-human
+orfdata translation-efficiency predict --species human CCA ATGGCTTAG CCA --json
+```
+
+The `predict` command can also fetch the selected model with
+`--download-weights`. To reproduce the fit locally, use
+
+```sh
 orfdata translation-efficiency download-training --species human
 orfdata translation-efficiency train --species human
-orfdata translation-efficiency predict --species human CCA ATGGCTTAG CCA --json
 ```
 
 The short sequence demonstrates the interface. Use the complete spliced
@@ -212,7 +238,7 @@ own measurements. It returns only the requested species' panel. The species
 indicator cannot separate experimental protocol from biological differences.
 This model covers human and mouse. Transfer to a third species is unvalidated.
 
-In an exploratory ten-fold comparison we grouped genes linked by
+In an exploratory ten-fold comparison of the earlier v2 models we grouped genes linked by
 [HCOP](https://www.genenames.org/download/hcop/tsv/) human–mouse orthology
 or identical mRNA or protein sequences. On these grouped folds, mean squared
 Pearson correlation for the direct mean prediction was 0.618 in human and
@@ -234,19 +260,23 @@ DataCache verifies file sizes and SHA-256 digests. The source files live under
 `orfdata/translation/simple` in the OpenVax cache. Set `cache_root` in Python
 or `--cache-root` on the CLI to override the root. Each model store depends
 on the species, source revision and pins, ordered cell names and training
-recipe version. Recipe 2 stores the linear coefficients, split indices,
+recipe version. Recipe 3 stores the linear coefficients, split indices,
 thresholds and leaf values in a pickle-free NumPy archive. Training checks
 the exported trees against scikit-learn before publishing. Upgrading from
-0.83.0 reuses the training data. Run `train` once to create the new fit.
+v2 reuses training data. Download the v3 weights or train once to create a new
+fit. The new version keeps older archives out of the v3 feature layout.
 
-The shared inventory lists both measured inputs, all three model fits and
-the five precomputed prediction tables. Inspecting it never triggers a fit
-or a download. The download size for a model covers all its source files.
+The shared inventory lists both measured inputs, three published fits,
+three local training targets and five precomputed prediction tables.
+Inspecting it never triggers a fit or a download. Published entries show
+weight sizes and local training entries show the total input size.
 Use `data info` to see the installed model size and source checksums.
 
 ```sh
 orfdata data list --kind translation-efficiency
 orfdata data fetch te-training-human
+orfdata data fetch simple-te-weights-human-mouse
+orfdata data info simple-te-weights-human-mouse --json
 orfdata data fetch simple-te-human-mouse
 orfdata data info simple-te-human-mouse --json
 orfdata data path simple-te-human-mouse
@@ -260,8 +290,11 @@ even after the training inputs have been removed.
 
 ### Model and comparison with RiboNN
 
-The 332 inputs describe region lengths and composition, upstream starts,
-Kozak context, boundary sequences, codons and the encoded protein.
+The 331 inputs describe region lengths and composition, upstream starts,
+Kozak context, boundary sequences, codons and the encoded protein. Version 3
+removes a duplicate log-transformed upstream AUG count that reduced the
+effective ridge penalty for this column in v2. The joint model adds one
+species indicator.
 We regress each gene's mean over observed contexts on standardized features
 with ridge penalty 10, then fit 125 depth-three trees to the residuals using
 [scikit-learn histogram gradient boosting](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingRegressor.html).
@@ -273,7 +306,7 @@ cell score adds this correction to the predicted gene mean. The direct
 `mean_te` estimate can differ from the average of the predicted cell scores.
 
 The table reports the average of ten held-out squared Pearson correlations
-on the companion folds. We reran the single-species fits with scikit-learn
+on the companion folds. We reran the v3 single-species fits with scikit-learn
 1.10.0 and retained the same held-out RiboNN predictions. For each test fold, the comparison uses only the
 five [RiboNN checkpoints](https://zenodo.org/records/17258709) with that test
 fold and the highest validation scores. For both models the mean rows average
@@ -288,8 +321,9 @@ is used only for evaluation.
 | HepG2 | 10,095 | 0.314 | 0.236 |
 | K562 minus HepG2 | 9,151 | 0.398 | 0.345 |
 
-The direct mean prediction scored 0.620 in human and 0.566 in mouse. Using
-the original 83-feature ridge baseline, pooled predictive R² (1 − SSE/SST)
+The direct `mean_te` prediction available without an observation mask scored
+0.620 in human and 0.567 in mouse. See the [fold-level results](https://github.com/openvax/orfdata/releases/download/data-simple-te-v3-c765f17b584a-1/benchmark.tsv).
+Using the original 83-feature ridge baseline, pooled predictive R² (1 − SSE/SST)
 was 0.564 and 0.502. These two metrics answer different questions.
 In the earlier XGBoost experiment, adding microRNA site counts weighted
 by ENCODE K562 and HepG2 profiles changed the fold-wise r² for the difference from 0.3978 to 0.3975, so
