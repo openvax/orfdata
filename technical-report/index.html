@@ -801,6 +801,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#score-scales-and-table-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score scales and table versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reference-construction-and-checks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -834,15 +845,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#train-and-use-simplete" class="md-nav__link">
+  <a href="#train-and-use-the-simple-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Train and use SimpleTE
+        Train and use the simple model
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Train and use SimpleTE">
+    <nav class="md-nav" aria-label="Train and use the simple model">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1619,6 +1630,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#score-scales-and-table-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score scales and table versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reference-construction-and-checks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1652,15 +1674,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#train-and-use-simplete" class="md-nav__link">
+  <a href="#train-and-use-the-simple-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Train and use SimpleTE
+        Train and use the simple model
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Train and use SimpleTE">
+    <nav class="md-nav" aria-label="Train and use the simple model">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1733,15 +1755,15 @@
 
 
 <h1 id="predicted-translation-efficiency-of-spliced-mrna">Predicted translation efficiency of spliced mRNA<a class="headerlink" href="#predicted-translation-efficiency-of-spliced-mrna" title="Permanent link">&para;</a></h1>
-<p>Technical report for orfdata 0.85.0, 2026-12-27. <a href="https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1">Prediction release 2026.12.27</a>.</p>
-<p>Translation efficiency (TE) describes how much ribosome occupancy a transcript
+<p>Technical report for orfdata 0.86.0, 2026-12-28. <a href="https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1">Prediction release 2026.12.27</a>.</p>
+<p>Translation efficiency describes how much ribosome occupancy a transcript
 has relative to its RNA abundance. <a href="https://doi.org/10.1038/s41587-025-02712-x">Zheng et al.</a>
 trained RiboNN on residuals from a compositional regression of matched
 ribosome profiling and RNA sequencing counts. The output is a relative score.
 It has no direct conversion to proteins produced per RNA molecule, an absolute
 translation rate or a raw log2 count ratio.</p>
 <p>Each row carries <code>modality="predicted"</code>. The <a href="../measurements/">measurements</a>
-and <a href="../pairing/">paired assay ratios</a> remain separate. A TE prediction adds no
+and <a href="../pairing/">paired assay ratios</a> remain separate. A translation efficiency prediction adds no
 evidence for translation of an ORF. <a href="../initiation-models/">Initiation models</a>
 address a different question, which start site a ribosome might use.</p>
 <h2 id="look-up-reference-transcripts">Look up reference transcripts<a class="headerlink" href="#look-up-reference-transcripts" title="Permanent link">&para;</a></h2>
@@ -1780,12 +1802,12 @@ output. Both work without PyTorch or a local genome index.</p>
 </table>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_translation_table</span>
 
-<span class="n">te</span> <span class="o">=</span> <span class="n">load_translation_table</span><span class="p">(</span>
+<span class="n">table</span> <span class="o">=</span> <span class="n">load_translation_table</span><span class="p">(</span>
     <span class="n">species</span><span class="o">=</span><span class="s2">"mouse"</span><span class="p">,</span> <span class="n">assembly</span><span class="o">=</span><span class="s2">"GRCm39"</span><span class="p">,</span> <span class="n">ensembl_release</span><span class="o">=</span><span class="mi">115</span><span class="p">,</span> <span class="n">download</span><span class="o">=</span><span class="kc">True</span>
 <span class="p">)</span>
-<span class="n">canonical</span> <span class="o">=</span> <span class="n">te</span><span class="o">.</span><span class="n">canonical</span><span class="p">(</span><span class="s2">"ENSMUSG00000095041"</span><span class="p">)</span>
-<span class="n">other</span> <span class="o">=</span> <span class="n">te</span><span class="o">.</span><span class="n">lookup</span><span class="p">(</span><span class="s2">"ENSMUST00000179505.8"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">canonical</span><span class="p">[</span><span class="s2">"mean_predicted_te"</span><span class="p">],</span> <span class="n">other</span><span class="p">[</span><span class="s2">"mean_predicted_te"</span><span class="p">])</span>
+<span class="n">canonical</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">canonical</span><span class="p">(</span><span class="s2">"ENSMUSG00000095041"</span><span class="p">)</span>
+<span class="n">other</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">lookup</span><span class="p">(</span><span class="s2">"ENSMUST00000179505.8"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">canonical</span><span class="p">[</span><span class="s2">"mean_ln_translation_efficiency_residual"</span><span class="p">],</span> <span class="n">other</span><span class="p">[</span><span class="s2">"mean_ln_translation_efficiency_residual"</span><span class="p">])</span>
 <span class="c1"># Approximately 0.318 and 0.708. Both coding sequences are 441 nt long.</span>
 </code></pre></div>
 <p><code>download=True</code> permits <a href="https://github.com/openvax/datacache">DataCache</a> to
@@ -1799,16 +1821,64 @@ orfdata<span class="w"> </span>translation-efficiency<span class="w"> </span>que
 <span class="w">    </span>--transcript-id<span class="w"> </span>ENSCAFT00845001724<span class="w"> </span>--download<span class="w"> </span>--json
 </code></pre></div>
 <p>The key is <strong>species, assembly, Ensembl release and transcript ID</strong>. Within
-one table <code>te.frame</code> is a pandas DataFrame indexed by unversioned transcript ID.
+a reference, <code>table.frame</code> is a pandas DataFrame indexed by unversioned transcript ID.
 A version supplied to <code>lookup</code> must match <code>transcript_version</code>. Unknown IDs
-raise <code>KeyError</code>. An existing row can have a null <code>mean_predicted_te</code> and an
+raise <code>KeyError</code>. An existing row can have a null <code>mean_ln_translation_efficiency_residual</code> and an
 <code>unavailable_reason</code>. A canonical lookup uses only the GTF's
 <code>Ensembl_canonical</code> tag, even when that transcript lacks a score.</p>
-<p>For downstream expression analyses, retain the distinct isoforms encoding
-each peptide, count each transcript once, and report the expression that has
-no matching score. Multiplying transcripts per million by
-<code>2 ** (alpha * mean_predicted_te)</code> is a weighting hypothesis. Estimate and
-validate the coefficient on independent data before interpreting the result.</p>
+<h2 id="score-scales-and-table-versions">Score scales and table versions<a class="headerlink" href="#score-scales-and-table-versions" title="Permanent link">&para;</a></h2>
+<p>The <a href="https://github.com/CenikLab/TE_model/blob/main/src/TE.R">original regression</a>
+uses <a href="https://github.com/cran/propr/blob/master/R/1-propr.R">natural-log ratios</a>.
+Both RiboNN and the simple model report <code>ln_compositional_regression_residual</code>.
+Use <code>exp(mean_ln_translation_efficiency_residual)</code> for a dimensionless
+<code>relative_translation_weight</code>. Zero residual gives weight one. Missing scores
+stay missing. Count each distinct encoding transcript once and report how much
+RNA lacks a matching prediction.</p>
+<table>
+<thead>
+<tr>
+<th>Declared units</th>
+<th>Native score</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ln_compositional_regression_residual</code></td>
+<td><code>mean_ln_translation_efficiency_residual</code></td>
+<td>Multiplying TPM by the relative weight gives a contribution to <code>relative_protein_synthesis_rate</code>.</td>
+</tr>
+<tr>
+<td><code>ln_translation_efficiency</code></td>
+<td><code>ln_translation_efficiency</code></td>
+<td>Natural-log ratio. The inverse with calibration coefficient α is exp(α × score).</td>
+</tr>
+<tr>
+<td><code>log2_translation_efficiency</code></td>
+<td><code>log2_translation_efficiency</code></td>
+<td>Base-two ratio. The inverse with coefficient α is 2 raised to α × score.</td>
+</tr>
+<tr>
+<td><code>linear_translation_rate</code></td>
+<td><code>translation_rate</code></td>
+<td>Linear rate per mRNA. Multiplying by TPM contributes to <code>protein_synthesis_rate</code>.</td>
+</tr>
+<tr>
+<td><code>linear_mean_ribosome_load</code></td>
+<td><code>linear_mean_ribosome_load</code></td>
+<td>Ribosomes per mRNA. Keep this quantity linear and separate from synthesis rates.</td>
+</tr>
+</tbody>
+</table>
+<p>The adapters return native scores without calibration. Both synthesis measures
+exclude protein turnover. Reserve <code>protein_abundance</code> for steady-state proteomics.</p>
+<p>The Ensembl 115 files released on 2026-12-27 keep their original checksums.
+<code>translation_path</code> resolves those physical files. <code>load_translation_table</code> and
+the CLI expose their expanded columns and units without changing the scores.
+The next checksummed table release will store this expanded schema directly.
+A file that mixes both naming schemes fails validation. A local table written
+with <code>table.frame.to_parquet(path, index=False)</code> round-trips through the
+same reader.</p>
 <h2 id="reference-construction-and-checks">Reference construction and checks<a class="headerlink" href="#reference-construction-and-checks" title="Permanent link">&para;</a></h2>
 <p>The inputs are <a href="https://ftp.ensembl.org/pub/release-115/">Ensembl release 115</a>
 standard assembly GTF annotations and spliced cDNA FASTAs. Select the
@@ -1831,9 +1901,9 @@ CDS plus 3′ UTR to 11,937 nt and total length to 12,288 nt. No clipping is use
 and <a href="https://zenodo.org/records/17258709">weights</a> define two native ensembles.
 Each averages the five highest validation scores per outer fold across ten
 folds. The outputs are per-cell-type means across these 50 models.
-<code>std_predicted_te</code> describes population spread across native cell types.
+<code>std_ln_translation_efficiency_residual</code> describes population spread across native cell types.
 It is unrelated to uncertainty across model fits. Use <code>include_tissues=True</code>
-to retrieve the individual <code>te_*</code> columns. The dog table records both source
+to retrieve the individual <code>ln_translation_efficiency_residual_*</code> columns. The dog table records both source
 means and <code>transfer=True</code>. There is no canine training set or matched tissue
 axis, so the tissue spread stays null.</p>
 <p>The independent PyTorch forward pass matched upstream on three human and
@@ -1845,7 +1915,7 @@ The released human scores and the exploratory run in issue 282 shared
 the differences is unresolved. Its other IDs included 11,177 transcripts
 outside the selected biotype and 13,892 transcripts the release left unscored.</p>
 <h2 id="score-a-supplied-transcript-with-ribonn">Score a supplied transcript with RiboNN<a class="headerlink" href="#score-a-supplied-transcript-with-ribonn" title="Permanent link">&para;</a></h2>
-<p>SimpleTE is the default for live predictions. To use RiboNN, select
+<p>The simple model is the default for live predictions. To use RiboNN, select
 <code>model="ribonn"</code> in Python or <code>--model ribonn</code> on the CLI. Install <code>orfdata[ribonn]</code> and check the separate
 <a href="https://github.com/Sanofi-Public/RiboNN/blob/main/MODEL%20WEIGHTS%20LICENSE.txt">Sanofi model weight terms</a>.
 Authorized users can supply the original <code>weights.zip</code> via <code>weights=</code>,
@@ -1865,14 +1935,14 @@ and device. Its <code>predict</code> method consumes bounded batches of normaliz
 CDS start and exclusive end tuples. Check <code>ribonn_exclusion</code> before batching.
 Reassemble results by versioned transcript ID and verify input and output sets
 before joining.</p>
-<p>The optional <code>OrthrusTE</code> adapter takes a loaded six-track
-<a href="https://github.com/bowang-lab/Orthrus">Orthrus encoder</a> and a fitted TE
+<p>The optional <code>OrthrusTranslationEfficiency</code> adapter takes a loaded six-track
+<a href="https://github.com/bowang-lab/Orthrus">Orthrus encoder</a> and a fitted translation efficiency
 regressor. Supply explicit zero-based junction offsets, with each offset
 pointing to the first base of the next exon. An empty tuple means one exon.
-The <code>UTRLMTE</code> adapter uses a caller-loaded <a href="https://github.com/a96123155/UTR-LM">UTR-LM</a>
-cell-line TE head on the 5′ UTR alone. Both require checkpoint identification
+The <code>UTRLMTranslationEfficiency</code> adapter uses a caller-loaded <a href="https://github.com/a96123155/UTR-LM">UTR-LM</a>
+cell-line translation efficiency head on the 5′ UTR alone. Both require checkpoint identification
 and target units. Pass the adapter as <code>model=</code>. Neither a pretrained embedding
-nor a mean ribosome load head alone provides a TE prediction. These adapters
+nor a mean ribosome load head alone provides a translation efficiency prediction. These adapters
 have input-contract tests only. No fitted heads ship with orfdata.</p>
 <h2 id="sequence-features">Sequence features<a class="headerlink" href="#sequence-features" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>translation-efficiency<span class="w"> </span>features<span class="w"> </span>AUGUAACCA<span class="w"> </span>AUGGCUUAG<span class="w"> </span>CCA<span class="w"> </span>--json
@@ -1887,28 +1957,28 @@ at −3 and +4 only when both positions and AUG are observed.
 <a href="https://www.tbi.univie.ac.at/RNA/">ViennaRNA</a> minimum free energies in kcal/mol.
 The release uses ViennaRNA 2.8.0 defaults on the first 60 bases of the leader
 and on −30 through +30 around AUG, with A at +1. Partial windows stay null.</p>
-<h2 id="train-and-use-simplete">Train and use SimpleTE<a class="headerlink" href="#train-and-use-simplete" title="Permanent link">&para;</a></h2>
-<p>A standard installation includes the CPU trainer and predictor. SimpleTE
+<h2 id="train-and-use-the-simple-model">Train and use the simple model<a class="headerlink" href="#train-and-use-the-simple-model" title="Permanent link">&para;</a></h2>
+<p>A standard installation includes the CPU trainer and predictor. <code>SimpleTranslationEfficiency</code>
 takes a spliced nucleotide sequence and its coding boundaries. It requires
 neither RiboNN weights nor experimental measurements for the transcript at
 prediction time. Single-species training is the default for each species.</p>
-<p>The <a href="https://github.com/openvax/orfdata/releases/tag/data-simple-te-v3-c765f17b584a-1">SimpleTE v3 release</a>
+<p>The <a href="https://github.com/openvax/orfdata/releases/tag/data-simple-te-v3-c765f17b584a-1">v3 weight release</a>
 provides checksummed weight archives for human (222 kB), mouse (196 kB) and
 the joint fit (397 kB). Each file contains the model version, the full
 training data revision and the ordered cell panels. These models estimate
-relative TE. They have no calibration to protein copies per hour.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_simple_te</span>
+relative translation efficiency. They have no calibration to protein copies per hour.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_simple_translation_efficiency</span>
 
-<span class="n">human</span> <span class="o">=</span> <span class="n">load_simple_te</span><span class="p">(</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">human</span> <span class="o">=</span> <span class="n">load_simple_translation_efficiency</span><span class="p">(</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">human</span><span class="o">.</span><span class="n">model_version</span><span class="p">,</span> <span class="n">human</span><span class="o">.</span><span class="n">training_revision</span><span class="p">)</span>
-<span class="n">joint</span> <span class="o">=</span> <span class="n">load_simple_te</span><span class="p">((</span><span class="s2">"human"</span><span class="p">,</span> <span class="s2">"mouse"</span><span class="p">),</span> <span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">joint</span> <span class="o">=</span> <span class="n">load_simple_translation_efficiency</span><span class="p">((</span><span class="s2">"human"</span><span class="p">,</span> <span class="s2">"mouse"</span><span class="p">),</span> <span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 <p>Use <code>download=True</code> to select the published fit. The default offline lookup
 prefers a locally trained fit, then checks the cached published weights.
 A damaged fit fails verification. Training and downloading use separate
 stores. Fitting arbitrary rows in memory leaves <code>training_revision</code> unset.</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>orfdata
-orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>simple-te-weights-human
+orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>simple-translation-efficiency-weights-human
 orfdata<span class="w"> </span>translation-efficiency<span class="w"> </span>predict<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>CCA<span class="w"> </span>ATGGCTTAG<span class="w"> </span>CCA<span class="w"> </span>--json
 </code></pre></div>
 <p>The <code>predict</code> command can also fetch the selected model with
@@ -1920,29 +1990,29 @@ orfdata<span class="w"> </span>translation-efficiency<span class="w"> </span>tra
 5′ UTR, CDS including its stop, and 3′ UTR for analysis. Replace <code>human</code>
 with <code>mouse</code> for the mouse fit. The optional <code>download-training</code> step
 prefetches the inputs for offline training. The Python equivalents are
-<code>download_te_training_data</code>, <code>train_simple_te</code> and
+<code>download_translation_efficiency_training_data</code>, <code>train_simple_translation_efficiency</code> and
 <code>predict_translation_efficiency(..., model="simple")</code>. Pass the fitted
 model directly to the predictor for repeated calls.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_simple_te</span><span class="p">,</span> <span class="n">load_te_training_data</span><span class="p">,</span> <span class="n">simple_te_path</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_simple_translation_efficiency</span><span class="p">,</span> <span class="n">load_translation_efficiency_training_data</span><span class="p">,</span> <span class="n">simple_translation_efficiency_path</span>
 
-<span class="n">model</span> <span class="o">=</span> <span class="n">load_simple_te</span><span class="p">(</span><span class="s2">"human"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">simple_te_path</span><span class="p">(</span><span class="s2">"human"</span><span class="p">))</span>
-<span class="n">rows</span> <span class="o">=</span> <span class="n">load_te_training_data</span><span class="p">(</span><span class="s2">"human"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">rows</span><span class="o">.</span><span class="n">head</span><span class="p">())[[</span><span class="s2">"mean_te"</span><span class="p">,</span> <span class="s2">"K562"</span><span class="p">,</span> <span class="s2">"HepG2"</span><span class="p">]])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">load_simple_translation_efficiency</span><span class="p">(</span><span class="s2">"human"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">simple_translation_efficiency_path</span><span class="p">(</span><span class="s2">"human"</span><span class="p">))</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">load_translation_efficiency_training_data</span><span class="p">(</span><span class="s2">"human"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">rows</span><span class="o">.</span><span class="n">head</span><span class="p">())[[</span><span class="s2">"mean_ln_translation_efficiency_residual"</span><span class="p">,</span> <span class="s2">"K562"</span><span class="p">,</span> <span class="s2">"HepG2"</span><span class="p">]])</span>
 </code></pre></div>
 <p>The batch interface requires <code>transcript_id</code>, <code>tx_sequence</code>, <code>utr5_size</code>
 and <code>cds_size</code>. Lengths are in nucleotides. The returned table preserves
 input order and uses the transcript ID as index. These examples score training
-rows. For validation, fit on a subset with <code>SimpleTE.fit("human", rows[rows.fold != 0])</code>
+rows. For validation, fit on a subset with <code>SimpleTranslationEfficiency.fit("human", rows[rows.fold != 0])</code>
 and predict only the withheld rows. An in-memory fit leaves the standard
 DataCache model untouched.</p>
 <h3 id="joint-human-and-mouse-training">Joint human and mouse training<a class="headerlink" href="#joint-human-and-mouse-training" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>translation-efficiency<span class="w"> </span>train<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>mouse
 orfdata<span class="w"> </span>translation-efficiency<span class="w"> </span>predict<span class="w"> </span>--model<span class="w"> </span>joint<span class="w"> </span>--species<span class="w"> </span>mouse<span class="w"> </span>CCA<span class="w"> </span>ATGGCTTAG<span class="w"> </span>CCA<span class="w"> </span>--json
 </code></pre></div>
-<p>In Python, pass <code>("human", "mouse")</code> to <code>train_simple_te</code>, <code>load_simple_te</code>
-or <code>simple_te_path</code>. Use <code>model.predict(rows, species="mouse")</code> for a batch.
-<code>SimpleTE.fit_tables({"human": human_rows, "mouse": mouse_rows})</code> fits in memory.</p>
+<p>In Python, pass <code>("human", "mouse")</code> to <code>train_simple_translation_efficiency</code>, <code>load_simple_translation_efficiency</code>
+or <code>simple_translation_efficiency_path</code>. Use <code>model.predict(rows, species="mouse")</code> for a batch.
+<code>SimpleTranslationEfficiency.fit_tables({"human": human_rows, "mouse": mouse_rows})</code> fits in memory.</p>
 <p>The joint model pools genes, adds a binary species indicator to the mean
 regression and residual trees, and fits the cell corrections on each species'
 own measurements. It returns only the requested species' panel. The species
@@ -1978,12 +2048,12 @@ Inspecting it never triggers a fit or a download. Published entries show
 weight sizes and local training entries show the total input size.
 Use <code>data info</code> to see the installed model size and source checksums.</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>data<span class="w"> </span>list<span class="w"> </span>--kind<span class="w"> </span>translation-efficiency
-orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>te-training-human
-orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>simple-te-weights-human-mouse
-orfdata<span class="w"> </span>data<span class="w"> </span>info<span class="w"> </span>simple-te-weights-human-mouse<span class="w"> </span>--json
-orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>simple-te-human-mouse
-orfdata<span class="w"> </span>data<span class="w"> </span>info<span class="w"> </span>simple-te-human-mouse<span class="w"> </span>--json
-orfdata<span class="w"> </span>data<span class="w"> </span>path<span class="w"> </span>simple-te-human-mouse
+orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>translation-efficiency-training-human
+orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>simple-translation-efficiency-weights-human-mouse
+orfdata<span class="w"> </span>data<span class="w"> </span>info<span class="w"> </span>simple-translation-efficiency-weights-human-mouse<span class="w"> </span>--json
+orfdata<span class="w"> </span>data<span class="w"> </span>fetch<span class="w"> </span>simple-translation-efficiency-human-mouse
+orfdata<span class="w"> </span>data<span class="w"> </span>info<span class="w"> </span>simple-translation-efficiency-human-mouse<span class="w"> </span>--json
+orfdata<span class="w"> </span>data<span class="w"> </span>path<span class="w"> </span>simple-translation-efficiency-human-mouse
 orfdata<span class="w"> </span>data<span class="w"> </span>status<span class="w"> </span>--kind<span class="w"> </span>translation-efficiency<span class="w"> </span>--verify
 </code></pre></div>
 <p>Training reuses a verified fit before accessing any inputs. Use <code>--force</code> or
@@ -2004,7 +2074,7 @@ Early stopping is disabled.
 For each cell, a ridge regression with penalty 100 learns the deviation from
 the measured gene mean on rows with that cell's measurement. The predicted
 cell score adds this correction to the predicted gene mean. The direct
-<code>mean_te</code> estimate can differ from the average of the predicted cell scores.</p>
+<code>mean_ln_translation_efficiency_residual</code> estimate can differ from the average of the predicted cell scores.</p>
 <p>The table reports the average of ten held-out squared Pearson correlations
 on the companion folds. We reran the v3 single-species fits with scikit-learn
 1.10.0 and retained the same held-out RiboNN predictions. For each test fold, the comparison uses only the
@@ -2017,7 +2087,7 @@ is used only for evaluation.</p>
 <tr>
 <th>Target</th>
 <th style="text-align: right;">Genes</th>
-<th style="text-align: right;">SimpleTE r²</th>
+<th style="text-align: right;">Simple model r²</th>
 <th style="text-align: right;">RiboNN r²</th>
 </tr>
 </thead>
@@ -2054,13 +2124,13 @@ is used only for evaluation.</p>
 </tr>
 </tbody>
 </table>
-<p>The direct <code>mean_te</code> prediction available without an observation mask scored
+<p>The direct <code>mean_ln_translation_efficiency_residual</code> prediction available without an observation mask scored
 0.620 in human and 0.567 in mouse. See the <a href="https://github.com/openvax/orfdata/releases/download/data-simple-te-v3-c765f17b584a-1/benchmark.tsv">fold-level results</a>.
 Using the original 83-feature ridge baseline, pooled predictive R² (1 − SSE/SST)
 was 0.564 and 0.502. These two metrics answer different questions.
 In the earlier XGBoost experiment, adding microRNA site counts weighted
 by ENCODE K562 and HepG2 profiles changed the fold-wise r² for the difference from 0.3978 to 0.3975, so
-SimpleTE omits that extension.</p>
+The simple model omits that extension.</p>
 <p>Feature development reused the companion data, and the original checkpoint
 training cohorts may differ. The results describe held-out genes in familiar
 contexts. Independent studies and isoform-resolved targets are needed to
