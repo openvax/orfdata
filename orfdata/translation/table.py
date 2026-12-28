@@ -16,6 +16,31 @@ ID_PREFIXES = {
     "mus_musculus": "ENSMUS",
     "canis_lupus_familiaris": "ENSCAF",
 }
+PANEL_PREFIX = "ln_translation_efficiency_residual_"
+# These names are part of the immutable Ensembl 115 Parquet release.
+RELEASE_2026_12_27_COLUMNS = {
+    "mean_predicted_te": "mean_ln_translation_efficiency_residual",
+    "std_predicted_te": "std_ln_translation_efficiency_residual",
+    "human_mean_predicted_te": "human_mean_ln_translation_efficiency_residual",
+    "mouse_mean_predicted_te": "mouse_mean_ln_translation_efficiency_residual",
+}
+
+
+def normalize_translation_columns(frame: pd.DataFrame) -> pd.DataFrame:
+    """Read the original release schema without changing scores or cached files."""
+    if not frame.columns.is_unique:
+        raise ValueError("Duplicate prediction columns")
+    names = [c for c in frame if isinstance(c, str)]
+    renames = {c: RELEASE_2026_12_27_COLUMNS[c] for c in names if c in RELEASE_2026_12_27_COLUMNS}
+    renames.update({c: PANEL_PREFIX + c.removeprefix("te_") for c in names if c.startswith("te_")})
+    if not renames:
+        return frame
+    if any(c in RELEASE_2026_12_27_COLUMNS.values() or c.startswith(PANEL_PREFIX) for c in names):
+        raise ValueError("Mixed prediction column schemas")
+    original_units = "compositional_regression_residual"
+    if "units" not in frame or not frame.units.eq(original_units).fillna(False).all():
+        raise ValueError(f"Original release columns require units={original_units}")
+    return frame.rename(columns=renames).assign(units=RIBONN_UNITS)
 
 
 def translation_releases() -> list[dict]:
@@ -90,16 +115,40 @@ class TranslationTable:
             raise ValueError("Expected supported species and positive integer Ensembl release")
         if not isinstance(assembly, str) or not assembly.strip():
             raise ValueError("An assembly is required")
+        frame = normalize_translation_columns(frame)
         transfer = len(NATIVE_MODELS[species]) > 1
-        expected = dict(species=species, assembly=assembly, ensembl_release=ensembl_release,
-                        model="ribonn", model_version=RIBONN_VERSION, modality="predicted",
-                        units=RIBONN_UNITS, transfer=transfer)
-        required = {"transcript_id", "transcript_version", "gene_id", "is_canonical",
-                    "utr5_len", "missing_5utr", "cds_len", "utr3_len", "mean_predicted_te",
-                    "std_predicted_te", "unavailable_reason", *expected}
+        expected = dict(
+            species=species,
+            assembly=assembly,
+            ensembl_release=ensembl_release,
+            model="ribonn",
+            model_version=RIBONN_VERSION,
+            modality="predicted",
+            units=RIBONN_UNITS,
+            transfer=transfer,
+        )
+        required = {
+            "transcript_id",
+            "transcript_version",
+            "gene_id",
+            "is_canonical",
+            "utr5_len",
+            "missing_5utr",
+            "cds_len",
+            "utr3_len",
+            "mean_ln_translation_efficiency_residual",
+            "std_ln_translation_efficiency_residual",
+            "unavailable_reason",
+            *expected,
+        }
         if transfer:
-            required.update(("human_mean_predicted_te", "mouse_mean_predicted_te"))
-        if frame.empty or not frame.columns.is_unique or not required.issubset(frame):
+            required.update(
+                (
+                    "human_mean_ln_translation_efficiency_residual",
+                    "mouse_mean_ln_translation_efficiency_residual",
+                )
+            )
+        if frame.empty or not required.issubset(frame):
             raise ValueError(f"Empty or invalid prediction table, missing {sorted(required - set(frame))}")
         for field, value in expected.items():
             if frame[field].isna().any() or not frame[field].eq(value).all():
@@ -125,9 +174,11 @@ class TranslationTable:
         missing = frame.utr5_len.isna() | (frame.utr5_len < (15 if transfer else 1))
         if not missing.eq(frame.missing_5utr).all():
             raise ValueError("missing_5utr disagrees with utr5_len")
-        scored = frame.mean_predicted_te.notna()
+        mean = frame.mean_ln_translation_efficiency_residual
+        spread = frame.std_ln_translation_efficiency_residual
+        scored = mean.notna()
         if (missing & scored).any() or not scored.eq(frame.unavailable_reason.isna()).all():
-            raise ValueError("Inconsistent TE score, unavailable_reason or missing_5utr")
+            raise ValueError("Inconsistent translation efficiency score, unavailable_reason or missing_5utr")
         if (frame.unavailable_reason.dropna().astype("string").str.strip() == "").any():
             raise ValueError("An unscored row requires an unavailable_reason")
         suffix = frame.cds_len + frame.utr3_len
@@ -135,26 +186,27 @@ class TranslationTable:
         invalid |= (suffix > MAX_SUFFIX) | (frame.utr5_len + suffix > MAX_TRANSCRIPT)
         if (scored & invalid.fillna(True)).any():
             raise ValueError("Scored transcript has invalid or unsupported CDS/UTR lengths")
-        for field in ("mean_predicted_te", "std_predicted_te"):
+        for field in ("mean_ln_translation_efficiency_residual", "std_ln_translation_efficiency_residual"):
             if not pd.api.types.is_float_dtype(frame[field]) or not np.isfinite(frame[field].dropna()).all():
                 raise ValueError(f"Invalid {field}")
         if transfer:
-            human, mouse = frame.human_mean_predicted_te, frame.mouse_mean_predicted_te
-            if (frame.std_predicted_te.notna().any() or not human.notna().eq(scored).all()
+            human = frame.human_mean_ln_translation_efficiency_residual
+            mouse = frame.mouse_mean_ln_translation_efficiency_residual
+            if (spread.notna().any() or not human.notna().eq(scored).all()
                     or not mouse.notna().eq(scored).all() or not np.allclose(
-                        (human[scored] + mouse[scored]) / 2, frame.mean_predicted_te[scored], atol=1e-6)):
+                        (human[scored] + mouse[scored]) / 2, mean[scored], atol=1e-6)):
                 raise ValueError("Invalid human/mouse transfer consensus")
-        elif not frame.std_predicted_te.notna().eq(scored).all() or (frame.std_predicted_te < 0).any():
+        elif not spread.notna().eq(scored).all() or (spread < 0).any():
             raise ValueError("Missing or invalid tissue spread")
-        tissue_columns = [c for c in frame if isinstance(c, str) and c.startswith("te_")]
+        tissue_columns = [c for c in frame if isinstance(c, str) and c.startswith(PANEL_PREFIX)]
         if tissue_columns:
-            if transfer or set(tissue_columns) != {"te_" + s for s in ribonn_tissues(NATIVE_MODELS[species][0])}:
+            if transfer or set(tissue_columns) != {PANEL_PREFIX + s for s in ribonn_tissues(NATIVE_MODELS[species][0])}:
                 raise ValueError("Unexpected RiboNN tissue columns")
             values = frame[tissue_columns].to_numpy(dtype=float, na_value=np.nan)
             present = scored.to_numpy(dtype=bool)
             if (not np.isnan(values[~present]).all() or not np.isfinite(values[present]).all()
-                    or not np.allclose(values[present].mean(axis=1), frame.mean_predicted_te[scored], atol=1e-6)
-                    or not np.allclose(values[present].std(axis=1), frame.std_predicted_te[scored], atol=1e-6)):
+                    or not np.allclose(values[present].mean(axis=1), mean[scored], atol=1e-6)
+                    or not np.allclose(values[present].std(axis=1), spread[scored], atol=1e-6)):
                 raise ValueError("Tissue predictions disagree with row summaries")
         self.species = species
         self.assembly = assembly
@@ -204,6 +256,6 @@ def load_translation_table(*, species: str, assembly: str, ensembl_release: int,
         raise ValueError("A local path cannot be combined with cache or download options")
     table = TranslationTable(pd.read_parquet(path, dtype_backend="numpy_nullable"),
                              species=species, assembly=assembly, ensembl_release=ensembl_release)
-    if include_tissues and not any(isinstance(c, str) and c.startswith("te_") for c in table.frame):
+    if include_tissues and not any(isinstance(c, str) and c.startswith(PANEL_PREFIX) for c in table.frame):
         raise ValueError("Missing native tissue predictions")
     return table

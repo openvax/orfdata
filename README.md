@@ -77,26 +77,30 @@ orfdata translation-efficiency list
 orfdata translation-efficiency query --species human --assembly GRCh38 --release 115 --transcript-id ENST00000290219.11 --download
 ```
 
-[SimpleTE](https://openvax.github.io/orfdata/technical-report/#train-and-use-simplete)
+[SimpleTranslationEfficiency](https://openvax.github.io/orfdata/technical-report/#train-and-use-the-simple-model)
 comes with the standard installation and is the default predictor for human
 and mouse. Install [pretrained weights](https://github.com/openvax/orfdata/releases/tag/data-simple-te-v3-c765f17b584a-1)
 once, then predict offline. Supply the complete spliced 5′ UTR, coding sequence
 including the stop codon, and 3′ UTR. The output measures relative translation
-efficiency on a regression residual scale.
+efficiency as a natural-log compositional regression residual. The score
+column is `mean_ln_translation_efficiency_residual`. The table reader also
+normalizes the original Ensembl 115 columns to this schema. See the
+[score scales](https://openvax.github.io/orfdata/technical-report/#score-scales-and-table-versions)
+for the distinction between relative weights, translation rates and ribosome load.
 
 ```python
-from orfdata import load_simple_te
+from orfdata import load_simple_translation_efficiency
 
-model = load_simple_te("human", download=True)
+model = load_simple_translation_efficiency("human", download=True)
 # rows has transcript_id, tx_sequence, utr5_size and cds_size columns.
 scores = model.predict(rows)
-print(scores[["mean_te", "K562", "HepG2"]])
+print(scores[["mean_ln_translation_efficiency_residual", "K562", "HepG2"]])
 ```
 
 ```sh
-orfdata data fetch simple-te-weights-human
+orfdata data fetch simple-translation-efficiency-weights-human
 orfdata translation-efficiency predict --species human CCA ATGGCTTAG CCA --json
-orfdata data fetch simple-te-weights-human-mouse
+orfdata data fetch simple-translation-efficiency-weights-human-mouse
 orfdata translation-efficiency predict --model joint --species mouse CCA ATGGCTTAG CCA --json
 orfdata data status --kind translation-efficiency
 ```

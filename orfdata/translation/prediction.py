@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 from importlib import import_module
 from typing import TYPE_CHECKING, Any
@@ -19,7 +19,7 @@ from .features import spliced_transcript
 from .ribonn import MAX_LEADER, MAX_SUFFIX, MAX_TRANSCRIPT, RiboNN, ribonn_tissues
 
 if TYPE_CHECKING:
-    from .simple import SimpleTE
+    from .simple import SimpleTranslationEfficiency
 
 NATIVE_MODELS = {
     "homo_sapiens": ("human",),
@@ -27,7 +27,14 @@ NATIVE_MODELS = {
     "canis_lupus_familiaris": ("human", "mouse"),
 }
 RIBONN_VERSION = "zenodo:17258709"
-RIBONN_UNITS = "compositional_regression_residual"
+RIBONN_UNITS = "ln_compositional_regression_residual"
+SCORE_FIELDS = {
+    RIBONN_UNITS: "mean_ln_translation_efficiency_residual",
+    "ln_translation_efficiency": "ln_translation_efficiency",
+    "log2_translation_efficiency": "log2_translation_efficiency",
+    "linear_translation_rate": "translation_rate",
+    "linear_mean_ribosome_load": "linear_mean_ribosome_load",
+}
 
 
 def missing_leader(utr5_len: int | None, species: str) -> bool:
@@ -53,7 +60,7 @@ def ribonn_exclusion(sequence: str, start: int | None, end: int | None, species:
         Explicit exclusion reason, or None for a supported input.
     """
     if canonical_species(species) not in NATIVE_MODELS:
-        raise ValueError(f"Unsupported TE species {species!r}")
+        raise ValueError(f"Unsupported translation efficiency species {species!r}")
     if start is None or end is None:
         return "incomplete_cds"
     if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(sequence):
@@ -76,7 +83,12 @@ def ribonn_exclusion(sequence: str, start: int | None, end: int | None, species:
 
 @dataclass(frozen=True, slots=True)
 class TranslationPrediction:
-    """A prediction for one spliced input with its own units and missingness."""
+    """A prediction for one spliced input with its own units and missingness.
+
+    The native field selected by ``units`` holds the score. RiboNN and the
+    simple model return a natural-log residual mean, with tissue scores
+    or transfer source means in the same units. Missing scores stay None.
+    """
 
     species: str
     model: str
@@ -85,18 +97,32 @@ class TranslationPrediction:
     transfer: bool
     utr5_len: int
     missing_5utr: bool
-    mean_predicted_te: float | None = None
-    std_predicted_te: float | None = None
+    mean_ln_translation_efficiency_residual: float | None = None
+    std_ln_translation_efficiency_residual: float | None = None
     tissue_scores: dict[str, float] | None = None
     source_means: dict[str, float] | None = None
     unavailable_reason: str | None = None
     modality: str = "predicted"
     training_revision: str | None = None
+    ln_translation_efficiency: float | None = None
+    log2_translation_efficiency: float | None = None
+    translation_rate: float | None = None
+    linear_mean_ribosome_load: float | None = None
+
+    def to_dict(self) -> dict:
+        """Export the native score (including nulls) without unrelated score columns."""
+        record = asdict(self)
+        for units, column in SCORE_FIELDS.items():
+            if units != self.units:
+                del record[column]
+        if self.units != RIBONN_UNITS:
+            del record["std_ln_translation_efficiency_residual"]
+        return record
 
 
 @dataclass(frozen=True, slots=True)
-class OrthrusTE:
-    """A loaded six-track Orthrus encoder and fitted human/mouse TE probe.
+class OrthrusTranslationEfficiency:
+    """A loaded six-track Orthrus encoder and fitted human/mouse translation efficiency probe.
 
     Supply a probe with a scikit-learn compatible predict method. Identify
     both encoder and probe in version, and specify the probe's target units.
@@ -127,10 +153,10 @@ class OrthrusTE:
 
 
 @dataclass(frozen=True, slots=True)
-class UTRLMTE:
-    """Loaded UTR-LM cell-line TE head with its species, checkpoint and output scale.
+class UTRLMTranslationEfficiency:
+    """Loaded UTR-LM cell-line translation efficiency head with its species, checkpoint and output scale.
 
-    Supply a TE-trained model, not the expression or mean ribosome load heads.
+    Specify the checkpoint target units. A ribosome load stays on its linear scale.
     """
 
     head: Any
@@ -157,7 +183,8 @@ def load_ribonn(species: str, weights: str, device: str) -> RiboNN:
 
 def predict_translation_efficiency(
     utr5: str, cds: str, utr3: str, *, species: str | None = None,
-    model: str | SimpleTE | OrthrusTE | UTRLMTE = "simple", weights=None, device: str = "cpu",
+    model: str | SimpleTranslationEfficiency | OrthrusTranslationEfficiency | UTRLMTranslationEfficiency = "simple",
+    weights=None, device: str = "cpu",
     junction_offsets=None, cache_root=None,
 ) -> TranslationPrediction:
     """Predict relative translation efficiency for one spliced mRNA.
@@ -169,7 +196,7 @@ def predict_translation_efficiency(
     species : str
         Human (default) or mouse. Required for joint prediction.
         Select RiboNN for dog transfer.
-    model : str or SimpleTE or OrthrusTE or UTRLMTE
+    model : str or SimpleTranslationEfficiency or OrthrusTranslationEfficiency or UTRLMTranslationEfficiency
         'simple' (default) for a native fit, 'joint' for the combined fit,
         'ribonn' for the RiboNN ensemble, or a loaded predictor.
     weights : path-like, optional
@@ -186,43 +213,53 @@ def predict_translation_efficiency(
     TranslationPrediction
         Relative model score or explicit reason for missingness. Tissue spread
         is the population standard deviation across native output channels.
-        SimpleTE reports its independently fitted mean.
+        SimpleTranslationEfficiency reports its independently fitted mean.
     """
-    from .simple import MODEL_VERSION, SimpleTE, load_simple_te
+    from .simple import (
+        MODEL_VERSION,
+        SimpleTranslationEfficiency,
+        load_simple_translation_efficiency,
+    )
     from .simple.data import native_species
     from .simple.features import transcript_features
 
     if species is None:
-        if isinstance(model, SimpleTE):
+        if isinstance(model, SimpleTranslationEfficiency):
             species = model.target_species(None)
         elif isinstance(model, str) and model == "joint":
-            raise ValueError("Specify the target species for a joint SimpleTE fit")
+            raise ValueError("Specify the target species for a joint SimpleTranslationEfficiency fit")
         else:
             species = "human"
     species = canonical_species(species)
     if species not in NATIVE_MODELS:
-        raise ValueError(f"Unsupported TE species {species!r}")
+        raise ValueError(f"Unsupported translation efficiency species {species!r}")
     tx = spliced_transcript(utr5, cds, utr3, junction_offsets=() if junction_offsets is None else junction_offsets)
     start, end = tx.cds_start, tx.cds_end
     assert start is not None and end is not None
     sources = NATIVE_MODELS[species]
     missing = missing_leader(start, species)
 
-    if isinstance(model, SimpleTE) or (isinstance(model, str) and model in ("simple", "joint")):
+    if isinstance(model, SimpleTranslationEfficiency) or (isinstance(model, str) and model in ("simple", "joint")):
         if weights is not None or device != "cpu":
             raise ValueError("weights and device apply only to RiboNN")
         if len(sources) > 1:
-            raise ValueError("SimpleTE supports human and mouse. Select model='ribonn' for dog transfer")
+            raise ValueError(
+                "SimpleTranslationEfficiency supports human and mouse. "
+                "Select model='ribonn' for dog transfer"
+            )
         native = native_species(species)
-        if isinstance(model, SimpleTE):
+        if isinstance(model, SimpleTranslationEfficiency):
             model.target_species(native)
-        name = model.name if isinstance(model, SimpleTE) else model
+        name = model.name if isinstance(model, SimpleTranslationEfficiency) else model
         metadata = (species, name, MODEL_VERSION, RIBONN_UNITS, False, start, missing)
         reason = ribonn_exclusion(tx.sequence, start, end, species)
         if reason:
             return TranslationPrediction(*metadata, unavailable_reason=reason)
         group = ("human", "mouse") if name == "joint" else native
-        fitted = model if isinstance(model, SimpleTE) else load_simple_te(group, cache_root=cache_root)
+        fitted = (
+            model if isinstance(model, SimpleTranslationEfficiency)
+            else load_simple_translation_efficiency(group, cache_root=cache_root)
+        )
         features = transcript_features(tx.sequence, start, end, native)
         row = fitted.predict_features(features[None, :], species=native)[0]
         return TranslationPrediction(
@@ -232,7 +269,7 @@ def predict_translation_efficiency(
         )
     if isinstance(model, str):
         if model != "ribonn":
-            raise ValueError("Expected 'simple', 'joint', 'ribonn' or a loaded TE predictor")
+            raise ValueError("Expected 'simple', 'joint', 'ribonn' or a loaded translation efficiency predictor")
         metadata = (species, model, RIBONN_VERSION, RIBONN_UNITS, len(sources) > 1, start, missing)
         reason = ribonn_exclusion(tx.sequence, start, end, species)
         if reason:
@@ -255,24 +292,29 @@ def predict_translation_efficiency(
 
     if weights is not None or device != "cpu":
         raise ValueError("weights and device apply only to RiboNN")
-    if isinstance(model, UTRLMTE):
+    if isinstance(model, UTRLMTranslationEfficiency):
         if species != canonical_species(model.species) or len(sources) != 1:
-            raise ValueError("UTR-LM requires a matching human or mouse TE head")
+            raise ValueError("UTR-LM requires a matching human or mouse translation efficiency head")
         name = "utr-lm"
         sequence = tx.sequence[:start]
-    elif isinstance(model, OrthrusTE):
+    elif isinstance(model, OrthrusTranslationEfficiency):
         if junction_offsets is None:
             raise ValueError("Orthrus requires explicit junction_offsets")
         name = "orthrus"
         sequence = tx.sequence
     else:
-        raise TypeError("Expected a loaded OrthrusTE or UTRLMTE")
+        raise TypeError("Expected a loaded OrthrusTranslationEfficiency or UTRLMTranslationEfficiency")
     if not model.version.strip() or not model.units.strip():
-        raise ValueError("A trained TE head requires version and units")
+        raise ValueError("A trained translation efficiency head requires version and units")
+    if model.units not in SCORE_FIELDS:
+        raise ValueError(f"Unsupported translation units {model.units!r}")
     info = (species, name, model.version, model.units, len(sources) > 1, start, missing)
     if missing or set(sequence) - set("ACGT"):
         return TranslationPrediction(*info, unavailable_reason="missing_5utr" if missing else "ambiguous_sequence")
     score = model.predict(tx)
     if not math.isfinite(score):
-        raise ValueError("Non-finite TE model output")
-    return TranslationPrediction(*info, score)
+        raise ValueError("Non-finite translation efficiency model output")
+    if model.units.startswith("linear_") and score < 0:
+        raise ValueError(f"Negative {model.units} prediction")
+    native_score: dict[str, Any] = {SCORE_FIELDS[model.units]: score}
+    return TranslationPrediction(*info, **native_score)

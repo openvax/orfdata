@@ -1,4 +1,4 @@
-"""Train and reuse single-species and joint SimpleTE models through DataCache."""
+"""Train and reuse single-species and joint SimpleTranslationEfficiency models through DataCache."""
 
 from dataclasses import replace
 from pathlib import Path
@@ -11,23 +11,23 @@ from .data import (
     REVISION,
     SOURCES,
     WEIGHTS_VERSION,
-    download_te_training_data,
-    load_te_training_data,
+    download_translation_efficiency_training_data,
+    load_translation_efficiency_training_data,
     read_training_data,
     training_species,
     weights_registry,
 )
-from .model import MODEL_VERSION, SimpleTE
+from .model import MODEL_VERSION, SimpleTranslationEfficiency
 
 Species = str | tuple[str, ...] | list[str]
 
 __all__ = [
-    "SimpleTE",
-    "download_te_training_data",
-    "load_simple_te",
-    "load_te_training_data",
-    "simple_te_path",
-    "train_simple_te",
+    "SimpleTranslationEfficiency",
+    "download_translation_efficiency_training_data",
+    "load_simple_translation_efficiency",
+    "load_translation_efficiency_training_data",
+    "simple_translation_efficiency_path",
+    "train_simple_translation_efficiency",
 ]
 
 
@@ -75,8 +75,10 @@ def fitted_model_path(group, cache_root):
     return Path(state.files["model.npz"].path)
 
 
-def simple_te_path(species: Species, *, cache_root=None, download=False) -> Path:
-    """Locate verified SimpleTE weights without accessing the training tables.
+def simple_translation_efficiency_path(
+    species: Species, *, cache_root=None, download=False
+) -> Path:
+    """Locate verified SimpleTranslationEfficiency weights without accessing the training tables.
 
     Parameters
     ----------
@@ -107,14 +109,16 @@ def simple_te_path(species: Species, *, cache_root=None, download=False) -> Path
             registry,
             key,
             WEIGHTS_VERSION,
-            f"Run orfdata data fetch simple-te-weights-{key}, pass download=True, "
+            f"Run orfdata data fetch simple-translation-efficiency-weights-{key}, pass download=True, "
             f"or run orfdata translation-efficiency train --species {' '.join(group)}",
             verify_files=True,
         )
     )
 
 
-def load_simple_te(species: Species, *, cache_root=None, download=False) -> SimpleTE:
+def load_simple_translation_efficiency(
+    species: Species, *, cache_root=None, download=False
+) -> SimpleTranslationEfficiency:
     """Load a verified model without training.
 
     Parameters
@@ -129,19 +133,19 @@ def load_simple_te(species: Species, *, cache_root=None, download=False) -> Simp
 
     Returns
     -------
-    SimpleTE
+    SimpleTranslationEfficiency
         Fitted model for repeated predictions.
     """
-    path = simple_te_path(species, cache_root=cache_root, download=download)
-    model = SimpleTE.load(path, species)
+    path = simple_translation_efficiency_path(species, cache_root=cache_root, download=download)
+    model = SimpleTranslationEfficiency.load(path, species)
     if model.training_revision != REVISION:
-        raise ValueError("Incompatible SimpleTE training revision")
+        raise ValueError("Incompatible SimpleTranslationEfficiency training revision")
     return model
 
 
-def train_simple_te(
+def train_simple_translation_efficiency(
     species: Species, *, cache_root=None, force=False, download_options=None
-) -> SimpleTE:
+) -> SimpleTranslationEfficiency:
     """Fit and atomically cache a CPU model from the pinned measurements.
 
     Parameters
@@ -158,7 +162,7 @@ def train_simple_te(
 
     Returns
     -------
-    SimpleTE
+    SimpleTranslationEfficiency
         Verified model, reused offline if already fitted. On a cache miss
         DataCache installs any missing training inputs.
     """
@@ -166,10 +170,10 @@ def train_simple_te(
     if not force:
         path = fitted_model_path(group, cache_root)
         if path is not None:
-            return SimpleTE.load(path, group)
+            return SimpleTranslationEfficiency.load(path, group)
     store, sources, transform = model_store(group, cache_root)
     for sp in group:
-        directory = download_te_training_data(
+        directory = download_translation_efficiency_training_data(
             sp, cache_root=cache_root, download_options=download_options
         )
         for name in SOURCES[sp]:
@@ -182,9 +186,9 @@ def train_simple_te(
             sp: read_training_data(sp, inputs[f"{sp}-measurements.tsv"], inputs[f"{sp}-folds.tsv"])
             for sp in group
         }
-        model = replace(SimpleTE.fit_tables(tables), training_revision=REVISION)
+        model = replace(SimpleTranslationEfficiency.fit_tables(tables), training_revision=REVISION)
         model.save(outputs["model.npz"])
-        SimpleTE.load(outputs["model.npz"], group)
+        SimpleTranslationEfficiency.load(outputs["model.npz"], group)
 
     paths = datacache.materialize(
         store,
@@ -195,4 +199,4 @@ def train_simple_te(
         force=force,
         download_options={"show_progress": False},
     )
-    return SimpleTE.load(paths["model.npz"], group)
+    return SimpleTranslationEfficiency.load(paths["model.npz"], group)

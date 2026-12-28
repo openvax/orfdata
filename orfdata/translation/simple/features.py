@@ -1,4 +1,4 @@
-"""Sequence covariates used for the simple TE regression."""
+"""Sequence covariates used for the simple translation efficiency regression."""
 
 from collections import Counter
 from itertools import product

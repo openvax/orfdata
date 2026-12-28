@@ -1,4 +1,4 @@
-"""Shared mean TE regression and native cell-specific corrections."""
+"""Shared mean translation efficiency regression and native cell-specific corrections."""
 
 from dataclasses import dataclass
 from typing import ClassVar
@@ -6,6 +6,7 @@ from typing import ClassVar
 import numpy as np
 import pandas as pd
 
+from ..prediction import RIBONN_UNITS
 from ..ribonn import ribonn_tissues
 from .data import native_species, training_species
 from .features import N_FEATURES, feature_matrix
@@ -15,10 +16,11 @@ MODEL_VERSION = "3"
 
 
 @dataclass(frozen=True, slots=True)
-class SimpleTE:
+class SimpleTranslationEfficiency:
     """One mean regressor and one correction per observed species and cell type."""
 
     model_version: ClassVar[str] = MODEL_VERSION
+    units: ClassVar[str] = RIBONN_UNITS
     training_species: tuple[str, ...]
     center: np.ndarray
     scale: np.ndarray
@@ -40,7 +42,7 @@ class SimpleTE:
         return "simple" if len(self.training_species) == 1 else "joint"
 
     @classmethod
-    def fit(cls, species: str, data: pd.DataFrame) -> "SimpleTE":
+    def fit(cls, species: str, data: pd.DataFrame) -> "SimpleTranslationEfficiency":
         """Fit one species in memory without changing the cached model.
 
         Parameters
@@ -48,17 +50,17 @@ class SimpleTE:
         species : str
             Human or mouse.
         data : pandas.DataFrame
-            Transcript rows and measured cell columns from load_te_training_data.
+            Transcript rows and measured cell columns from load_translation_efficiency_training_data.
 
         Returns
         -------
-        SimpleTE
+        SimpleTranslationEfficiency
             Model fitted on just the supplied rows.
         """
         return cls.fit_tables({native_species(species): data})
 
     @classmethod
-    def fit_tables(cls, tables: dict[str, pd.DataFrame]) -> "SimpleTE":
+    def fit_tables(cls, tables: dict[str, pd.DataFrame]) -> "SimpleTranslationEfficiency":
         """Fit one or both species with a shared mean and separate tissue panels.
 
         Parameters
@@ -69,7 +71,7 @@ class SimpleTE:
 
         Returns
         -------
-        SimpleTE
+        SimpleTranslationEfficiency
             In-memory fit. A joint fit uses a mouse indicator in the mean model.
         """
         group = training_species(tuple(tables))
@@ -84,7 +86,7 @@ class SimpleTE:
         return cls.fit_features(group, matrices, measurements)
 
     @classmethod
-    def fit_features(cls, species, x, y) -> "SimpleTE":
+    def fit_features(cls, species, x, y) -> "SimpleTranslationEfficiency":
         """Train from aligned arrays without repeating sequence feature extraction.
 
         Parameters
@@ -97,7 +99,7 @@ class SimpleTE:
 
         Returns
         -------
-        SimpleTE
+        SimpleTranslationEfficiency
             In-memory fit for the supplied rows.
         """
         group = training_species(species)
@@ -118,7 +120,7 @@ class SimpleTE:
                 or np.isnan(labels).all(axis=1).any()
             ):
                 raise ValueError(
-                    "Invalid TE feature matrix or missing all measurements for a gene or cell"
+                    "Invalid translation efficiency feature matrix or missing all measurements for a gene or cell"
                 )
             if len(group) > 1:
                 features = np.c_[features, np.full(len(features), sp == "mouse")]
@@ -156,18 +158,20 @@ class SimpleTE:
         """Require an explicit target for joint scoring and reject unsupported transfers."""
         if species is None:
             if len(self.training_species) != 1:
-                raise ValueError("Specify the target species for a joint SimpleTE fit")
+                raise ValueError(
+                    "Specify the target species for a joint SimpleTranslationEfficiency fit"
+                )
             return self.training_species[0]
         native = native_species(species)
         if native not in self.training_species:
-            raise ValueError("SimpleTE species does not match the transcript")
+            raise ValueError("SimpleTranslationEfficiency species does not match the transcript")
         return native
 
     def predict_features(self, x, *, species=None):
-        """Return mean TE followed by the requested species' cell estimates."""
+        """Return mean translation efficiency followed by the requested species' cell estimates."""
         native = self.target_species(species)
         if x.ndim != 2 or x.shape[1] != N_FEATURES or not np.isfinite(x).all():
-            raise ValueError("Invalid SimpleTE feature matrix")
+            raise ValueError("Invalid SimpleTranslationEfficiency feature matrix")
         if len(self.training_species) > 1:
             x = np.c_[x, np.full(len(x), native == "mouse")]
         start = 1
@@ -182,7 +186,7 @@ class SimpleTE:
         scores[:, 0] += self.trees.predict(x)
         scores[:, 1:] += scores[:, :1]
         if not np.isfinite(scores).all():
-            raise ValueError("Non-finite simple TE prediction")
+            raise ValueError("Non-finite simple translation efficiency prediction")
         return scores
 
     def predict(self, transcripts: pd.DataFrame, *, species: str | None = None) -> pd.DataFrame:
@@ -199,13 +203,17 @@ class SimpleTE:
         Returns
         -------
         pandas.DataFrame
-            The direct mean_te estimate and native cell scores by transcript ID.
+            The direct mean_ln_translation_efficiency_residual estimate and native cell scores by transcript ID.
         """
         native = self.target_species(species)
         scores = self.predict_features(feature_matrix(transcripts, native), species=native)
-        return pd.DataFrame(
-            scores, index=transcripts.transcript_id, columns=["mean_te", *ribonn_tissues(native)]
+        predictions = pd.DataFrame(
+            scores,
+            index=transcripts.transcript_id,
+            columns=["mean_ln_translation_efficiency_residual", *ribonn_tissues(native)],
         )
+        predictions.attrs["units"] = self.units
+        return predictions
 
     def save(self, path):
         """Write the linear coefficients and tree arrays in one pickle-free archive."""
@@ -237,7 +245,9 @@ class SimpleTE:
                 or tuple(params["species"]) != group
                 or tuple(params["tissues"]) != tasks
             ):
-                raise ValueError("Incompatible simple TE model version, species or cell order")
+                raise ValueError(
+                    "Incompatible simple translation efficiency model version, species or cell order"
+                )
             arrays = [params[k] for k in ("center", "scale", "coefficients", "intercepts")]
             n, d = len(tasks) + 1, N_FEATURES + len(group) - 1
             if (
@@ -245,7 +255,7 @@ class SimpleTE:
                 or not all(np.isfinite(a).all() for a in arrays)
                 or (arrays[1] <= 0).any()
             ):
-                raise ValueError("Invalid simple TE regression parameters")
+                raise ValueError("Invalid simple translation efficiency regression parameters")
             trees = ResidualTrees(
                 params["features"],
                 params["thresholds"],
@@ -255,5 +265,5 @@ class SimpleTE:
             trees.validate(d)
             revision = params["training_revision"].item()
             if not isinstance(revision, str):
-                raise ValueError("Invalid SimpleTE training revision")
+                raise ValueError("Invalid SimpleTranslationEfficiency training revision")
             return cls(group, *arrays, trees, training_revision=revision or None)

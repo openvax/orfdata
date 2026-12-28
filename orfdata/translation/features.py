@@ -54,7 +54,7 @@ class TranslationFeatures:
 
 
 def translation_features(transcript: TranscriptInput, *, fold: bool = False) -> TranslationFeatures:
-    """Describe the supplied spliced RNA independently of predicted TE.
+    """Describe the supplied spliced RNA independently of predicted translation efficiency.
 
     Parameters
     ----------

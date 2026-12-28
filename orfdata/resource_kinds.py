@@ -1124,11 +1124,11 @@ class TranslationEfficiencyResourceKind:
         self, name, version=None, *, cache_root=None, force=False, source_paths=None,
         accept_terms=False, download_options=None, options=None,
     ):
-        from .translation.simple import train_simple_te
+        from .translation.simple import train_simple_translation_efficiency
 
         item = self.resource(name, version, cache_root)
         if item.registry is None:
-            return train_simple_te(
+            return train_simple_translation_efficiency(
                 item.species, cache_root=cache_root, force=force, download_options=download_options,
             )
         return item.registry.download(

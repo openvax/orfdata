@@ -110,7 +110,7 @@ def test_every_command_is_discoverable_without_io(monkeypatch, capsys, tmp_path)
 
 
 @pytest.fixture
-def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_panel, simple_te_sources):
+def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_panel, simple_translation_efficiency_sources):
     # Refuse real network connections; local pinned files and fixture NCBI records suffice.
     def refuse(*args, **kwargs):
         pytest.fail("The CLI audit must not access the network")
@@ -166,8 +166,8 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
     old = ORFCatalog([shifted(record) for record in native.records], dict(native.metadata, genome_build="GRCm38"))
     old_path = tmp_path / "old.json"
     old.save(old_path)
-    te_path = tmp_path / "mouse.parquet"
-    release_slice().to_parquet(te_path)
+    translation_table_path = tmp_path / "mouse.parquet"
+    release_slice().to_parquet(translation_table_path)
 
     # Order acquisitions before installed-state queries. Every command runs twice,
     # once as a human would use it and once with an explicit complete JSON export.
@@ -179,7 +179,7 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
         (("translation-efficiency", "train"), ["--species", "human"]),
         (("translation-efficiency", "features"), ["AUGUAACCA", "AUGGCUUAG", "CCA"]),
         (("translation-efficiency", "predict"), ["CCA", "AUGGCUUAG", "CCA", "--species", "dog", "--model", "ribonn"]),
-        (("translation-efficiency", "query"), ["--path", str(te_path), "--species", "mouse", "--assembly",
+        (("translation-efficiency", "query"), ["--path", str(translation_table_path), "--species", "mouse", "--assembly",
                                     "GRCm39", "--release", "115", "--transcript-id", "ENSMUST00000179505"]),
         (("catalogs", "list"), []),
         (("catalogs", "info"), [name]),

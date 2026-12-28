@@ -1,3 +1,9 @@
+# 0.86.0
+
+- **Breaking API change (#292).** Use `SimpleTranslationEfficiency`, `OrthrusTranslationEfficiency` and `UTRLMTranslationEfficiency`. The corresponding functions are `load_simple_translation_efficiency`, `train_simple_translation_efficiency`, `simple_translation_efficiency_path`, `download_translation_efficiency_training_data` and `load_translation_efficiency_training_data`.
+- Predictions and reference lookups label natural-log residuals with `units="ln_compositional_regression_residual"`. Use `mean_ln_translation_efficiency_residual`, `std_ln_translation_efficiency_residual`, the human and mouse source means, and `ln_translation_efficiency_residual_<panel>` in reference tables. The CPU batch output keeps native panel names and supplies units in DataFrame attributes. Custom heads require an explicit scale.
+- Use `translation-efficiency-training-*`, `simple-translation-efficiency-weights-*` and `simple-translation-efficiency-*` in `orfdata data`. Published Ensembl 115 Parquet files and v3 weight archives remain usable without downloading or fitting again.
+
 # 0.85.1
 
 - Run full extracted-source-distribution lint and tests once per CI run (Python 3.13) while keeping sdist build, metadata (`twine check`), archive-content, isolated-install, bundled-catalog, and CLI checks across all supported Python versions (#288).

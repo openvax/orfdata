@@ -1,4 +1,4 @@
-"""Depth-three regression trees for the SimpleTE residual, stored as numeric arrays."""
+"""Depth-three regression trees for the SimpleTranslationEfficiency residual, stored as numeric arrays."""
 
 from dataclasses import dataclass
 
@@ -35,7 +35,7 @@ class ResidualTrees:
             regressor.fit(x, residual)
             trees = cls.from_regressor(regressor)
             if not np.allclose(trees.predict(x), regressor.predict(x), rtol=1e-12, atol=1e-12):
-                raise ValueError("SimpleTE tree export disagrees with scikit-learn")
+                raise ValueError("SimpleTranslationEfficiency tree export disagrees with scikit-learn")
         return trees
 
     @classmethod
@@ -59,7 +59,7 @@ class ResidualTrees:
                 children[split, 1] = nodes["right"][split]
                 level = children.ravel()
             if not tree.nodes["is_leaf"][level].all():
-                raise ValueError("Expected SimpleTE trees of depth at most three")
+                raise ValueError("Expected SimpleTranslationEfficiency trees of depth at most three")
             leaves[i] = tree.nodes["value"][level]
         return cls(features, thresholds, leaves, float(regressor._baseline_prediction.item()))
 
@@ -76,7 +76,7 @@ class ResidualTrees:
             or not np.isfinite(self.leaves).all()
             or not np.isfinite(self.baseline)
         ):
-            raise ValueError("Invalid SimpleTE residual trees")
+            raise ValueError("Invalid SimpleTranslationEfficiency residual trees")
 
     def predict(self, x):
         """Evaluate the ensemble on finite features without importing scikit-learn."""

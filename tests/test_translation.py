@@ -43,8 +43,8 @@ def test_distinct_mouse_isoforms_and_exact_versioned_lookup(tmp_path):
     assert primary["transcript_id"] == "ENSMUST00000178343"
     assert primary["cds_len"] == other["cds_len"] == 441
     assert (primary["utr5_len"], other["utr5_len"]) == (1074, 295)
-    assert primary["mean_predicted_te"] == pytest.approx(0.318157, abs=1e-6)
-    assert other["mean_predicted_te"] == pytest.approx(0.707576, abs=1e-6)
+    assert primary["mean_ln_translation_efficiency_residual"] == pytest.approx(0.318157, abs=1e-6)
+    assert other["mean_ln_translation_efficiency_residual"] == pytest.approx(0.707576, abs=1e-6)
     assert primary["modality"] == "predicted" and not primary["transfer"]
     with pytest.raises(ValueError, match="version mismatch"):
         table.lookup("ENSMUST00000179505.7")
@@ -148,7 +148,7 @@ def test_ribonn_exclusions_are_explicit_before_loading_any_weights():
         ("A", "ATGTAA", "C" * 11932, "length_limit"),
     ):
         p = predict_translation_efficiency(leader, coding, trailer, model="ribonn")
-        assert p.unavailable_reason == why and p.mean_predicted_te is None
+        assert p.unavailable_reason == why and p.mean_ln_translation_efficiency_residual is None
     with pytest.raises(ValueError, match="Unsupported"):
         predict_translation_efficiency("A", "ATGTAA", "", species="yeast")
     with pytest.raises(ValueError, match="loaded"):
@@ -159,7 +159,7 @@ def test_canine_guard_covers_empty_and_short_leaders():
     for n in (0, 1, 14):
         p = predict_translation_efficiency("A" * n, "ATGTAA", "", species="canis_familiaris", model="ribonn")
         assert p.missing_5utr and p.utr5_len == n and p.transfer
-        assert p.mean_predicted_te is None and p.unavailable_reason == "missing_5utr"
+        assert p.mean_ln_translation_efficiency_residual is None and p.unavailable_reason == "missing_5utr"
     assert ribonn_exclusion("A" * 15 + "ATGTAA", 15, 21, "dog") is None
 
 
@@ -183,26 +183,38 @@ def test_live_ribonn_matches_ensembl115_reference_predictions():
         p = predict_translation_efficiency(seq[:a], seq[a:b], seq[b:], model="ribonn")
         row = table.lookup(ref["transcript_id"])
         assert len(p.tissue_scores) == 78
-        assert p.mean_predicted_te == pytest.approx(row["mean_predicted_te"], abs=1e-5)
-        assert p.std_predicted_te == pytest.approx(row["std_predicted_te"], abs=1e-5)
+        assert p.mean_ln_translation_efficiency_residual == pytest.approx(
+            row["mean_ln_translation_efficiency_residual"], abs=1e-5
+        )
+        assert p.std_ln_translation_efficiency_residual == pytest.approx(
+            row["std_ln_translation_efficiency_residual"], abs=1e-5
+        )
 
 
 def test_orthrus_and_utrlm_require_metadata_and_observed_inputs():
-    from orfdata.translation import UTRLMTE, OrthrusTE
+    from orfdata.translation import OrthrusTranslationEfficiency, UTRLMTranslationEfficiency
 
     args = ("CCA", "ATGTAA", "GT")
     with pytest.raises(ValueError, match="junction_offsets"):
-        predict_translation_efficiency(*args, model=OrthrusTE(None, None, "probe-1", "TE"))
+        predict_translation_efficiency(
+            *args,
+            model=OrthrusTranslationEfficiency(
+                None, None, "probe-1", "log2_translation_efficiency"
+            ),
+        )
     with pytest.raises(ValueError, match="matching"):
-        predict_translation_efficiency(*args, model=UTRLMTE(None, "mouse", "head-1", "TE"))
-    head = UTRLMTE(None, "human", "head-1", "TE")
+        predict_translation_efficiency(
+            *args,
+            model=UTRLMTranslationEfficiency(None, "mouse", "head-1", "ln_translation_efficiency"),
+        )
+    head = UTRLMTranslationEfficiency(None, "human", "head-1", "ln_translation_efficiency")
     empty = predict_translation_efficiency("", "ATGTAA", "GT", model=head)
     assert empty.unavailable_reason == "missing_5utr"
-    assert empty.mean_predicted_te is None
+    assert empty.ln_translation_efficiency is None
 
 
 def test_model_adapters_route_the_correct_spliced_input():
-    from orfdata.translation import UTRLMTE, OrthrusTE
+    from orfdata.translation import OrthrusTranslationEfficiency, UTRLMTranslationEfficiency
 
     torch = pytest.importorskip("torch")
 
@@ -225,11 +237,18 @@ def test_model_adapters_route_the_correct_spliced_input():
             return torch.tensor([[-0.25]]), ()
 
     args = ("cca", "auguaa", "gu")
-    orth = OrthrusTE(Encoder(1, 1), Probe(), "test-probe", "TE")
-    assert predict_translation_efficiency(*args, model=orth, junction_offsets=[4]).mean_predicted_te == 0.5
-    head = UTRLMTE(Head(1, 1), "human", "test-head", "scaled_TE")
+    orth = OrthrusTranslationEfficiency(
+        Encoder(1, 1), Probe(), "test-probe", "log2_translation_efficiency"
+    )
+    assert (
+        predict_translation_efficiency(
+            *args, model=orth, junction_offsets=[4]
+        ).log2_translation_efficiency
+        == 0.5
+    )
+    head = UTRLMTranslationEfficiency(Head(1, 1), "human", "test-head", "ln_translation_efficiency")
     result = predict_translation_efficiency(*args, model=head)
-    assert result.units == "scaled_TE" and result.mean_predicted_te == -0.25
+    assert result.units == "ln_translation_efficiency" and result.ln_translation_efficiency == -0.25
 
 
 def test_canine_reference_preserves_missingness_and_native_source_means(tmp_path):
@@ -240,13 +259,92 @@ def test_canine_reference_preserves_missingness_and_native_source_means(tmp_path
     for tid, length in [("ENSCAFT00845000002", 0), ("ENSCAFT00845001724", 14)]:
         row = table.lookup(tid)
         assert row["missing_5utr"] and row["utr5_len"] == length
-        assert row["mean_predicted_te"] is None and row["unavailable_reason"] == "missing_5utr"
+        assert (
+            row["mean_ln_translation_efficiency_residual"] is None
+            and row["unavailable_reason"] == "missing_5utr"
+        )
     scored = table.lookup("ENSCAFT00845000657.1")
     assert scored["transfer"] and scored["utr5_len"] == 15 and not scored["missing_5utr"]
-    assert scored["mean_predicted_te"] == pytest.approx(
-        (scored["human_mean_predicted_te"] + scored["mouse_mean_predicted_te"]) / 2
+    assert scored["mean_ln_translation_efficiency_residual"] == pytest.approx(
+        (
+            scored["human_mean_ln_translation_efficiency_residual"]
+            + scored["mouse_mean_ln_translation_efficiency_residual"]
+        )
+        / 2
     )
-    assert scored["std_predicted_te"] is None
+    assert scored["std_ln_translation_efficiency_residual"] is None
     frame.loc[frame.utr5_len == 15, "mean_predicted_te"] += 0.25
     with pytest.raises(ValueError, match="consensus"):
         TranslationTable(frame, **DOG)
+
+
+def test_release_schema_round_trip_preserves_panels_units_and_input(tmp_path):
+    from orfdata.translation import ribonn_tissues
+
+    # Retain real mouse isoforms and make a panel with the published mean and spread.
+    raw = release_slice()
+    tissues = ribonn_tissues("mouse")
+    signs = np.tile([-1.0, 1.0], len(tissues) // 2)
+    for tissue, sign in zip(tissues, signs, strict=True):
+        raw["te_" + tissue] = raw.mean_predicted_te + sign * raw.std_predicted_te
+    before = raw.copy()
+    migrated = TranslationTable(raw, **MOUSE)
+    pd.testing.assert_frame_equal(raw, before)
+    frame = migrated.frame
+    assert frame.units.eq("ln_compositional_regression_residual").all()
+    assert "mean_predicted_te" not in frame
+    assert not any(col.startswith("te_") for col in frame)
+    for tissue in tissues:
+        np.testing.assert_allclose(
+            frame["ln_translation_efficiency_residual_" + tissue].to_numpy(),
+            raw["te_" + tissue].to_numpy(),
+        )
+    path = tmp_path / "explicit.parquet"
+    frame.to_parquet(path, index=False)
+    reread = load_translation_table(path=path, include_tissues=True, **MOUSE)
+    assert reread.lookup("ENSMUST00000179505.8") == migrated.lookup("ENSMUST00000179505.8")
+
+
+def test_mixed_release_columns_and_wrong_units_fail_before_relabeling():
+    frame = release_slice()
+    with pytest.raises(ValueError, match="Mixed"):
+        TranslationTable(frame.assign(mean_ln_translation_efficiency_residual=0.5), **MOUSE)
+    with pytest.raises(ValueError, match="units"):
+        TranslationTable(frame.assign(units="log2_translation_efficiency"), **MOUSE)
+    canonical = TranslationTable(frame, **MOUSE).frame
+    with pytest.raises(ValueError, match="units"):
+        TranslationTable(canonical.assign(units="linear_mean_ribosome_load"), **MOUSE)
+
+
+@pytest.mark.parametrize(
+    "units,field,value",
+    [
+        ("ln_translation_efficiency", "ln_translation_efficiency", -0.125),
+        ("log2_translation_efficiency", "log2_translation_efficiency", -1.0),
+        ("linear_translation_rate", "translation_rate", 0.0),
+        ("linear_mean_ribosome_load", "linear_mean_ribosome_load", 2.5),
+    ],
+)
+def test_probe_returns_only_the_native_score_without_exponentiation(units, field, value):
+    from orfdata.translation import OrthrusTranslationEfficiency
+
+    class Probe(OrthrusTranslationEfficiency):
+        def predict(self, tx):
+            return value
+
+    probe = Probe(None, None, "fixture", units)
+    result = predict_translation_efficiency("CCA", "ATGTAA", "GT", junction_offsets=(), model=probe)
+    assert result.units == units and getattr(result, field) == value
+    assert result.to_dict()[field] == value
+    assert "mean_ln_translation_efficiency_residual" not in result.to_dict()
+    assert result.mean_ln_translation_efficiency_residual is None
+    if field != "translation_rate":
+        assert result.translation_rate is None
+
+
+def test_probe_rejects_ambiguous_units_even_for_missing_leaders():
+    from orfdata.translation import OrthrusTranslationEfficiency
+
+    probe = OrthrusTranslationEfficiency(None, None, "fixture", "log_ratio")
+    with pytest.raises(ValueError, match="units"):
+        predict_translation_efficiency("", "ATGTAA", "GT", junction_offsets=(), model=probe)

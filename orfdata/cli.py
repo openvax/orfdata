@@ -90,7 +90,7 @@ COMMAND_TABLE = {
         "orfdata.cli:initiation",
         initiation_parser,
     ),
-    "translation-efficiency": Command("Train TE models or predict and query scores",
+    "translation-efficiency": Command("Train translation efficiency models or predict and query scores",
                            "orfdata.cli:translation", translation_parser),
     "catalogs": Command("Manage optional ORF catalogues", "orfdata.catalog_cli:run", catalogs_parser),
     "datasets": Command("Manage and query quantitative RNA/protein datasets", "orfdata.dataset_cli:run",
@@ -286,42 +286,66 @@ def translation(argv=None, prog="orfdata translation-efficiency"):
 
     parser = translation_parser(prog)
     args = parser.parse_args(argv)
-    from . import translation as te
+    from . import translation as predictions
 
     try:
         if args.action == "list":
-            result = te.translation_releases()
+            result = predictions.translation_releases()
         elif args.action == "query":
-            table = te.load_translation_table(
+            table = predictions.load_translation_table(
                 species=args.species, assembly=args.assembly, ensembl_release=args.release,
                 path=args.path, download=args.download, cache_root=args.cache_root,
                 include_tissues=args.tissues,
             )
-            result = table.canonical(args.canonical) if args.canonical else table.lookup(args.transcript_id)
+            result = (
+                table.canonical(args.canonical)
+                if args.canonical
+                else table.lookup(args.transcript_id)
+            )
         elif args.action == "download-training":
-            directory = te.download_te_training_data(args.species, cache_root=args.cache_root)
+            directory = predictions.download_translation_efficiency_training_data(
+                args.species, cache_root=args.cache_root
+            )
             result = dict(species=args.species, directory=str(directory))
         elif args.action == "train":
-            model = te.train_simple_te(args.species, cache_root=args.cache_root, force=args.force)
-            result = dict(species=model.species, model=model.name,
-                          model_version=model.model_version, training_revision=model.training_revision,
-                          tissues=sum(len(te.ribonn_tissues(sp)) for sp in model.training_species),
-                          path=str(te.simple_te_path(args.species, cache_root=args.cache_root)))
+            model = predictions.train_simple_translation_efficiency(
+                args.species, cache_root=args.cache_root, force=args.force
+            )
+            result = dict(
+                species=model.species,
+                model=model.name,
+                model_version=model.model_version,
+                training_revision=model.training_revision,
+                tissues=sum(len(predictions.ribonn_tissues(sp)) for sp in model.training_species),
+                path=str(
+                    predictions.simple_translation_efficiency_path(
+                        args.species, cache_root=args.cache_root
+                    )
+                ),
+            )
         elif args.action == "features":
-            tx = te.spliced_transcript(args.utr5, args.cds, args.utr3)
-            result = asdict(te.translation_features(tx, fold=args.fold))
+            tx = predictions.spliced_transcript(args.utr5, args.cds, args.utr3)
+            result = asdict(predictions.translation_features(tx, fold=args.fold))
         else:
             model, weights = args.model, args.weights
             if args.download_weights:
                 if model == "ribonn":
-                    weights = te.download_ribonn_weights(cache_root=args.cache_root)
+                    weights = predictions.download_ribonn_weights(cache_root=args.cache_root)
                 else:
                     group = ("human", "mouse") if model == "joint" else args.species
-                    model = te.load_simple_te(group, cache_root=args.cache_root, download=True)
-            result = asdict(te.predict_translation_efficiency(
-                args.utr5, args.cds, args.utr3, species=args.species, weights=weights, device=args.device,
-                model=model, cache_root=args.cache_root,
-            ))
+                    model = predictions.load_simple_translation_efficiency(
+                        group, cache_root=args.cache_root, download=True
+                    )
+            result = predictions.predict_translation_efficiency(
+                args.utr5,
+                args.cds,
+                args.utr3,
+                species=args.species,
+                weights=weights,
+                device=args.device,
+                model=model,
+                cache_root=args.cache_root,
+            ).to_dict()
     except (KeyError, ValueError, OSError, ImportError, RuntimeError) as error:
         parser.fail(error)
         return
