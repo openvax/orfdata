@@ -20,7 +20,7 @@ from .simple.data import (
 
 @dataclass(frozen=True, slots=True)
 class TranslationResource:
-    """A downloadable DataCache bundle or a SimpleTE fit derived from measurements."""
+    """A downloadable DataCache bundle or a SimpleTranslationEfficiency fit derived from measurements."""
 
     name: str
     title: str
@@ -67,11 +67,11 @@ class TranslationResource:
 
 
 def translation_resources(cache_root):
-    """Enumerate all TE training inputs, supported fits and Ensembl prediction assets."""
+    """Enumerate all translation efficiency training inputs, supported fits and Ensembl prediction assets."""
     for sp, pins in SOURCES.items():
         yield TranslationResource(
-            f"te-training-{sp}",
-            f"Measured {sp} TE and gene folds from CenikLab",
+            f"translation-efficiency-training-{sp}",
+            f"Measured {sp} translation efficiency and gene folds from CenikLab",
             (sp,),
             REVISION,
             pins,
@@ -81,8 +81,8 @@ def translation_resources(cache_root):
     for group in (("human",), ("mouse",), ("human", "mouse")):
         key = "-".join(group)
         yield TranslationResource(
-            f"simple-te-weights-{key}",
-            "Pretrained SimpleTE weights for " + " and ".join(group),
+            f"simple-translation-efficiency-weights-{key}",
+            "Pretrained SimpleTranslationEfficiency weights for " + " and ".join(group),
             group,
             WEIGHTS_VERSION,
             WEIGHTS[key],
@@ -91,8 +91,8 @@ def translation_resources(cache_root):
         )
         _, pins, _ = model_store(group, cache_root)
         yield TranslationResource(
-            f"simple-te-{key}",
-            "Locally trained SimpleTE model for " + " and ".join(group),
+            f"simple-translation-efficiency-{key}",
+            "Locally trained SimpleTranslationEfficiency model for " + " and ".join(group),
             group,
             MODEL_VERSION,
             pins,

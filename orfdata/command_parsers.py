@@ -237,8 +237,8 @@ def add_discovery(parser, *, status=False):
 
 
 def translation_parser(prog="orfdata translation-efficiency"):
-    """Build the guide to predicted transcript TE and sequence features."""
-    parser = ArgumentParser(prog=prog, description="Predicted relative translation efficiency (TE) of spliced mRNA")
+    """Build the guide to predicted transcript translation efficiency and sequence features."""
+    parser = ArgumentParser(prog=prog, description="Predicted relative translation efficiency of spliced mRNA")
     commands = parser.add_subparsers(dest="action", required=True)
     listing = commands.add_parser("list", help="List checksummed transcript prediction releases")
     query = commands.add_parser("query", help="Look up a transcript or the Ensembl canonical transcript of a gene")
@@ -253,19 +253,19 @@ def translation_parser(prog="orfdata translation-efficiency"):
     source.add_argument("--download", action="store_true", help="Allow DataCache to fetch the pinned table")
     features = commands.add_parser("features", help="Describe upstream AUGs, uORFs and Kozak context")
     features.add_argument("--fold", action="store_true", help="Compute complete 60-nt window energies with ViennaRNA")
-    training = commands.add_parser("download-training", help="Install verified TE measurements and gene folds")
-    train = commands.add_parser("train", help="Fit and cache SimpleTE on CPU, fetching missing training data")
+    training = commands.add_parser("download-training", help="Install verified translation efficiency measurements and gene folds")
+    train = commands.add_parser("train", help="Fit a CPU translation efficiency model and cache its weights")
     train.add_argument("--force", action="store_true", help="Refit instead of reusing an existing model")
     training.add_argument("--species", required=True, help="Human or mouse")
     train.add_argument("--species", action="extend", nargs="+", required=True,
                        help="Human or mouse, or use --species human mouse for one joint fit")
-    predict = commands.add_parser("predict", help="Score one spliced transcript with RiboNN or SimpleTE")
+    predict = commands.add_parser("predict", help="Score a spliced transcript with the CPU model or RiboNN")
     predict.add_argument("--model", choices=("simple", "joint", "ribonn"), default="simple",
-                         help="Single-species SimpleTE (default), joint SimpleTE, or RiboNN (required for dog)")
+                         help="Native (default) or joint CPU model, or RiboNN (required for dog)")
     weights = predict.add_mutually_exclusive_group()
     weights.add_argument("--weights", help="Local Zenodo 17258709 weights.zip or set ORFDATA_RIBONN_WEIGHTS")
     weights.add_argument("--download-weights", action="store_true",
-                         help="Fetch pretrained SimpleTE weights or, with --model ribonn, separately "
+                         help="Fetch pretrained CPU weights or, with --model ribonn, separately "
                               "licensed Sanofi weights for authorized noncommercial research")
     predict.add_argument("--device", default="cpu", help="PyTorch device (default cpu)")
     for sub in (predict, query):

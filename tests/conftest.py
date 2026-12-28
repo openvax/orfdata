@@ -227,14 +227,14 @@ def pytest_collection_modifyitems(config, items):
 
 
 @pytest.fixture
-def simple_te_sources(tmp_path, monkeypatch):
+def simple_translation_efficiency_sources(tmp_path, monkeypatch):
     """Twelve short transcripts per species from CenikLab TE_classic_ML c765f17b."""
-    human = te_fixture("human", "simple.tsv", tmp_path, monkeypatch)
-    te_fixture("mouse", "simple_mouse.tsv", tmp_path, monkeypatch)
+    human = translation_fixture("human", "simple.tsv", tmp_path, monkeypatch)
+    translation_fixture("mouse", "simple_mouse.tsv", tmp_path, monkeypatch)
     return human
 
 
-def te_fixture(species, filename, tmp_path, monkeypatch):
+def translation_fixture(species, filename, tmp_path, monkeypatch):
     from pathlib import Path
 
     from orfdata.cache import file_sha256

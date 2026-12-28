@@ -1,4 +1,4 @@
-"""Pinned training measurements, original gene folds and published SimpleTE weights."""
+"""Pinned training measurements, original gene folds and published SimpleTranslationEfficiency weights."""
 
 import logging
 import re
@@ -9,7 +9,7 @@ import pandas as pd
 
 from ...cache import content_digest, get_data_dir, installed_path, pinned_registry
 from ...reference import canonical_species
-from ..prediction import NATIVE_MODELS, ribonn_exclusion
+from ..prediction import NATIVE_MODELS, RIBONN_UNITS, ribonn_exclusion
 from ..ribonn import ribonn_tissues
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,9 @@ SOURCES = {
 
 
 WEIGHTS_VERSION = "v3-c765f17b584a-1"
-WEIGHTS_URL = f"https://github.com/openvax/orfdata/releases/download/data-simple-te-{WEIGHTS_VERSION}/"
+WEIGHTS_URL = (
+    f"https://github.com/openvax/orfdata/releases/download/data-simple-te-{WEIGHTS_VERSION}/"
+)
 WEIGHTS = {
     key: {
         f"simple-te-{key}.npz": dict(
@@ -71,7 +73,7 @@ def native_species(species: str) -> str:
     """Resolve species aliases without applying cross-species transfer."""
     names = NATIVE_MODELS.get(canonical_species(species), ())
     if len(names) != 1:
-        raise ValueError("Simple TE supports only human and mouse")
+        raise ValueError("Simple translation efficiency supports only human and mouse")
     return names[0]
 
 
@@ -91,8 +93,10 @@ def training_registry(species, cache_root):
     return pinned_registry(species, REVISION, pins, store)
 
 
-def download_te_training_data(species: str, *, cache_root=None, download_options=None) -> Path:
-    """Install checksummed TE measurements and fold assignments through DataCache.
+def download_translation_efficiency_training_data(
+    species: str, *, cache_root=None, download_options=None
+) -> Path:
+    """Install checksummed translation efficiency measurements and fold assignments through DataCache.
 
     Parameters
     ----------
@@ -117,26 +121,33 @@ def download_te_training_data(species: str, *, cache_root=None, download_options
 
 def read_training_data(species, measurements, assignments):
     """Align the published task order and fold map, retaining missing labels."""
-    t = pd.read_csv(measurements, sep="\t")
+    t = pd.read_csv(measurements, sep="\t").rename(
+        columns={"mean_te": "mean_ln_translation_efficiency_residual"}
+    )
     folds = pd.read_csv(assignments, sep="\t").set_index("SYMBOL").fold
     if (
         not folds.index.is_unique
         or not np.array_equal(t.SYMBOL.map(folds), t.fold)
         or not t.fold.isin(range(10)).all()
     ):
-        raise ValueError("TE gene fold assignment mismatch")
+        raise ValueError("Translation efficiency gene fold assignment mismatch")
     labels = t.filter(regex="^bio_source_")
     names = [str(s).removeprefix("bio_source_").strip().replace(" ", "_") for s in labels]
     if species == "human":
         names = [re.sub("[-+]", ".", name) for name in names]
     if tuple(names) != ribonn_tissues(species):
-        raise ValueError("Unexpected TE cell types or column order")
-    if not np.allclose(t.mean_te, labels.mean(axis=1)) or np.isinf(labels.to_numpy()).any():
-        raise ValueError("Invalid measured TE or mean across observed cell types")
+        raise ValueError("Unexpected translation efficiency cell types or column order")
+    if (
+        not np.allclose(t.mean_ln_translation_efficiency_residual, labels.mean(axis=1))
+        or np.isinf(labels.to_numpy()).any()
+    ):
+        raise ValueError(
+            "Invalid measured translation efficiency or mean across observed cell types"
+        )
     if not (
         t.tx_size.eq(t.tx_sequence.str.len()) & t.tx_size.eq(t.utr5_size + t.cds_size + t.utr3_size)
     ).all():
-        raise ValueError("Inconsistent TE transcript lengths")
+        raise ValueError("Inconsistent translation efficiency transcript lengths")
     # The published input matrices also contain records outside the benchmark domain.
     reasons = pd.Series(
         [
@@ -147,7 +158,9 @@ def read_training_data(species, measurements, assignments):
         ]
     )
     logger.info(
-        "Excluded %s TE training rows by reason: %s", species, reasons.value_counts().to_dict()
+        "Excluded %s translation efficiency training rows by reason: %s",
+        species,
+        reasons.value_counts().to_dict(),
     )
     columns = [
         "transcript_id",
@@ -158,7 +171,7 @@ def read_training_data(species, measurements, assignments):
         "cds_size",
         "utr3_size",
         "fold",
-        "mean_te",
+        "mean_ln_translation_efficiency_residual",
     ]
     frame = t.loc[reasons.isna(), [*columns, *labels.columns]].copy()
     frame.columns = [*columns, *names]
@@ -168,12 +181,15 @@ def read_training_data(species, measurements, assignments):
         or not frame.gene_id.str.split(".").str[0].is_unique
         or frame.groupby("tx_sequence").fold.nunique().max() != 1
     ):
-        raise ValueError("Expected unique TE genes and transcripts with consistent sequence folds")
+        raise ValueError("Expected unique genes and transcripts with consistent sequence folds")
+    frame.attrs["units"] = RIBONN_UNITS
     return frame.reset_index(drop=True)
 
 
-def load_te_training_data(species: str, *, cache_root=None, download=False) -> pd.DataFrame:
-    """Read eligible spliced transcripts, measured TE and original test folds.
+def load_translation_efficiency_training_data(
+    species: str, *, cache_root=None, download=False
+) -> pd.DataFrame:
+    """Read eligible spliced transcripts, measured translation efficiency and original test folds.
 
     Parameters
     ----------
@@ -187,12 +203,12 @@ def load_te_training_data(species: str, *, cache_root=None, download=False) -> p
     Returns
     -------
     pandas.DataFrame
-        One versioned representative transcript per gene, with fold, mean_te
+        One versioned representative transcript per gene, with fold, mean_ln_translation_efficiency_residual
         and native cell columns in checkpoint order. Missing labels remain NaN.
     """
     native = native_species(species)
     if download:
-        directory = download_te_training_data(native, cache_root=cache_root)
+        directory = download_translation_efficiency_training_data(native, cache_root=cache_root)
     else:
         directory = installed_path(
             training_registry(native, cache_root),

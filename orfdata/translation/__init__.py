@@ -2,42 +2,42 @@
 
 from .features import TranslationFeatures, spliced_transcript, translation_features
 from .prediction import (
-    UTRLMTE,
-    OrthrusTE,
+    OrthrusTranslationEfficiency,
     TranslationPrediction,
+    UTRLMTranslationEfficiency,
     predict_translation_efficiency,
     ribonn_exclusion,
 )
 from .ribonn import RiboNN, download_ribonn_weights, ribonn_tissues
 from .simple import (
-    SimpleTE,
-    download_te_training_data,
-    load_simple_te,
-    load_te_training_data,
-    simple_te_path,
-    train_simple_te,
+    SimpleTranslationEfficiency,
+    download_translation_efficiency_training_data,
+    load_simple_translation_efficiency,
+    load_translation_efficiency_training_data,
+    simple_translation_efficiency_path,
+    train_simple_translation_efficiency,
 )
 from .table import TranslationTable, load_translation_table, translation_path, translation_releases
 
 __all__ = [
-    "OrthrusTE",
+    "OrthrusTranslationEfficiency",
     "RiboNN",
-    "SimpleTE",
+    "SimpleTranslationEfficiency",
     "TranslationFeatures",
     "TranslationPrediction",
     "TranslationTable",
-    "UTRLMTE",
+    "UTRLMTranslationEfficiency",
     "download_ribonn_weights",
-    "download_te_training_data",
-    "load_simple_te",
-    "load_te_training_data",
+    "download_translation_efficiency_training_data",
+    "load_simple_translation_efficiency",
+    "load_translation_efficiency_training_data",
     "load_translation_table",
     "predict_translation_efficiency",
     "ribonn_exclusion",
     "ribonn_tissues",
-    "simple_te_path",
+    "simple_translation_efficiency_path",
     "spliced_transcript",
-    "train_simple_te",
+    "train_simple_translation_efficiency",
     "translation_features",
     "translation_path",
     "translation_releases",
