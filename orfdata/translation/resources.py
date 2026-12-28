@@ -8,7 +8,14 @@ from ..downloads import DataStatus, format_species_label, normalize_status
 from ..reference import canonical_species, species_taxon
 from . import table
 from .simple import MODEL_VERSION, inspect_model, model_store
-from .simple.data import REVISION, SOURCES, training_registry
+from .simple.data import (
+    REVISION,
+    SOURCES,
+    WEIGHTS,
+    WEIGHTS_VERSION,
+    training_registry,
+    weights_registry,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,10 +79,20 @@ def translation_resources(cache_root):
             sp,
         )
     for group in (("human",), ("mouse",), ("human", "mouse")):
+        key = "-".join(group)
+        yield TranslationResource(
+            f"simple-te-weights-{key}",
+            "Pretrained SimpleTE weights for " + " and ".join(group),
+            group,
+            WEIGHTS_VERSION,
+            WEIGHTS[key],
+            weights_registry(key, cache_root),
+            key,
+        )
         _, pins, _ = model_store(group, cache_root)
         yield TranslationResource(
-            "simple-te-" + "-".join(group),
-            "Fitted SimpleTE model for " + " and ".join(group),
+            f"simple-te-{key}",
+            "Locally trained SimpleTE model for " + " and ".join(group),
             group,
             MODEL_VERSION,
             pins,

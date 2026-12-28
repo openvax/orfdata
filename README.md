@@ -79,19 +79,30 @@ orfdata translation-efficiency query --species human --assembly GRCh38 --release
 
 [SimpleTE](https://openvax.github.io/orfdata/technical-report/#train-and-use-simplete)
 comes with the standard installation and is the default predictor for human
-and mouse. Training fetches the checksummed measurements once and caches a
-CPU model. Prediction reads the fit offline. Supply the complete spliced
-5′ UTR, coding sequence including the stop codon, and 3′ UTR.
+and mouse. Install [pretrained weights](https://github.com/openvax/orfdata/releases/tag/data-simple-te-v3-c765f17b584a-1)
+once, then predict offline. Supply the complete spliced 5′ UTR, coding sequence
+including the stop codon, and 3′ UTR. The output measures relative translation
+efficiency on a regression residual scale.
+
+```python
+from orfdata import load_simple_te
+
+model = load_simple_te("human", download=True)
+# rows has transcript_id, tx_sequence, utr5_size and cds_size columns.
+scores = model.predict(rows)
+print(scores[["mean_te", "K562", "HepG2"]])
+```
 
 ```sh
-orfdata translation-efficiency train --species human
+orfdata data fetch simple-te-weights-human
 orfdata translation-efficiency predict --species human CCA ATGGCTTAG CCA --json
-orfdata translation-efficiency train --species human mouse
+orfdata data fetch simple-te-weights-human-mouse
 orfdata translation-efficiency predict --model joint --species mouse CCA ATGGCTTAG CCA --json
 orfdata data status --kind translation-efficiency
 ```
 
-The joint command fits one model across both species. Use `--model ribonn`
+To train locally, use `orfdata translation-efficiency train --species human`
+or pass `--species human mouse` for one joint fit. Use `--model ribonn`
 with the optional RiboNN dependencies and weights for live RiboNN predictions,
 including transfer to dog. The precomputed Ensembl scores remain RiboNN predictions.
 

@@ -1,4 +1,4 @@
-"""The 332 fixed sequence covariates used for the simple TE regression."""
+"""Sequence covariates used for the simple TE regression."""
 
 from collections import Counter
 from itertools import product
@@ -18,7 +18,7 @@ LENGTH_KNOTS = (
     (150, 300, 600, 1200, 2400, 4800),
     (30, 100, 250, 500, 1000, 2000, 4000),
 )
-N_FEATURES = 332
+N_FEATURES = 331
 
 
 def frequencies(s, k, step=1):
@@ -55,7 +55,6 @@ def upstream_features(s, start):
         starts.append((i, strong, end))
     spans = [end - i for i, _, end in starts]
     return [
-        np.log1p(len(starts)),
         int(bool(starts)),
         np.log1p(start - starts[-1][0]) if starts else 0,
         sum(strong for _, strong, _ in starts),
