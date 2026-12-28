@@ -1,3 +1,7 @@
+# 0.85.1
+
+- Run full extracted-source-distribution lint and tests once per CI run (Python 3.13) while keeping sdist build, metadata (`twine check`), archive-content, isolated-install, bundled-catalog, and CLI checks across all supported Python versions (#288).
+
 # 0.85.0
 
 - Publish checksummed, pretrained SimpleTE models for human, mouse and joint prediction. Use `load_simple_te("human", download=True)` or `orfdata data fetch simple-te-weights-human`. Subsequent loads work offline without the training tables.
