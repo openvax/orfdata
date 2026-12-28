@@ -76,21 +76,26 @@ def test_a_damaged_index_or_file_says_how_to_reinstall(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match=r"index is damaged .*'orfdata data fetch mouse-slice "
                                          r"--cache-root \S+root --force'"):
         load_genome("mouse-slice", cache_root=tmp_path / "root")
-    assert install_genome("mouse-slice", force=True, source_paths=paths, cache_root=tmp_path / "root")
-    assert load_genome("mouse-slice", cache_root=tmp_path / "root").transcript_by_id("ENSMUST00000109601")
-    # An empty FASTA index either says how to repair it (pyensembl < 2.41 pickle
-    # cache) or transparently rebuilds from the intact FASTA (pyensembl >= 2.41
-    # datacache-backed .json.gz cache).
-    fasta_index = next(
-        p for p in (tmp_path / "root").rglob("*")
-        if "cdna" in p.name and (p.name.endswith(".pickle") or p.name.endswith(".json.gz"))
-    )
+    installed = install_genome("mouse-slice", force=True, source_paths=paths, cache_root=tmp_path / "root")
+    expected = installed.transcript_by_id("ENSMUST00000109601").sequence
+    assert expected
+    # Ask PyEnsembl which index it created. JSON and SQLite indexes can
+    # rebuild from the intact FASTA, while older pickle caches need a reinstall.
+    sequences = installed.transcript_sequences
+    if hasattr(sequences, "fasta_dictionary_index_paths"):
+        index_path, = sequences.fasta_dictionary_index_paths
+    else:
+        index_path, = sequences.fasta_dictionary_pickle_paths
+    fasta_index = Path(index_path)
+    assert fasta_index.stat().st_size > 0
     fasta_index.write_bytes(b"")
     if fasta_index.name.endswith(".pickle"):
         with pytest.raises(ValueError, match="index is damaged"):
             load_genome("mouse-slice", cache_root=tmp_path / "root").transcript_by_id("ENSMUST00000109601").sequence
     else:
-        assert load_genome("mouse-slice", cache_root=tmp_path / "root").transcript_by_id("ENSMUST00000109601").sequence
+        reopened = load_genome("mouse-slice", cache_root=tmp_path / "root")
+        assert reopened.transcript_by_id("ENSMUST00000109601").sequence == expected
+        assert fasta_index.stat().st_size > 0
 
 
 def test_a_genome_installed_under_a_relative_cache_works_from_anywhere(tmp_path, monkeypatch):
