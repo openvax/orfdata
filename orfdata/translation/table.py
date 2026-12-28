@@ -187,7 +187,10 @@ class TranslationTable:
         if (scored & invalid.fillna(True)).any():
             raise ValueError("Scored transcript has invalid or unsupported CDS/UTR lengths")
         for field in ("mean_ln_translation_efficiency_residual", "std_ln_translation_efficiency_residual"):
-            if not pd.api.types.is_float_dtype(frame[field]) or not np.isfinite(frame[field].dropna()).all():
+            values = frame[field]
+            if not pd.api.types.is_float_dtype(values) or not np.isfinite(
+                values.dropna().to_numpy(dtype=float)
+            ).all():
                 raise ValueError(f"Invalid {field}")
         if transfer:
             human = frame.human_mean_ln_translation_efficiency_residual
