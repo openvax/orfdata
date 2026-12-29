@@ -6,6 +6,8 @@ alternate TIS comparisons matched by zero-based base origin. Distinct from
 :mod:`orfdata.model` which holds bound reference ORF data types.
 """
 
+from os import PathLike
+
 from .benchmark_sources import (
     AMBROSINI_UPSTREAM_PREFIX,
     BENCHMARK_SOURCES,
@@ -143,6 +145,39 @@ from .transcript import (
     normalize_transcript_input,
     normalize_transcript_sequence,
 )
+from .translationai import TranslationAISiteScorer
+
+
+def get_tis_scorer(
+    name: str, *, weights_dir: str | PathLike[str] | None = None, download: bool = False
+) -> SiteScorer:
+    """Load an optional translation initiation scorer for ``extra_scorers``.
+
+    Parameters
+    ----------
+    name : str
+        ``titer`` or ``translationai``. Noderer and Kozak context are
+        already computed for each candidate by ``enumerate_candidates``.
+    weights_dir : path-like, optional
+        A local model directory. By default use the model's environment
+        variable or, for TITER, ORFdata's cache.
+    download : bool
+        Explicitly allow missing TITER weights to be downloaded. TranslationAI
+        requires local files and does not support downloads.
+
+    Returns
+    -------
+    SiteScorer
+        A reporting-only scorer. The standard start-site selection is unchanged.
+    """
+    if name == "titer":
+        return titer_site_scorer(weights_dir=weights_dir, download=download)
+    if name == "translationai":
+        if download:
+            raise ValueError("TranslationAI requires local weights. Omit download=True.")
+        return TranslationAISiteScorer(weights_dir)
+    raise ValueError(f"Unknown translation initiation scorer {name!r}. Choose titer or translationai.")
+
 
 __all__ = [
     "ALL_EVIDENCE_TYPES",
@@ -200,6 +235,7 @@ __all__ = [
     "TiterModelWeights",
     "TiterPrediction",
     "TiterSiteScorer",
+    "TranslationAISiteScorer",
     "TiterSourceAsset",
     "TranscriptInput",
     "UpstreamBlocker",
@@ -237,6 +273,7 @@ __all__ = [
     "format_comparison_table",
     "format_initiation_summary",
     "forward_titer_model",
+    "get_tis_scorer",
     "load_titer_ensemble",
     "load_titer_model_weights",
     "normalize_transcript_input",
