@@ -6,16 +6,9 @@ import sys
 from pathlib import Path
 
 import orfdata
-from orfdata import (
-    Assay,
-    DatasetManifest,
-    Measurement,
-    QuantitativeDataset,
-    ReferenceContext,
-    Sample,
-    ScopedTarget,
-    SourceAsset,
-)
+from orfdata import ReferenceContext, ScopedTarget
+from orfdata.dataset import QuantitativeDataset
+from orfdata.measurements import Assay, DatasetManifest, Measurement, Sample, SourceAsset
 
 output = Path(sys.argv[1])
 version = int(sys.argv[2])
@@ -50,21 +43,21 @@ for index, reference in enumerate(references):
                     derivation={"method": "synthetic lineage fixture"}),
     ))
     if version >= 2:
-        from orfdata import AssayPair, TargetRelation
+        from orfdata.pairing import AssayPair, TargetRelation
 
         pairs.append(AssayPair("pair", reference, manifest.dataset_id, manifest.version,
                                "rna", "protein", "same_material", {"source_asset": "input.tsv"}, "concurrent"))
         relations.append(TargetRelation("relation", manifest.dataset_id, manifest.version, gene, protein,
                                         "canonical_translation", "one_to_one", {"source_asset": "input.tsv"}))
     if version >= 3:
-        from orfdata import ReferenceMapping
+        from orfdata.reference_mapping import ReferenceMapping
 
         mappings.append(ReferenceMapping("map", manifest.dataset_id, manifest.version,
                                          protein, reference, (ScopedTarget(reference, "protein", "mapped-id", "fixture"),),
                                          "unique", "synthetic identifier match", {"sequence": "not validated"},
                                          provenance={"source_asset": "input.tsv"}))
     if version >= 4:
-        from orfdata import TargetMapping
+        from orfdata.measurements import TargetMapping
 
         targets.append(TargetMapping("peptide", "fixture:peptide", "PEPTIDE", reference,
                                      (ScopedTarget(reference, "protein", "same-id", "fixture"),

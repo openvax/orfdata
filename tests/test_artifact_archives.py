@@ -11,7 +11,8 @@ from pathlib import Path
 import pytest
 from test_measurements import definition, write_dataset
 
-from orfdata import DatasetManifest, DatasetRegistry
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import DatasetManifest
 
 
 def split_archive(source, directory, *, member=None, extra=False):

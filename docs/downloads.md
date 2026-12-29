@@ -1,6 +1,6 @@
 # Discover and download data
 
-Run `orfdata` or `orfdata data` for subcommands. `data`, `downloads`, and `download` are aliases for the unified OpenVax acquisition interface (`list`/`info`/`fetch`/`path`/`status`):
+Run `orfdata data` to list available resources, inspect their sources, fetch files and check local installations.
 
 ```sh
 orfdata data list

@@ -70,7 +70,7 @@ def test_reject_invalid_or_mixed_rows(field, bad_value):
 
 
 def test_datacache_scoped_offline_and_verified_install(tmp_path, monkeypatch):
-    from orfdata import data_info, data_path, fetch_data
+    from orfdata.data_resources import data_info, data_path, fetch_data
     from orfdata.translation import table
 
     path = tmp_path / "verified.parquet"

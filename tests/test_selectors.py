@@ -6,8 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import DatasetManifest, DatasetRegistry, Measurement, QuantitativeDataset
 from orfdata.cli import run
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import DatasetManifest, Measurement
 from orfdata.sources.pfizer import import_protein
 
 

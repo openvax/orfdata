@@ -412,7 +412,7 @@ def test_lifted_and_merged_catalogues_export_as_tsv(chain, tmp_path, capsys):
         old.metadata, dataset_version="other-v1", sources=[dict(id="other", scope="t")]))
     path = tmp_path / "lifted.json"
     lift_catalog(merge_catalogs([old, other]), chain).save(path)
-    run(["--catalog", str(path), "--format", "tsv"])
+    run(["query", "--catalog", str(path), "--format", "tsv"])
     rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out), delimiter="\t"))
     merged = next(r for r in rows if r["orf_id"] == "ms-orf")
     assert json.loads(merged["liftover_json"])["target_build"] == "GRCm39"
@@ -422,7 +422,7 @@ def test_lifted_and_merged_catalogues_export_as_tsv(chain, tmp_path, capsys):
 
 def test_a_genome_build_alone_picks_the_catalogue(capsys):
     with pytest.raises(SystemExit):
-        run(["--genome-build", "GRCh37", "--gene", "TPST1"])
+        run(["query", "--genome-build", "GRCh37", "--gene", "TPST1"])
     assert "homo_sapiens GRCh37 ORFs need the chain files GRCh38_to_GRCh37" in capsys.readouterr().err
 
 
@@ -554,7 +554,7 @@ def test_routes_take_the_fewest_hops_and_lift_through_each(chain, tmp_path, monk
 
 
 def test_download_all_skips_restricted_chains_without_consent(pinned, capsys):
-    from orfdata import download_chains
+    from orfdata.liftover import download_chains
 
     result = download_chains()
     assert result["downloaded"] == {} and result["skipped"]["GRCm38_to_GRCm39"].startswith(

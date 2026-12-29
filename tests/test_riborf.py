@@ -8,16 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import (
-    MS,
-    CatalogManifest,
-    CatalogRegistry,
-    Proteome,
-    RiboSeq,
-    extra_orfs,
-    load_catalog,
-)
+from orfdata import MS, Proteome, RiboSeq, extra_orfs, load_catalog
 from orfdata.catalog import _record
+from orfdata.catalog_manifest import CatalogManifest
+from orfdata.catalogs import CatalogRegistry
 from orfdata.sources.riborf_native import _coding, _fasta, reconstruct
 
 FIXTURES = Path(__file__).parent / "data/riborf"
@@ -364,7 +358,7 @@ def test_tsv_retains_typed_mapping_and_native_record(catalog, tmp_path, capsys):
 
     path = tmp_path / "portable.json.gz"
     catalog.save(path)
-    run(["--catalog", str(path), "--format", "tsv"])
+    run(["query", "--catalog", str(path), "--format", "tsv"])
     rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out), delimiter="\t"))
     assert len(rows) == 13
     by_id = {r.orf_id: r for r in catalog.records}
@@ -469,7 +463,8 @@ def test_unresolved_reference_must_belong_to_the_managed_manifest(catalog, tmp_p
 
 
 def test_later_chain_lift_keeps_the_original_typed_rna_mapping(catalog, tmp_path):
-    from orfdata import ChainFile, ORFCatalog, lift_catalog
+    from orfdata import ORFCatalog
+    from orfdata.liftover import ChainFile, lift_catalog
 
     record = next(r for r in catalog.records if len(r.coding_blocks) == 1)
     first, last = record.coding_blocks[0]

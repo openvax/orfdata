@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import ReferenceContext, SourceRNA, TranscriptORF, predict_initiation_efficiency
+from orfdata import ReferenceContext, TranscriptORF, predict_initiation_efficiency
 from orfdata.cli import run
 from orfdata.models import (
     CoordinateMap,
@@ -18,6 +18,7 @@ from orfdata.models import (
     find_stop_offsets_by_frame,
     score_noderer,
 )
+from orfdata.rna import SourceRNA
 from orfdata.sequence import genetic_code
 
 FIXTURE_PATH = Path(__file__).parent / "data" / "initiation" / "curated_controls.json"

@@ -8,18 +8,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from orfdata import (
-    Assay,
-    DatasetRegistry,
-    MappedMeasurement,
-    Measurement,
-    QuantitativeDataset,
-    ReferenceContext,
-    ReferenceMapping,
-    Sample,
-    ScopedTarget,
-)
+from orfdata import ReferenceContext, ScopedTarget
 from orfdata.cli import run
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import Assay, Measurement, Sample
+from orfdata.reference_mapping import MappedMeasurement, ReferenceMapping
 
 
 @pytest.fixture

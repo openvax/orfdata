@@ -4,8 +4,9 @@ import datacache
 import datacache.bundles
 import pytest
 
-from orfdata import CatalogRegistry, DatasetRegistry
 from orfdata.cache import fetch_pinned_file
+from orfdata.catalogs import CatalogRegistry
+from orfdata.datasets import DatasetRegistry
 from orfdata.genomes import install_genome
 from orfdata.liftover import download_chain
 
@@ -65,7 +66,8 @@ def test_downloads_restart_unless_resume_is_requested(path, boundary, tmp_path):
 
 
 def test_fetch_and_setup_ask_for_resume_only_when_told(boundary, tmp_path):
-    from orfdata import fetch_data, list_data
+    from orfdata.data_resources import fetch_data
+    from orfdata.downloads import list_data
     from orfdata.install import InstallError, install_species
 
     names = ["copy-yeast-abundance", next(r.name for r in list_data(kind="reference")), "t2t-chm13",
@@ -82,7 +84,7 @@ def test_fetch_and_setup_ask_for_resume_only_when_told(boundary, tmp_path):
 
 
 def test_resume_needs_a_boolean_and_is_dropped_for_local_sources(boundary, tmp_path):
-    from orfdata import fetch_data
+    from orfdata.data_resources import fetch_data
     from orfdata.install import install_species
 
     with pytest.raises(ValueError, match="resume must be True or False"):

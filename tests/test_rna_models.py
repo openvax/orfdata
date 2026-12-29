@@ -13,25 +13,21 @@ import pytest
 from test_orf_cases import SOURCES
 from test_orf_cases import genome as genome
 
-from orfdata import (
+from orfdata import ReferenceContext, TranscriptORF, annotated_orfs, extra_orfs, read_orf_path
+from orfdata.genbank import parse as parse_genbank
+from orfdata.rna import (
     IRES,
     GenomicSegment,
     IRESRecord,
     RecodingEvent,
-    ReferenceContext,
     RNAEdit,
     RNAFeature,
     SourceRNA,
-    TranscriptORF,
-    annotated_orfs,
-    extra_orfs,
     import_ires_entries,
     products_from_genbank,
     products_from_uniprot,
-    read_orf_path,
     rfam_ires,
 )
-from orfdata.genbank import parse as parse_genbank
 from orfdata.sequence import genetic_code
 from orfdata.source_cds import source_cds_orf
 from orfdata.viral_annotation import exon_blocks

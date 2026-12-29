@@ -4,7 +4,6 @@ import hashlib
 
 import pytest
 
-from orfdata import viral_collection, viral_collections, viral_panel_coverage
 from orfdata.record_sources import FetchedGenome
 from orfdata.reference_ledger import (
     COLUMNS,
@@ -25,6 +24,7 @@ from orfdata.reference_ledger import (
     verify_record,
     write_ledger,
 )
+from orfdata.viral import viral_collection, viral_collections, viral_panel_coverage
 
 # Pinned in tools/build_hpv16_cds.py from GDC's published reference files, and
 # reproduced exactly by the alternate reference the inventory names for HPV16.

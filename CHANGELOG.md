@@ -1,3 +1,7 @@
+# 0.86.3
+
+- Use supported submodule imports in tests and fixture generators. Show how to migrate CLI commands and preserve the upstream-only ORF selection before 1.0.0 (#268).
+
 # 0.86.2
 
 - Add `orfdata initiation --titer` to request local scores without enabling downloads (#298).

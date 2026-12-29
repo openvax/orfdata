@@ -16,12 +16,15 @@ import pytest
 from conftest import VIRAL_CONTEXT, serve_records
 from test_proteome import write_genome
 
-from orfdata import (
+from orfdata import Proteome, ReferenceContext
+from orfdata import viral_panel as viral_panel_module
+from orfdata.genbank import parse as parse_genbank
+from orfdata.record_sources import GENBANK_SOURCE, reference_source
+from orfdata.rna import products_from_genbank
+from orfdata.source_cds import source_cds_orf
+from orfdata.viral import (
     HostAssociation,
-    Proteome,
-    ReferenceContext,
     download_viral_references,
-    products_from_genbank,
     viral_orfs,
     viral_panel_coverage,
     viral_reference,
@@ -29,10 +32,6 @@ from orfdata import (
     viral_references,
     viral_taxonomy,
 )
-from orfdata import viral_panel as viral_panel_module
-from orfdata.genbank import parse as parse_genbank
-from orfdata.record_sources import GENBANK_SOURCE, reference_source
-from orfdata.source_cds import source_cds_orf
 from orfdata.viral_annotation import exon_blocks, partial_ends
 from tools.build_hdv_cds import build as build_hdv
 

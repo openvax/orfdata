@@ -10,14 +10,11 @@ from test_pfizer_evidence import build
 from test_pfizer_evidence import source as source
 from test_pfizer_lineage import quantification
 
-from orfdata import (
-    AssayPair,
-    QuantitativeDataset,
-    ReferenceMapping,
-    ScopedTarget,
-    SourceAsset,
-    TargetRelation,
-)
+from orfdata import ScopedTarget
+from orfdata.dataset import QuantitativeDataset
+from orfdata.measurements import SourceAsset
+from orfdata.pairing import AssayPair, TargetRelation
+from orfdata.reference_mapping import ReferenceMapping
 from orfdata.sources.pfizer import protein_manifest
 from orfdata.sources.pfizer_dataset import copy_evidence, install_projection
 from orfdata.sources.pfizer_evidence import EvidenceStore, decode_scalars

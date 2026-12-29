@@ -8,10 +8,10 @@ import pytest
 
 from orfdata import (
     InitiationContext,
-    UORFCatalog,
-    UORFRecord,
+    ORFCatalog,
+    ORFRecord,
     annotate_initiation_context,
-    load_uorf_catalog,
+    load_catalog,
 )
 from orfdata.build import load_transcript_reference, model_initiation_context
 from orfdata.cli import run
@@ -54,7 +54,7 @@ def test_invalid_sequences_and_offsets_are_rejected(sequence, start):
 
 
 def test_native_tpst1_context_and_dual_role_snv():
-    catalog = load_uorf_catalog()
+    catalog = load_catalog()
     native = catalog.get("c7riboseqorf56")
     context = native.initiation_context
     assert context.assessment["display"] == "GAGGCCAGG[ATG]CCGTCC"
@@ -100,7 +100,7 @@ def test_native_tpst1_context_and_dual_role_snv():
 )
 def test_snv_validation(position, ref, alt, build, match):
     with pytest.raises(ValueError, match=match):
-        load_uorf_catalog().get("c7riboseqorf56").annotate_initiation_snv(
+        load_catalog().get("c7riboseqorf56").annotate_initiation_snv(
             position, ref, alt, genome_build=build
         )
 
@@ -112,7 +112,7 @@ def test_minus_strand_snv_and_spliced_context_do_not_include_introns():
         "AAATAA",
         genomic_positions=tuple(range(311, 299, -1)) + tuple(range(105, 99, -1)),
     )
-    record = UORFRecord(
+    record = ORFRecord(
         "minus",
         "g",
         "G",
@@ -125,8 +125,11 @@ def test_minus_strand_snv_and_spliced_context_do_not_include_introns():
         (),
         (),
         initiation_context=context,
+        taxon_id=9606,
+        species="homo_sapiens",
+        source="gencode_phase1",
     )
-    catalog = UORFCatalog([record], {"genome_build": "GRCh38"})
+    catalog = ORFCatalog([record], {"genome_build": "GRCh38", "taxon_id": 9606, "species": "homo_sapiens"})
     effect = record.annotate_initiation_snv(105, "T", "C", genome_build="GRCh38")
     assert effect["context_position"] == 4 and effect["variant"]["transcript_alt"] == "G"
     assert effect["codon_consequence"]["alternate_codon_translation"] == "E"
@@ -139,7 +142,7 @@ def test_minus_strand_snv_and_spliced_context_do_not_include_introns():
         == ()
     )
     with pytest.raises(ValueError, match="strand"):
-        UORFCatalog(
+        ORFCatalog(
             [
                 replace(
                     record,
@@ -148,13 +151,13 @@ def test_minus_strand_snv_and_spliced_context_do_not_include_introns():
                     ),
                 )
             ],
-            {"genome_build": "GRCh38"},
+            {"genome_build": "GRCh38", "taxon_id": 9606, "species": "homo_sapiens"},
         )
     bad = tuple(range(312, 300, -1)) + tuple(range(105, 99, -1))
     with pytest.raises(ValueError, match="coding path"):
-        UORFCatalog(
+        ORFCatalog(
             [replace(record, initiation_context=replace(context, genomic_positions=bad))],
-            {"genome_build": "GRCh38"},
+            {"genome_build": "GRCh38", "taxon_id": 9606, "species": "homo_sapiens"},
         )
 
 
@@ -210,27 +213,27 @@ def test_reference_loading_preserves_version_and_checks_disagreement(tmp_path):
 
 
 def test_cli_context_lookup_and_ref_errors(capsys):
-    run(["--position", "7:66205480", "--genome-build", "GRCh38", "--ref", "A", "--alt", "C", "--json"])
+    run(["query", "--position", "7:66205480", "--genome-build", "GRCh38", "--ref", "A", "--alt", "C", "--json"])
     output = json.loads(capsys.readouterr().out)
     assert output["position_annotations"] == [None]
     assert output["initiation_annotations"][0]["sequence_changes"] == ["kozak_preference_lost"]
     with pytest.raises(SystemExit) as exc:
-        run(["--position", "7:66205480", "--genome-build", "GRCh38", "--ref", "T", "--alt", "C", "--json"])
+        run(["query", "--position", "7:66205480", "--genome-build", "GRCh38", "--ref", "T", "--alt", "C", "--json"])
     assert exc.value.code == 1 and "REF mismatch" in capsys.readouterr().err  # Disagrees with the reference.
     with pytest.raises(SystemExit):
-        run(["--ref", "A", "--alt", "C", "--json"])
+        run(["query", "--ref", "A", "--alt", "C", "--json"])
     with pytest.raises(SystemExit):
-        run(["--position", "7:66240380", "--genome-build", "GRCh38", "--ref", "A", "--alt", "C", "--json"])
+        run(["query", "--position", "7:66240380", "--genome-build", "GRCh38", "--ref", "A", "--alt", "C", "--json"])
     assert "No mapped initiation context" in capsys.readouterr().err
 
 
 def test_old_catalogues_and_new_export_roundtrip(tmp_path):
-    catalog = load_uorf_catalog()
+    catalog = load_catalog()
     record = catalog.get("c7riboseqorf56").to_dict()
     data = {"schema": "isovar.uorf_evidence.v1", "metadata": catalog.metadata, "records": [record]}
     path = tmp_path / "reference.json"
     path.write_text(json.dumps(data))
-    assert load_uorf_catalog(path).records == (catalog.get("c7riboseqorf56"),)
+    assert load_catalog(path).records == (catalog.get("c7riboseqorf56"),)
     del record["initiation_context"]
     path.write_text(json.dumps(data))
-    assert load_uorf_catalog(path).records[0].initiation_context is None
+    assert load_catalog(path).records[0].initiation_context is None

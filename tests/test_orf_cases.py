@@ -11,16 +11,18 @@ import pytest
 from pyensembl import Genome
 
 from orfdata import (
-    IRES,
     ORFEvidence,
-    ProteinProduct,
     ReferenceContext,
-    RNAFeature,
     ScopedTarget,
-    SourceRNA,
     TranscriptORF,
     annotated_orfs,
     extra_orfs,
+)
+from orfdata.rna import (
+    IRES,
+    ProteinProduct,
+    RNAFeature,
+    SourceRNA,
     products_from_uniprot,
     rfam_ires,
 )

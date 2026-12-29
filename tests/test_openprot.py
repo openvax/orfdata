@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import MS, CatalogRegistry, RiboSeq, catalog_status, extra_orfs, load_catalog
+from orfdata import MS, RiboSeq, catalog_status, extra_orfs, load_catalog
+from orfdata.catalogs import CatalogRegistry
 
 FIXTURES = Path(__file__).parent / "data/openprot"
 STEM = "mouse-openprot-2_2-altprots+isoforms-min_2_pep-GRCm39.106"
@@ -221,7 +222,7 @@ def test_missing_build_requests_data_without_an_installation_extra(monkeypatch, 
 
 
 def test_a_build_only_default_leaves_published_releases_working(tmp_path):
-    from orfdata import CatalogRegistry
+    from orfdata.catalogs import CatalogRegistry
 
     registry, _ = fixture_registry(tmp_path)
     definitions = registry._definitions

@@ -81,7 +81,7 @@ def test_a_packaged_table_is_read_only_when_its_bytes_are_the_pinned_ones(tmp_pa
 
 
 def test_the_published_collections_declare_every_table_they_read():
-    from orfdata import viral_collections
+    from orfdata.viral import viral_collections
 
     for collection in viral_collections():
         assert len(collection.inventory())

@@ -2,7 +2,7 @@
 
 import pytest
 
-from orfdata import (
+from orfdata.viral import (
     viral_orfs,
     viral_panel_coverage,
     viral_reference,

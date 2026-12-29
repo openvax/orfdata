@@ -8,17 +8,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from orfdata import (
-    DatasetManifest,
-    DatasetRegistry,
-    Measurement,
-    QuantitativeDataset,
-    ScopedTarget,
-    TargetMapping,
-    build_dataset,
-)
+from orfdata import ScopedTarget
 from orfdata.cli import run
-from orfdata.measurements import MEASUREMENT_STATUSES
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry, build_dataset
+from orfdata.measurements import MEASUREMENT_STATUSES, DatasetManifest, Measurement, TargetMapping
 
 
 def write_dataset(path, experiment, **kwargs):
@@ -303,7 +297,7 @@ def test_cli_matches_python_queries_and_original_catalogue(tmp_path, experiment,
     capsys.readouterr()
     run(args + ["query", "fixture", "--reference", experiment[0].references[0].key] + ["--format", "jsonl"])
     assert json.loads(capsys.readouterr().out)["value"] == 0
-    run(["--orf-id", "c7riboseqorf56", "--json"])
+    run(["query", "--orf-id", "c7riboseqorf56", "--json"])
     assert json.loads(capsys.readouterr().out)["records"][0]["orf_id"] == "c7riboseqorf56"
 
 

@@ -13,9 +13,9 @@ import pandas as pd
 import pytest
 from conftest import VIRAL_CONTEXT, serve_records
 
-from orfdata import download_viral_references, viral_reference, viral_references
 from orfdata import viral_panel as viral_panel_module
 from orfdata.record_sources import GENBANK_SOURCE, reference_source
+from orfdata.viral import download_viral_references, viral_reference, viral_references
 from orfdata.viral_annotation import name_transcripts, unique_source_proteins
 
 DATA = Path(__file__).parent / "data" / "viral_records"

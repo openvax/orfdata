@@ -7,8 +7,10 @@ import pytest
 from test_measurements import definition as dataset_definition
 from test_measurements import write_dataset
 
-from orfdata import CatalogRegistry, DatasetRegistry, NotInstalledError
+from orfdata import NotInstalledError
+from orfdata.catalogs import CatalogRegistry
 from orfdata.cli import run
+from orfdata.datasets import DatasetRegistry
 
 
 def _exit(argv, capsys):
@@ -105,7 +107,7 @@ def test_an_unknown_dataset_reference_is_a_usage_error_listing_the_choices(argv,
 
 
 def test_restricted_chains_need_accept_terms_in_every_command(offline, capsys):
-    from orfdata import list_data
+    from orfdata.downloads import list_data
     from orfdata.liftover import pinned_chains
 
     chain = next(c for c in pinned_chains() if c.restricted)

@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import QuantitativeDataset, SourceAsset
+from orfdata.dataset import QuantitativeDataset
+from orfdata.measurements import SourceAsset
 from orfdata.sources.pfizer import protein_manifest
 from orfdata.sources.pfizer_lineage import (
     lineage_records,

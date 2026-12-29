@@ -5,8 +5,8 @@ import json
 import pytest
 from conftest import ledger_entry, serve_alternate_ledger, serve_records, viral_documents
 
-from orfdata import download_viral_references, viral_reference_summary
 from orfdata.reference_ledger import INCONSISTENT, UNAVAILABLE
+from orfdata.viral import download_viral_references, viral_reference_summary
 
 # The fourth synthetic record annotates nothing; the first is a different molecule
 # from the alternate reference its inventory row names.
@@ -149,7 +149,7 @@ def test_sources_are_a_published_registry():
 
 
 def test_collections_are_a_published_registry():
-    from orfdata import viral_collection, viral_collections
+    from orfdata.viral import viral_collection, viral_collections
 
     collection, = viral_collections()
     assert collection.name == "gdc-viruses"

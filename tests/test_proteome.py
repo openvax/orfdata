@@ -14,8 +14,6 @@ from pyensembl import Genome
 
 from orfdata import (
     MS,
-    DerivedProtein,
-    ExtraORFs,
     InitiationContext,
     ORFCatalog,
     ORFEvidence,
@@ -25,7 +23,6 @@ from orfdata import (
     ProteinSet,
     Proteome,
     ReferenceContext,
-    ReferenceORF,
     ReferenceTranscriptome,
     RiboSeq,
     TranscriptORF,
@@ -33,10 +30,11 @@ from orfdata import (
     extra_orfs,
     load_catalog,
     merge_catalogs,
-    viral_reference,
 )
 from orfdata.cache import content_digest
 from orfdata.cli import run
+from orfdata.proteome import DerivedProtein, ExtraORFs
+from orfdata.viral import viral_reference
 
 LNCRNA = "CCCATGAAACCCGGGTAAATGAAATAA"  # Start codon spans the exon junction.
 CODING = "ATGAAACCCTAA"
@@ -472,7 +470,6 @@ def mixed_catalog():
 
 
 def test_annotated_cds_is_a_transcript_orf_taken_as_annotated(genome):
-    assert ReferenceORF is TranscriptORF  # The original name still works for Varcode and Isovar.
     complete = TranscriptORF.from_annotation(genome.transcript_by_id("mixed_rna"))
     assert (complete.kind, complete.orf_id, complete.id, complete.on_source_transcript) == (
         "annotated", "mixed_protein.1", "mixed_protein.1", True)

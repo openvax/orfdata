@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import DatasetManifest, Measurement, QuantitativeDataset, TargetMapping
+from orfdata.dataset import QuantitativeDataset
+from orfdata.measurements import DatasetManifest, Measurement, TargetMapping
 
 FIXTURE = Path(__file__).parent / "data/storage"
 

@@ -6,15 +6,12 @@ import json
 import pandas as pd
 import pytest
 
-from orfdata import (
-    DatasetManifest,
-    DatasetRegistry,
-    ReferenceContext,
-    SearchReferenceSpec,
-    SourceAsset,
-)
+from orfdata import ReferenceContext
 from orfdata.cli import run
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import DatasetManifest, SourceAsset
 from orfdata.reference_table import read_table, write_table
+from orfdata.search_reference import SearchReferenceSpec
 
 
 def test_read_table_rejects_overwide_and_short_rows_while_keeping_quoted_tabs_and_newlines():

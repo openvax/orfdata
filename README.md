@@ -125,7 +125,7 @@ orfdata viral summary                   # installed viral reference layers
 orfdata datasets query ingolia-yeast-rna-ribo --limit 5
 ```
 
-`download` and `downloads` are aliases for `data`. See the
+Use `orfdata data` to manage downloads and `orfdata query` to search ORFs. See the
 [command-line guide](https://openvax.github.io/orfdata/cli/) for every command.
 
 Tab completion: run `activate-global-python-argcomplete` once, for every command

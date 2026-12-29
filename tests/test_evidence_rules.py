@@ -183,7 +183,7 @@ def test_riboseq_is_another_name_for_ribosome(catalog, capsys):
     assert catalog.records[0].has_evidence("riboseq")
     with pytest.raises(ValueError):
         MS(methods="riboseq")
-    run(["--evidence", "riboseq", "--format", "tsv"])
+    run(["query", "--evidence", "riboseq", "--format", "tsv"])
     assert len(capsys.readouterr().out.splitlines()) == len(catalog.records) + 1
 
 
@@ -232,7 +232,7 @@ def test_aggregate_ms_support_is_labelled_ms():
 def test_query_cli_selects_by_ribo_seq_and_ms_stringency(options, count, capsys):
     from orfdata.cli import run
 
-    run(options + ["--format", "tsv"])
+    run(["query", *options, "--format", "tsv"])
     assert len(capsys.readouterr().out.splitlines()) == count + 1
 
 
@@ -248,7 +248,7 @@ def test_query_cli_rejects_conflicting_rule_options(options, message, capsys):
     from orfdata.cli import run
 
     with pytest.raises(SystemExit) as error:
-        run(options)
+        run(["query", *options])
     assert error.value.code == 2  # A command-line mistake, pointing to help.
     output = capsys.readouterr().err
     assert message in output and "--help' for usage" in output
@@ -258,12 +258,12 @@ def test_old_names_still_work_on_the_command_line(catalog, capsys):
     from orfdata.cli import run
 
     with pytest.warns(DeprecationWarning, match="'hla' is now 'immunopeptidomics'"):
-        run(["--evidence", "hla", "--format", "tsv"])
+        run(["query", "--evidence", "hla", "--format", "tsv"])
     assert len(capsys.readouterr().out.splitlines()) == 1881 + 1
-    run(["--evidence", "all", "--format", "tsv"])
+    run(["query", "--evidence", "all", "--format", "tsv"])
     assert len(capsys.readouterr().out.splitlines()) == len(catalog.records) + 1
     with pytest.raises(SystemExit):
-        run(["--evidence", "MS"])
+        run(["query", "--evidence", "MS"])
     assert "choose from ribosome, proteomics" in capsys.readouterr().err
 
 

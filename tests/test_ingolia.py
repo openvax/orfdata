@@ -9,8 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import DatasetManifest, DatasetRegistry, ScopedTarget, build_dataset
+from orfdata import ScopedTarget
 from orfdata.cli import run
+from orfdata.datasets import DatasetRegistry, build_dataset
+from orfdata.measurements import DatasetManifest
 from orfdata.sources.ingolia import import_ribo
 
 ROOT = Path(__file__).parent / "data/ingolia"

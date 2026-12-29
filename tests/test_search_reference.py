@@ -7,16 +7,16 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import (
-    DatasetManifest,
-    DatasetRegistry,
-    ScopedTarget,
+from orfdata import ScopedTarget
+from orfdata.cli import run
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import DatasetManifest
+from orfdata.search_reference import (
     SearchMembership,
     SearchReference,
     SearchReferenceSpec,
     SearchSequence,
 )
-from orfdata.cli import run
 from orfdata.sources.pfizer import import_protein
 
 
@@ -181,7 +181,8 @@ def test_reported_and_unreported_native_search_entries(tmp_path):
     (">sp|P1|TEST OX=9606\nMAK\n", "taxon"),
 ))
 def test_malformed_declared_fasta_rejected(tmp_path, text, error):
-    from orfdata import ReferenceContext, SourceAsset
+    from orfdata import ReferenceContext
+    from orfdata.measurements import SourceAsset
 
     path = tmp_path / "test.fasta"
     path.write_text(text)
@@ -195,7 +196,8 @@ def test_malformed_declared_fasta_rejected(tmp_path, text, error):
 
 
 def test_arbitrary_taxon_is_scoped_without_mammal_defaults(tmp_path):
-    from orfdata import ReferenceContext, SourceAsset
+    from orfdata import ReferenceContext
+    from orfdata.measurements import SourceAsset
 
     path = tmp_path / "test.fasta"
     path.write_text(">tr|TEST|TEST_ODD Test sequence OX=123456789\nMAK\n")

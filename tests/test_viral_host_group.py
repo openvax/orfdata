@@ -4,9 +4,9 @@ import csv
 
 from conftest import serve_records, viral_documents
 
-from orfdata import download_viral_references, viral_references
 from orfdata.genbank import parse
 from orfdata.reference import species_taxon
+from orfdata.viral import download_viral_references, viral_references
 from orfdata.viral_annotation import genus, source_host
 
 
