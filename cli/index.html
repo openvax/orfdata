@@ -1376,6 +1376,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#migrating-scripts-before-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrating scripts before 1.0.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#migrating-scripts-from-042-or-043" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1624,6 +1635,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#migrating-scripts-before-100" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Migrating scripts before 1.0.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#migrating-scripts-from-042-or-043" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1674,8 +1696,7 @@ anything. Use <code>--cache-root DIR</code> if your data
 lives outside the default cache, and <code>--verify</code> when you want to hash local files.</p>
 <h2 id="finding-commands">Finding commands<a class="headerlink" href="#finding-commands" title="Permanent link">&para;</a></h2>
 <p><code>orfdata help COMMAND</code> and <code>orfdata COMMAND --help</code> are equivalent. Bare command
-groups such as <code>orfdata datasets</code> show their subcommands. <code>download</code> and
-<code>downloads</code> are aliases for <code>data</code>.</p>
+groups such as <code>orfdata datasets</code> show their subcommands.</p>
 <p>The Tab key completes commands, subcommands, options and the values an option
 lists, such as <code>orfdata data list --kind</code>. Turn it on once with
 <code>activate-global-python-argcomplete</code>, for every command that supports
@@ -1852,11 +1873,32 @@ stderr. Scripts that read it from there (<code>2&gt; summary.json</code>) should
 and <code>proteome ... --output FILE --json &gt; summary.json</code>. <code>proteome --json</code>
 without <code>--output</code> is now a command-line mistake (exit 2) rather than FASTA on
 stdout and JSON on stderr.</p>
+<h2 id="migrating-scripts-before-100">Migrating scripts before 1.0.0<a class="headerlink" href="#migrating-scripts-before-100" title="Permanent link">&para;</a></h2>
+<p>The following spellings warn in 0.x and are scheduled for removal in 1.0.0.
+Keep the same filters and output options when changing the command.</p>
+<table>
+<thead>
+<tr>
+<th>Previous command</th>
+<th>Supported command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orfdata download list</code> or <code>orfdata downloads list</code></td>
+<td><code>orfdata data list</code></td>
+</tr>
+<tr>
+<td><code>orfdata --gene TPST1</code></td>
+<td><code>orfdata query --gene TPST1</code></td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>orfdata data fetch</code> to install resources. Keep using <code>orfdata genomes names</code>
+and <code>orfdata genomes contigs</code> for genome-specific queries.</p>
 <h2 id="migrating-scripts-from-042-or-043">Migrating scripts from 0.42 or 0.43<a class="headerlink" href="#migrating-scripts-from-042-or-043" title="Permanent link">&para;</a></h2>
 <p>Bare <code>orfdata</code> now shows help. Use <code>orfdata query --json</code> for the previous
-unfiltered JSON catalogue export. Existing root query flags (for example,
-<code>orfdata --gene TPST1</code>) still select the same records, with a human preview by
-default.</p>
+unfiltered JSON catalogue export. For a human-readable preview, use <code>orfdata query</code>.</p>
 <p>Add <code>--json</code> to management commands or ORF queries whose JSON output your script
 parses. Add <code>--format jsonl</code> to dataset queries or paired-measurement exports to
 retain their previous streaming representation. Explicit FASTA, TSV and GTF

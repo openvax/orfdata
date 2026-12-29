@@ -2029,8 +2029,8 @@ queries. To require actual peptide records or named ribosome studies, use:</p>
 <p>The CLI uses <code>--evidence ms --require-resolved</code>. The <code>orfdata</code> query command
 also takes the Ribo-seq and MS requirements of
 <a href="../proteome/#command-line"><code>orfdata proteome</code></a>:</p>
-<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>--min-ribo-seq-studies<span class="w"> </span><span class="m">2</span><span class="w"> </span>--min-ms-peptides<span class="w"> </span><span class="m">2</span><span class="w"> </span>--format<span class="w"> </span>tsv
-orfdata<span class="w"> </span>--gene<span class="w"> </span>TPST1<span class="w"> </span>--min-ribo-seq-studies<span class="w"> </span><span class="m">2</span><span class="w"> </span>--min-ms-peptides<span class="w"> </span><span class="m">1</span><span class="w"> </span>--either
+<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>query<span class="w"> </span>--min-ribo-seq-studies<span class="w"> </span><span class="m">2</span><span class="w"> </span>--min-ms-peptides<span class="w"> </span><span class="m">2</span><span class="w"> </span>--format<span class="w"> </span>tsv
+orfdata<span class="w"> </span>query<span class="w"> </span>--gene<span class="w"> </span>TPST1<span class="w"> </span>--min-ribo-seq-studies<span class="w"> </span><span class="m">2</span><span class="w"> </span>--min-ms-peptides<span class="w"> </span><span class="m">1</span><span class="w"> </span>--either
 </code></pre></div>
 <p>Uniqueness and review filters
 always require resolved peptide observations. Summaries never create peptide
@@ -2131,8 +2131,22 @@ remains outside the current API.</p>
 catalogue, while still reading user-supplied legacy <code>isovar.uorf_evidence.v1</code>
 files via <code>load_uorf_catalog(path)</code>). Both <code>load_uorf_catalog()</code> and the
 <code>UORFCatalog</code> / <code>UORFRecord</code> / <code>UORFPeptide</code> aliases are deprecated and
-scheduled for removal in <code>orfdata 1.0.0</code>; new code should use the broader
-<code>load_catalog()</code> API.</p>
+scheduled for removal in <code>orfdata 1.0.0</code>. Use <code>ORFCatalog</code>, <code>ORFRecord</code> and
+<code>PeptideEvidence</code>. When constructing records, supply the species, taxon and source
+explicitly. Use <code>TranscriptORF</code> for the type previously called <code>ReferenceORF</code>.</p>
+<p><code>load_catalog()</code> includes other ORF classes. To keep the upstream-only selection
+and the original record order, filter both upstream biotypes explicitly.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata</span><span class="w"> </span><span class="kn">import</span> <span class="n">ORFCatalog</span><span class="p">,</span> <span class="n">load_catalog</span>
+
+<span class="n">catalog</span> <span class="o">=</span> <span class="n">load_catalog</span><span class="p">()</span>
+<span class="n">upstream</span> <span class="o">=</span> <span class="n">ORFCatalog</span><span class="p">(</span>
+    <span class="p">[</span><span class="n">record</span> <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">catalog</span><span class="o">.</span><span class="n">records</span> <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">biotype</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"uORF"</span><span class="p">,</span> <span class="s2">"uoORF"</span><span class="p">)],</span>
+    <span class="n">catalog</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>For optional catalogues, import <code>CatalogRegistry</code> from <code>orfdata.catalogs</code>.
+Use <code>orfdata.datasets</code> for <code>DatasetRegistry</code> and <code>orfdata.rna</code> for <code>SourceRNA</code>.
+Specialized imports from the package root are deprecated through 0.x.</p>
 <h2 id="other-species">Other species<a class="headerlink" href="#other-species" title="Permanent link">&para;</a></h2>
 <p><a href="../species/">ReferenceContext and ScopedTarget</a> keep taxa, strains, assemblies
 and annotation versions separate. Custom genomes without species/taxonomy need
