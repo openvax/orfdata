@@ -1,3 +1,7 @@
+# 0.86.1
+
+- Reject unterminated quoted fields in reference tables before they can swallow subsequent rows (#296).
+
 # 0.86.0
 
 - **Breaking API change (#292).** Use `SimpleTranslationEfficiency`, `OrthrusTranslationEfficiency` and `UTRLMTranslationEfficiency`. The corresponding functions are `load_simple_translation_efficiency`, `train_simple_translation_efficiency`, `simple_translation_efficiency_path`, `download_translation_efficiency_training_data` and `load_translation_efficiency_training_data`.

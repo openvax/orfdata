@@ -103,7 +103,7 @@ def read_table(raw, *, schema, columns, numeric=(), name="reference table"):
     # loudly instead of letting pandas infer an implicit index (#241).
     expected_columns = tuple(columns)
     try:
-        reader = csv.reader(body, delimiter="\t")
+        reader = csv.reader(body, delimiter="\t", strict=True)
         header = next(reader, None)
         if header is None or tuple(header) != expected_columns:
             raise ValueError(f"Unsupported {name} columns: {header or []}")
