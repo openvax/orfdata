@@ -1,6 +1,6 @@
 # Transcript-wide translation initiation site (TIS) models
 
-ORFdata 0.81.0, 25 December 2026
+ORFdata 0.88.0, 29 December 2026
 
 `orfdata.models` evaluates competing **translation initiation sites (TIS)**
 (also called **translation start sites** in
@@ -79,7 +79,7 @@ layers separate:
 | **Reference annotation** | `annotation_anchor`, `transcript.cds_start`, `transcript.cds_end`, `candidate.is_annotated_start` | Coordinates declared by the reference annotation; unchanged regardless of model rank or tier. |
 | **Candidate codons in sequence** | `candidates[*]` (`start_offset`, `codon`, `stop_offset`, `aa_length`, `route`, `kozak`) | Every eligible start triplet enumerated directly from the supplied transcript or assembled RNA sequence (zero-based 5′-to-3′ offsets). |
 | **Experimental evidence** | `candidates[*].support` (`StartEvidence`), `has_start_specific_evidence` | Supplied experimental assays attached to exact start offsets. Start-specific assays (`initiation_footprint`, `n_terminal_peptide`, `riboseq_orf`, `reporter_preferred`, `internal_initiation_element`) identify the start site; ordinary ribosome occupancy, shared internal MS peptides, and RNA junction reads may support a reference ORF without identifying its exact start codon and do not select a TIS. **Never carry reference-ORF experimental evidence over to mutant start usage.** |
-| **Model predictions** | `candidates[*].scores` (`noderer2014`, optional `titer_context` / `titer_combined`), `leading_initiation`, `canonical_output`, `ranked_candidates` | Sequence-context model outputs (Noderer relative reporter units with 95% bounds, optional TITER context scores, qualitative canonical protein output direction). Predictions retain units, competing alternatives, disagreement reasons (`model_conflicts`), and explicit missingness (`value=None` with `unavailable_reason`); unresolved choices stay `unresolved_alternatives`. |
+| **Model predictions** | `candidates[*].scores` (`noderer2014`, optional `titer_context` / `titer_combined` or `translationai`), `leading_initiation`, `canonical_output`, `ranked_candidates` | Sequence-context model outputs (Noderer relative reporter units with 95% bounds, optional TITER context scores, qualitative canonical protein output direction). Predictions retain units, competing alternatives, disagreement reasons (`model_conflicts`), and explicit missingness (`value=None` with `unavailable_reason`); unresolved choices stay `unresolved_alternatives`. |
 
 ## Connecting to Varcode
 
@@ -243,6 +243,44 @@ routes fails on full transcripts (9.8–9.9%). For the full reproducible
 benchmarks across ORFdata evidence, Sample et al., Ambrosini et al., Plassmeyer
 et al., Diaz de Arce et al., and all 18 curated clinical controls, see
 [Initiation model benchmarks](initiation-benchmarks.md).
+
+## Compare optional start-site scores
+
+`get_tis_scorer` accepts `"titer"` and `"translationai"`. Both add scores
+to the same candidate report and leave the default start selection unchanged.
+The baseline already reports Noderer and Kozak context.
+
+```python
+from orfdata.models import TranscriptInput, enumerate_candidates, get_tis_scorer
+
+scorer = get_tis_scorer("translationai")
+candidates = enumerate_candidates(
+    TranscriptInput(transcript_sequence), extra_scorers=(scorer,)
+)
+for site in candidates:
+    score = site.score_by_model("translationai")
+    print(site.start_offset, score.value, score.unavailable_reason)
+```
+
+Supply the mature human transcript in the 5′ to 3′ direction. Coordinates
+are zero-based offsets of the first codon base. TranslationAI processes the
+whole sequence once per ensemble member and uses the initiation channel,
+with up to 1,000 flanking bases on each side of a position. Use
+`scorer.score_batch(sequence, offsets, 1)` to request specific sites.
+Ambiguous transcripts and nonstandard translation tables yield missing scores.
+
+Install `orfdata[translationai]` in an environment that supports TensorFlow.
+Obtain the [five published models](https://github.com/rnasys/TranslationAI/tree/920ff069ec8e33bfdb6b5ab1d7d496077b00d769/translationai/models)
+under the [authors' terms](https://github.com/rnasys/TranslationAI/blob/920ff069ec8e33bfdb6b5ab1d7d496077b00d769/README.md).
+Set `ORFDATA_TRANSLATIONAI_WEIGHTS_DIR` to their directory. ORFdata checks
+all five digests before loading any model. TranslationAI never downloads weights.
+For TITER, downloading missing weights requires an explicit `download=True`.
+
+The [human pilot](https://github.com/openvax/orfdata/tree/main/experiments/2026-12-29_codex_translationai)
+separates genes on the [published test chromosomes](https://pmc.ncbi.nlm.nih.gov/articles/PMC11244891/)
+from potential training overlap. Only five of the pilot's transcripts with a
+catalogued upstream AUG were on test chromosomes. Treat the results as
+exploratory. Model scores cannot establish translation in a particular tissue.
 
 ## Optional TITER context scores (`#257`)
 

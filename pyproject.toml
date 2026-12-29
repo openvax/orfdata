@@ -40,6 +40,7 @@ dependencies = [
 canine-extraction = ["apsw>=3.54,<4"]
 # Optional TITER context score reader (pure-NumPy inference over HDF5 weights).
 titer = ["h5py>=3.10,<4"]
+translationai = ["tf-keras>=2.18,<3"]
 ribonn = ["torch>=2.6,<3"]
 viennarna = ["ViennaRNA>=2.6,<3"]
 # gb-io and biopython are development dependencies only, used as independent
