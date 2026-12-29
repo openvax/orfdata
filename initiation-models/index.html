@@ -661,6 +661,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#compare-optional-start-site-scores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compare optional start-site scores
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#optional-titer-context-scores-257" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1780,6 +1791,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#compare-optional-start-site-scores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compare optional start-site scores
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#optional-titer-context-scores-257" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1911,7 +1933,7 @@
 
 
 <h1 id="transcript-wide-translation-initiation-site-tis-models">Transcript-wide translation initiation site (TIS) models<a class="headerlink" href="#transcript-wide-translation-initiation-site-tis-models" title="Permanent link">&para;</a></h1>
-<p>ORFdata 0.81.0, 25 December 2026</p>
+<p>ORFdata 0.88.0, 29 December 2026</p>
 <p><code>orfdata.models</code> evaluates competing <strong>translation initiation sites (TIS)</strong>
 (also called <strong>translation start sites</strong> in
 <a href="https://github.com/openvax/varcode">Varcode</a>) and candidate open reading
@@ -1995,7 +2017,7 @@ layers separate:</p>
 </tr>
 <tr>
 <td><strong>Model predictions</strong></td>
-<td><code>candidates[*].scores</code> (<code>noderer2014</code>, optional <code>titer_context</code> / <code>titer_combined</code>), <code>leading_initiation</code>, <code>canonical_output</code>, <code>ranked_candidates</code></td>
+<td><code>candidates[*].scores</code> (<code>noderer2014</code>, optional <code>titer_context</code> / <code>titer_combined</code> or <code>translationai</code>), <code>leading_initiation</code>, <code>canonical_output</code>, <code>ranked_candidates</code></td>
 <td>Sequence-context model outputs (Noderer relative reporter units with 95% bounds, optional TITER context scores, qualitative canonical protein output direction). Predictions retain units, competing alternatives, disagreement reasons (<code>model_conflicts</code>), and explicit missingness (<code>value=None</code> with <code>unavailable_reason</code>); unresolved choices stay <code>unresolved_alternatives</code>.</td>
 </tr>
 </tbody>
@@ -2266,6 +2288,37 @@ routes fails on full transcripts (9.8–9.9%). For the full reproducible
 benchmarks across ORFdata evidence, Sample et al., Ambrosini et al., Plassmeyer
 et al., Diaz de Arce et al., and all 18 curated clinical controls, see
 <a href="../initiation-benchmarks/">Initiation model benchmarks</a>.</p>
+<h2 id="compare-optional-start-site-scores">Compare optional start-site scores<a class="headerlink" href="#compare-optional-start-site-scores" title="Permanent link">&para;</a></h2>
+<p><code>get_tis_scorer</code> accepts <code>"titer"</code> and <code>"translationai"</code>. Both add scores
+to the same candidate report and leave the default start selection unchanged.
+The baseline already reports Noderer and Kozak context.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">orfdata.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">TranscriptInput</span><span class="p">,</span> <span class="n">enumerate_candidates</span><span class="p">,</span> <span class="n">get_tis_scorer</span>
+
+<span class="n">scorer</span> <span class="o">=</span> <span class="n">get_tis_scorer</span><span class="p">(</span><span class="s2">"translationai"</span><span class="p">)</span>
+<span class="n">candidates</span> <span class="o">=</span> <span class="n">enumerate_candidates</span><span class="p">(</span>
+    <span class="n">TranscriptInput</span><span class="p">(</span><span class="n">transcript_sequence</span><span class="p">),</span> <span class="n">extra_scorers</span><span class="o">=</span><span class="p">(</span><span class="n">scorer</span><span class="p">,)</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">site</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+    <span class="n">score</span> <span class="o">=</span> <span class="n">site</span><span class="o">.</span><span class="n">score_by_model</span><span class="p">(</span><span class="s2">"translationai"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">site</span><span class="o">.</span><span class="n">start_offset</span><span class="p">,</span> <span class="n">score</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">score</span><span class="o">.</span><span class="n">unavailable_reason</span><span class="p">)</span>
+</code></pre></div>
+<p>Supply the mature human transcript in the 5′ to 3′ direction. Coordinates
+are zero-based offsets of the first codon base. TranslationAI processes the
+whole sequence once per ensemble member and uses the initiation channel,
+with up to 1,000 flanking bases on each side of a position. Use
+<code>scorer.score_batch(sequence, offsets, 1)</code> to request specific sites.
+Ambiguous transcripts and nonstandard translation tables yield missing scores.</p>
+<p>Install <code>orfdata[translationai]</code> in an environment that supports TensorFlow.
+Obtain the <a href="https://github.com/rnasys/TranslationAI/tree/920ff069ec8e33bfdb6b5ab1d7d496077b00d769/translationai/models">five published models</a>
+under the <a href="https://github.com/rnasys/TranslationAI/blob/920ff069ec8e33bfdb6b5ab1d7d496077b00d769/README.md">authors' terms</a>.
+Set <code>ORFDATA_TRANSLATIONAI_WEIGHTS_DIR</code> to their directory. ORFdata checks
+all five digests before loading any model. TranslationAI never downloads weights.
+For TITER, downloading missing weights requires an explicit <code>download=True</code>.</p>
+<p>The <a href="https://github.com/openvax/orfdata/tree/main/experiments/2026-12-29_codex_translationai">human pilot</a>
+separates genes on the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11244891/">published test chromosomes</a>
+from potential training overlap. Only five of the pilot's transcripts with a
+catalogued upstream AUG were on test chromosomes. Treat the results as
+exploratory. Model scores cannot establish translation in a particular tissue.</p>
 <h2 id="optional-titer-context-scores-257">Optional TITER context scores (<code>#257</code>)<a class="headerlink" href="#optional-titer-context-scores-257" title="Permanent link">&para;</a></h2>
 <p>ORFdata supports optional local inference for TITER (Zhang et al.,
 <em>Bioinformatics</em> 2017; PMC5870772, upstream revision
