@@ -8,21 +8,12 @@ from pathlib import Path
 import pytest
 from test_measurements import definition, write_dataset
 
-from orfdata import (
-    Assay,
-    DatasetManifest,
-    Measurement,
-    OrthologyMapping,
-    QuantitativeDataset,
-    ReferenceContext,
-    Sample,
-    ScopedTarget,
-    SourceAsset,
-    SourceRNA,
-    TranscriptORF,
-)
+from orfdata import ReferenceContext, ScopedTarget, TranscriptORF
 from orfdata.cli import run
-from orfdata.pairing import AssayPair, MatchedMeasurements, TargetRelation
+from orfdata.dataset import QuantitativeDataset
+from orfdata.measurements import Assay, DatasetManifest, Measurement, Sample, SourceAsset
+from orfdata.pairing import AssayPair, MatchedMeasurements, OrthologyMapping, TargetRelation
+from orfdata.rna import SourceRNA
 
 
 def test_native_regions_roundtrip_and_cli(tmp_path, capsys):

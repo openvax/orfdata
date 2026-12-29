@@ -12,8 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import DatasetManifest, DatasetRegistry, ReferenceContext, ScopedTarget, build_dataset
+from orfdata import ReferenceContext, ScopedTarget
 from orfdata.cli import run
+from orfdata.datasets import DatasetRegistry, build_dataset
+from orfdata.measurements import DatasetManifest
 from orfdata.sources.kaabinejadian import import_ligands, irt_rules, irt_standard, peptide_sequence
 from orfdata.sources.peptideatlas import import_build
 

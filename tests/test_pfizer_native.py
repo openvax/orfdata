@@ -13,8 +13,9 @@ from test_pfizer_evidence import build
 from test_pfizer_evidence import source as source
 from test_pfizer_lineage import quantification
 
-from orfdata import QuantitativeDataset, SourceAsset
+from orfdata.dataset import QuantitativeDataset
 from orfdata.datasets import build_dataset
+from orfdata.measurements import SourceAsset
 from orfdata.sources import importer, search_references
 from orfdata.sources.pfizer import TABLE_COLUMNS, _audit, protein_manifest
 from orfdata.sources.pfizer_attribution import CanineEvidence
@@ -101,7 +102,8 @@ def test_complete_build_preserves_measurements_memberships_and_summary_context(i
 
 @pytest.mark.parametrize("source", ["synthetic-memberships"], indirect=True)
 def test_common_mapping_and_relationship_queries_preserve_native_assignments(inputs, tmp_path):
-    from orfdata import TargetMapping, TargetRelation
+    from orfdata.measurements import TargetMapping
+    from orfdata.pairing import TargetRelation
 
     paths, manifest, _ = inputs
     dataset = import_native(paths, tmp_path / "common.sqlite", manifest)
@@ -206,7 +208,7 @@ def test_release_manifest_factory_refuses_a_partial_fixture_selection(inputs, tm
     assert dataset.counts["measurement"] == 429
     assert CanineEvidence(dataset.path).summary_group("A0A5F4CET6")["baseline"]["dataset_id"] == baseline.dataset_id
 
-    from orfdata import DatasetRegistry
+    from orfdata.datasets import DatasetRegistry
     from tools.package_sqlite_archive import archive_verified
 
     archived = archive_verified(paths["evidence.sqlite"], tmp_path / "parts", member="evidence.sqlite",

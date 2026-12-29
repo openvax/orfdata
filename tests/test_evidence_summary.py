@@ -18,8 +18,8 @@ from orfdata import (
     ReferenceContext,
     ScopedTarget,
     load_catalog,
-    load_uorf_catalog,
 )
+from orfdata.catalog import load_uorf_catalog
 from orfdata.cli import run
 
 EXAMPLES = json.loads((Path(__file__).parent / "data/aggregate_evidence.json").read_text())["examples"]
@@ -157,10 +157,10 @@ def test_cli_resolution_and_native_summary_export(tmp_path, capsys):
     record = ORFRecord.from_model(model(), ORFEvidence(summaries=(s,)))
     path = tmp_path / "catalog.json"
     path.write_text(json.dumps(catalog(record).to_dict()))
-    run(["--catalog", str(path), "--evidence", "ms", "--json"])
+    run(["query", "--catalog", str(path), "--evidence", "ms", "--json"])
     result = json.loads(capsys.readouterr().out)
     assert result["records"][0]["summaries"] == [s.to_dict()]
-    run(["--catalog", str(path), "--evidence", "ms", "--require-resolved", "--json"])
+    run(["query", "--catalog", str(path), "--evidence", "ms", "--require-resolved", "--json"])
     assert json.loads(capsys.readouterr().out)["records"] == []
 
 
@@ -172,7 +172,7 @@ def test_tsv_exports_native_summaries_including_unknown_zero_and_empty(tmp_path,
     plain = ORFRecord.from_model(model(orf_id="plain"))
     path = tmp_path / "catalog.json"
     path.write_text(json.dumps(ORFCatalog([supported, plain], catalog(plain).metadata).to_dict()))
-    run(["--catalog", str(path), "--format", "tsv"])
+    run(["query", "--catalog", str(path), "--format", "tsv"])
     rows = csv.DictReader(io.StringIO(capsys.readouterr().out), delimiter="\t")
     exported = {row["orf_id"]: json.loads(row["summaries_json"]) for row in rows}
     assert exported == {model().orf_id: [s.to_dict() for s in summaries], "plain": []}
@@ -182,14 +182,14 @@ def test_tsv_exports_native_summaries_including_unknown_zero_and_empty(tmp_path,
 
 
 def test_legacy_upstream_tsv_keeps_columns_and_rejects_aggregate_evidence(tmp_path, capsys):
-    run(["--gene", "TPST1", "--format", "tsv"], catalog_loader=lambda path: load_uorf_catalog())
+    run(["query", "--gene", "TPST1", "--format", "tsv"], catalog_loader=load_uorf_catalog)
     header = capsys.readouterr().out.splitlines()[0].split("\t")
     assert header[-1] == "initiation_context_json" and "summaries_json" not in header
     record = ORFRecord.from_model(model(orf_type="uORF"), ORFEvidence(summaries=(summary(),)))
     path = tmp_path / "catalog.json"
     path.write_text(json.dumps(catalog(record).to_dict()))
     with pytest.raises(SystemExit):
-        run(["--catalog", str(path), "--format", "tsv"], catalog_loader=load_uorf_catalog)
+        run(["query", "--catalog", str(path), "--format", "tsv"], catalog_loader=load_uorf_catalog)
     assert "use --format json" in capsys.readouterr().err
 
 

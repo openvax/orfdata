@@ -7,15 +7,11 @@ import pandas as pd
 import pytest
 from conftest import _genbank, serve_records
 
-from orfdata import (
-    download_viral_references,
-    viral_panel_coverage,
-    viral_reference_summary,
-    viral_registry,
-)
+from orfdata import viral_registry
 from orfdata.record_sources import GENBANK_SOURCE, reference_source
 from orfdata.reference_ledger import ledger_table, write_ledger
 from orfdata.reference_table import CheckedTSV, _packaged, write_table
+from orfdata.viral import download_viral_references, viral_panel_coverage, viral_reference_summary
 from orfdata.viral_registry import (
     INVENTORY_COLUMNS,
     INVENTORY_NUMERIC,

@@ -9,7 +9,9 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from orfdata import DatasetManifest, DatasetRegistry, ScopedTarget, build_dataset
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry, build_dataset
+from orfdata.measurements import DatasetManifest
 from orfdata.sources.wang import SERIES, _number, import_tissue
 
 ROOT = Path(__file__).parent / "data/wang"

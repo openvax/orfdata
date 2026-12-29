@@ -7,15 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import (
-    MS,
-    CatalogRegistry,
-    RiboSeq,
-    catalog_status,
-    extra_orfs,
-    install_species,
-    load_catalog,
-)
+from orfdata import MS, RiboSeq, catalog_status, extra_orfs, load_catalog
+from orfdata.catalogs import CatalogRegistry
+from orfdata.install import install_species
 
 FIXTURES = Path(__file__).parent / "data/ncorf_mammals"
 FILES = dict(bed="mouse.bed", proteins="mouse.pep.fa", table="S3.xlsx", gtf="ensembl107.gtf.gz")
@@ -165,6 +159,6 @@ def test_tsv_export_has_the_declared_start_codon(registry, tmp_path, capsys):
     catalog = registry.open("ncorf-mammals-mouse")
     path = tmp_path / "chang.json"
     path.write_text(__import__("json").dumps(catalog.to_dict()))
-    run(["--catalog", str(path), "--format", "tsv"])
+    run(["query", "--catalog", str(path), "--format", "tsv"])
     rows = list(csv.DictReader(capsys.readouterr().out.splitlines(), delimiter="\t"))
     assert len(rows) == 5 and {r["orf_id"]: r["start_codon"] for r in rows}["10_100323141_100313880_-"] == "GTG"

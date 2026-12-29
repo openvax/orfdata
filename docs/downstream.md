@@ -192,8 +192,8 @@ For the models alone, without building a proteome, the query command writes the
 same GTF rows for any selection:
 
 ```sh
-orfdata --evidence ms --format gtf > ncorfs.gtf
-orfdata --gene LARP4B --format gtf
+orfdata query --evidence ms --format gtf > ncorfs.gtf
+orfdata query --gene LARP4B --format gtf
 ```
 
 Two deliberate choices in that file:

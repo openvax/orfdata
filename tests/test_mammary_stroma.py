@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import AssayPair, DatasetManifest, DatasetRegistry
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import DatasetManifest
+from orfdata.pairing import AssayPair
 from orfdata.sources.mammary_stroma import (
     clinical_cases,
     geo_samples,

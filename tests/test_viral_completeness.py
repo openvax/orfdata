@@ -10,7 +10,7 @@ from conftest import (
     viral_documents,
 )
 
-from orfdata import download_viral_references, viral_annotation_survey
+from orfdata.viral import download_viral_references, viral_annotation_survey
 
 UNANNOTATED = "ATG" + "GCT" * 5 + "TAA" + "ACGT" * 10
 FIRST = "ATG" + "GCT" * 8 + "TAA" + "ACGT" * 10

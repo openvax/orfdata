@@ -2,8 +2,8 @@
 
 from conftest import serve_records, viral_documents
 
-from orfdata import download_viral_references
 from orfdata.fasta import read_fasta
+from orfdata.viral import download_viral_references
 
 
 def test_a_shared_source_protein_id_is_written_once_per_record_and_reads_back(

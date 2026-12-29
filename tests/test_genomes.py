@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import install_genome, load_genome, pinned_genomes
+from orfdata import load_genome
 from orfdata.cli import run
+from orfdata.genomes import install_genome, pinned_genomes
 
 FIXTURES = Path(__file__).parent / "data/openprot"
 
@@ -240,7 +241,7 @@ def test_older_t2t_versions_say_why_their_coordinates_differ():
 
 
 def test_t2t_contigs_match_ncbis_assembly_report_and_ucscs_aliases():
-    from orfdata import contig_aliases
+    from orfdata.genomes import contig_aliases
 
     report = T2T / "GCA_009914755.4_T2T-CHM13v2.0_assembly_report.txt"
     frame = contig_aliases("t2t-chm13")
@@ -259,7 +260,7 @@ def test_t2t_contigs_match_ncbis_assembly_report_and_ucscs_aliases():
 
 
 def test_each_t2t_name_lists_only_the_contigs_its_files_share_with_the_pin():
-    from orfdata import contig_aliases
+    from orfdata.genomes import contig_aliases
 
     everything = set(contig_aliases("t2t-chm13")["name"])
     for name in T2T_NAMES:
@@ -288,7 +289,8 @@ def test_a_t2t_name_that_is_not_installed_names_the_pins_install_command(tmp_pat
 
 
 def test_an_installed_genome_opens_under_each_of_its_names(tmp_path, monkeypatch):
-    from orfdata import contig_aliases, genomes, reference_names
+    from orfdata import genomes
+    from orfdata.genomes import contig_aliases, reference_names
 
     paths, pins = slice_pins(tmp_path)
     pins["mouse-slice"].update(
@@ -396,7 +398,7 @@ def test_the_packaged_rcrs_annotation_spells_ncbis_rcrs():
 
 
 def test_the_rcrs_files_contig_table_names_their_chrm_by_its_accession():
-    from orfdata import contig_aliases
+    from orfdata.genomes import contig_aliases
 
     for name in ("chm13v2.0_maskedY_rCRS", "chm13v2.0_maskedY.rCRS"):
         frame = contig_aliases(name)

@@ -9,24 +9,20 @@ from datetime import datetime, timezone
 import pytest
 import requests
 
-from orfdata import (
+from orfdata import ReferenceContext, TermsNotAccepted, catalog_status
+from orfdata.cli import run
+from orfdata.cli_parser import ArgumentParser, share_cache_root, share_option
+from orfdata.data_resources import data_info, fetch_data
+from orfdata.datasets import DatasetRegistry
+from orfdata.downloads import (
     ACQUISITION_ACTIONS,
     RESOURCE_STATES,
-    DatasetManifest,
-    DatasetRegistry,
-    ReferenceContext,
-    SourceAsset,
-    TermsNotAccepted,
     acquisition_action,
-    catalog_status,
-    data_info,
-    fetch_data,
     list_data,
     normalize_status,
 )
-from orfdata.cli import run
-from orfdata.cli_parser import ArgumentParser, share_cache_root, share_option
 from orfdata.liftover import download_chain, pinned_chains
+from orfdata.measurements import DatasetManifest, SourceAsset
 from orfdata.net import USER_AGENT, fetch, parse_retry_after
 from orfdata.record_sources import (
     AUTHENTICATED_REQUEST_INTERVAL,
@@ -334,7 +330,8 @@ def test_mismatched_reference_and_asset_exits_2(tmp_path, monkeypatch, capsys):
     from test_measurements import definition as dataset_definition
     from test_measurements import write_dataset
 
-    from orfdata import SearchReferenceSpec, dataset_cli, datasets
+    from orfdata import dataset_cli, datasets
+    from orfdata.search_reference import SearchReferenceSpec
 
     f1 = tmp_path / "ref1.fasta"
     f1.write_text(">P1\nMAAA\n")

@@ -7,21 +7,20 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import (
-    Assay,
+from orfdata import ScopedTarget
+from orfdata.cli import run
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import Assay, Measurement
+from orfdata.pairing import (
+    PAIRING_BASES,
     AssayPair,
-    DatasetRegistry,
     MatchedMeasurements,
-    Measurement,
     OrthologyComparison,
     OrthologyMapping,
-    QuantitativeDataset,
-    ScopedTarget,
     TargetRelation,
     compare_orthologs,
 )
-from orfdata.cli import run
-from orfdata.pairing import PAIRING_BASES
 
 
 @pytest.fixture

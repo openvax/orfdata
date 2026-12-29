@@ -9,7 +9,6 @@ import pytest
 
 from orfdata import (
     MS,
-    CatalogRegistry,
     ORFCatalog,
     ORFModel,
     ORFRecord,
@@ -19,6 +18,7 @@ from orfdata import (
     load_catalog,
     merge_catalogs,
 )
+from orfdata.catalogs import CatalogRegistry
 from orfdata.sources.gencode_riboseq import (
     GENCODE_ORF_GLOSSARY,
     gencode_phase2_coverage,

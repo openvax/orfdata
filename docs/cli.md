@@ -24,8 +24,7 @@ lives outside the default cache, and `--verify` when you want to hash local file
 ## Finding commands
 
 `orfdata help COMMAND` and `orfdata COMMAND --help` are equivalent. Bare command
-groups such as `orfdata datasets` show their subcommands. `download` and
-`downloads` are aliases for `data`.
+groups such as `orfdata datasets` show their subcommands.
 
 The Tab key completes commands, subcommands, options and the values an option
 lists, such as `orfdata data list --kind`. Turn it on once with
@@ -150,12 +149,23 @@ and `proteome ... --output FILE --json > summary.json`. `proteome --json`
 without `--output` is now a command-line mistake (exit 2) rather than FASTA on
 stdout and JSON on stderr.
 
+## Migrating scripts before 1.0.0
+
+The following spellings warn in 0.x and are scheduled for removal in 1.0.0.
+Keep the same filters and output options when changing the command.
+
+| Previous command | Supported command |
+| --- | --- |
+| `orfdata download list` or `orfdata downloads list` | `orfdata data list` |
+| `orfdata --gene TPST1` | `orfdata query --gene TPST1` |
+
+Use `orfdata data fetch` to install resources. Keep using `orfdata genomes names`
+and `orfdata genomes contigs` for genome-specific queries.
+
 ## Migrating scripts from 0.42 or 0.43
 
 Bare `orfdata` now shows help. Use `orfdata query --json` for the previous
-unfiltered JSON catalogue export. Existing root query flags (for example,
-`orfdata --gene TPST1`) still select the same records, with a human preview by
-default.
+unfiltered JSON catalogue export. For a human-readable preview, use `orfdata query`.
 
 Add `--json` to management commands or ORF queries whose JSON output your script
 parses. Add `--format jsonl` to dataset queries or paired-measurement exports to

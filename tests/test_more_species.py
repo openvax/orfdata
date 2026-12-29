@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import CatalogRegistry, RiboSeq, catalog_status, extra_orfs, load_catalog
+from orfdata import RiboSeq, catalog_status, extra_orfs, load_catalog
+from orfdata.catalogs import CatalogRegistry
 from orfdata.reference import canonical_species
 
 RIBORF, CHANG = Path(__file__).parent / "data/riborf", Path(__file__).parent / "data/ncorf_mammals"

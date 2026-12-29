@@ -9,8 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import DatasetManifest, DatasetRegistry, QuantitativeDataset, build_dataset
 from orfdata.cli import run
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry, build_dataset
+from orfdata.measurements import DatasetManifest
 from orfdata.sources.pfizer import import_protein, protein_manifest, protein_sample_id
 
 FIXTURES = Path(__file__).parent / "data/pfizer"

@@ -25,9 +25,12 @@ from test_proteome import genome as genome
 from test_proteome import make_catalog
 from test_translation import release_slice
 
-from orfdata import CatalogRegistry, DatasetManifest, DatasetRegistry, ORFCatalog
+from orfdata import ORFCatalog
+from orfdata.catalogs import CatalogRegistry
 from orfdata.cli import COMMANDS, run
 from orfdata.cli_parser import ArgumentParser
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import DatasetManifest
 from orfdata.sources.pfizer import import_protein
 
 GROUPS = ("data", "catalogs", "datasets", "genomes", "chains", "viral", "translation-efficiency")
@@ -142,7 +145,7 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
     source_args = [arg for key, path in paths.items() for arg in ("--source-path", f"{key}={path}")]
     reference_target = next(iter(DatasetRegistry().search_references(protein_name)))
     # Resolve a native accession directly from the pinned fixture FASTA.
-    from orfdata import SearchReference
+    from orfdata.search_reference import SearchReference
     search = SearchReference(paths["search.fasta"], reference_target)
     accession = next(search.entries()).target.identifier
 
@@ -405,7 +408,8 @@ def test_runtime_failures_exit_1_and_programming_errors_keep_their_traceback(mon
 
 
 def test_not_installed_errors_keep_the_types_callers_already_catch(tmp_path):
-    from orfdata import NotInstalledError, data_path, load_genome
+    from orfdata import NotInstalledError, load_genome
+    from orfdata.data_resources import data_path
 
     for call in (lambda: data_path("openprot-mouse", cache_root=tmp_path),
                  lambda: load_genome("t2t-chm13", cache_root=tmp_path)):

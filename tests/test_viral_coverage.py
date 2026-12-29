@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from orfdata import (
+from orfdata.viral import (
     download_viral_inventory,
     viral_contexts,
     viral_panel_coverage,

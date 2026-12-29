@@ -9,7 +9,7 @@ from test_pfizer_native import inputs as inputs
 from test_verify_dog_dataset import assembled as assembled
 from test_verify_dog_dataset import check
 
-from orfdata import DatasetRegistry
+from orfdata.datasets import DatasetRegistry
 from orfdata.search_reference import SearchReference
 from orfdata.sources.pfizer_attribution import CanineEvidence
 from orfdata.sources.pfizer_native import file_sha256

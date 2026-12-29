@@ -11,10 +11,10 @@ from pathlib import Path
 import pytest
 
 import orfdata.viral as viral_module
-from orfdata import (
-    SourceRNA,
+from orfdata import genbank
+from orfdata.rna import SourceRNA
+from orfdata.viral import (
     ViralReference,
-    genbank,
     viral_orfs,
     viral_reference,
     viral_reference_sequence,

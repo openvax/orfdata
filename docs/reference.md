@@ -275,8 +275,8 @@ also takes the Ribo-seq and MS requirements of
 [`orfdata proteome`](proteome.md#command-line):
 
 ```sh
-orfdata --min-ribo-seq-studies 2 --min-ms-peptides 2 --format tsv
-orfdata --gene TPST1 --min-ribo-seq-studies 2 --min-ms-peptides 1 --either
+orfdata query --min-ribo-seq-studies 2 --min-ms-peptides 2 --format tsv
+orfdata query --gene TPST1 --min-ribo-seq-studies 2 --min-ms-peptides 1 --either
 ```
 
 Uniqueness and review filters
@@ -394,8 +394,26 @@ remains outside the current API.
 catalogue, while still reading user-supplied legacy `isovar.uorf_evidence.v1`
 files via `load_uorf_catalog(path)`). Both `load_uorf_catalog()` and the
 `UORFCatalog` / `UORFRecord` / `UORFPeptide` aliases are deprecated and
-scheduled for removal in `orfdata 1.0.0`; new code should use the broader
-`load_catalog()` API.
+scheduled for removal in `orfdata 1.0.0`. Use `ORFCatalog`, `ORFRecord` and
+`PeptideEvidence`. When constructing records, supply the species, taxon and source
+explicitly. Use `TranscriptORF` for the type previously called `ReferenceORF`.
+
+`load_catalog()` includes other ORF classes. To keep the upstream-only selection
+and the original record order, filter both upstream biotypes explicitly.
+
+```python
+from orfdata import ORFCatalog, load_catalog
+
+catalog = load_catalog()
+upstream = ORFCatalog(
+    [record for record in catalog.records if record.biotype in ("uORF", "uoORF")],
+    catalog.metadata,
+)
+```
+
+For optional catalogues, import `CatalogRegistry` from `orfdata.catalogs`.
+Use `orfdata.datasets` for `DatasetRegistry` and `orfdata.rna` for `SourceRNA`.
+Specialized imports from the package root are deprecated through 0.x.
 
 ## Other species
 

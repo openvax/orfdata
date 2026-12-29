@@ -12,14 +12,14 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import UORFCatalog, UORFPeptide, UORFRecord, load_uorf_catalog
 from orfdata import build as builder
 from orfdata.build import intervals
+from orfdata.catalog import UORFCatalog, UORFPeptide, UORFRecord, load_uorf_catalog
 from orfdata.cli import run as _run
 
 
-def run(argv=None, prog=None):
-    return _run(argv, prog, catalog_loader=load_uorf_catalog)
+def run(argv, prog=None):
+    return _run(["query", *argv], prog, catalog_loader=load_uorf_catalog)
 
 
 @pytest.fixture(scope="module")
