@@ -35,6 +35,12 @@ def test_read_table_rejects_overwide_and_short_rows_while_keeping_quoted_tabs_an
     assert restored.to_dict("records") == rich.to_dict("records")
 
 
+def test_read_table_rejects_unterminated_quote_before_another_row():
+    raw = b'# schema: v1\nid\tlabel\n1\t"alpha\n2\tbeta\n'
+    with pytest.raises(ValueError, match="Unreadable reference table TSV"):
+        read_table(raw, schema="v1", columns=["id", "label"])
+
+
 def test_read_table_nullable_int64_preserves_values_above_2_to_53():
     large = (1 << 53) + 1  # 9007199254740993
     frame = pd.DataFrame(
