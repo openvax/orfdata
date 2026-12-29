@@ -1,3 +1,7 @@
+# 0.87.0
+
+- Build a catalogue offline from a directory of original, checksum-pinned downloads. Explain how to recover when the OpenProt publisher is unavailable (#272).
+
 # 0.86.3
 
 - Use supported submodule imports in tests and fixture generators. Show how to migrate CLI commands and preserve the upstream-only ORF selection before 1.0.0 (#268).

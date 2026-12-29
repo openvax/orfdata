@@ -535,12 +535,11 @@ class CatalogResourceKind:
         explicit_build = bool(cleaned.get("build"))
         use_build = explicit_build or row.acquire == "build"
         if use_build:
+            from .catalogs import catalog_source_paths
+
             manifest = registry.info(row.name, row.version)
-            assets = tuple(source.asset_id for source in manifest.sources)
-        else:
-            assets = (CATALOG_ASSET,)
-        resolved = resolve_source_paths(source_paths, assets)
-        return resolved, cleaned
+            return catalog_source_paths(manifest, source_paths), cleaned
+        return resolve_source_paths(source_paths, (CATALOG_ASSET,)), cleaned
 
     def acquire(
         self,

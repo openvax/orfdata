@@ -161,7 +161,8 @@ def fetch_data(
     invoke this function implicitly.
 
     ``source_paths`` accepts either a mapping of ``{asset: path}`` or a single
-    bare path when the resource declares exactly one asset.
+    bare path when the resource declares exactly one asset. For catalogue
+    builds, a directory supplies every original source file by filename.
 
     ``resume=True`` keeps partial downloads so an interrupted one continues
     where it stopped (DataCache's ``resume="auto"``). Partials and staging then
