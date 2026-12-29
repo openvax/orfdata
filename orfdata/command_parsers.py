@@ -310,53 +310,60 @@ def initiation_parser(prog="orfdata initiation"):
         default=None,
         help="Zero-based offset of one proposed AUG start codon; omit for transcript-wide TIS assessment",
     )
-    parser.add_argument(
+    transcript = parser.add_argument_group("Transcript-wide options (omit START_OFFSET)")
+    transcript.add_argument(
         "--cds-start",
         type=int,
         default=None,
-        help="Optional zero-based reference annotated coding start offset (transcript-wide mode)",
+        help="Optional zero-based reference annotated coding start offset",
     )
-    parser.add_argument(
+    transcript.add_argument(
         "--cds-end",
         type=int,
         default=None,
-        help="Optional zero-based exclusive reference annotated CDS end offset (transcript-wide mode)",
+        help="Optional zero-based exclusive reference annotated CDS end offset",
     )
-    parser.add_argument(
+    transcript.add_argument(
         "--table",
         type=int,
         default=1,
-        help="NCBI genetic code table ID (default: 1; transcript-wide mode)",
+        help="NCBI genetic code table ID (default: 1)",
     )
-    parser.add_argument(
+    transcript.add_argument(
         "--five-prime-complete",
         action="store_true",
-        help="Declare that offset 0 is a verified transcription start site (TSS / 5' cap; transcript-wide mode)",
+        help="Declare that offset 0 is a verified transcription start site (TSS / 5' cap)",
     )
-    parser.add_argument(
+    transcript.add_argument(
         "--include-near-cognate",
         action="store_true",
-        help="Show near-cognate CTG/GTG/TTG sites in the per-site table (transcript-wide mode)",
+        help="Show near-cognate CTG/GTG/TTG sites in the per-site table",
     )
-    parser.add_argument(
+    scoring = parser.add_argument_group("Optional TITER scoring")
+    scoring.add_argument(
+        "--titer", action="store_true",
+        help="Score with local weights from ORFDATA_TITER_WEIGHTS_DIR or the cache. No downloads.",
+    )
+    scoring.add_argument(
         "--titer-weights-dir",
         metavar="DIR",
         default=None,
-        help="Optional local directory containing TITER HDF5 weights (bestmodel_0.hdf5..31.hdf5)",
+        help="Enable TITER and look in DIR instead of the environment directory before the cache",
     )
-    parser.add_argument(
+    scoring.add_argument(
         "--titer-download",
         action="store_true",
-        help="Explicitly download checksum-pinned TITER weights into ORFdata's cache if absent",
+        help="Enable TITER and allow downloading missing checksum-pinned weights into the cache",
     )
-    parser.add_argument(
+    scoring.add_argument(
         "--titer-affects-selection",
         action="store_true",
         help="Allow TITER disagreements to turn a provisional TIS lead into unresolved_alternatives "
         "(default: treat TITER as experimental reporting-only evidence; transcript-wide mode)",
     )
-    add_limit(parser)
-    add_json(parser)
+    output = parser.add_argument_group("Output")
+    add_limit(output)
+    add_json(output)
     return parser
 
 

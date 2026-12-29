@@ -1,3 +1,7 @@
+# 0.86.2
+
+- Add `orfdata initiation --titer` to request local scores without enabling downloads (#298).
+
 # 0.86.1
 
 - Reject unterminated quoted fields in reference tables before they can swallow subsequent rows (#296).

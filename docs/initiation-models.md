@@ -320,8 +320,12 @@ strict_comparison = compare_initiation(
 )
 ```
 
-From the CLI, pass `--titer-weights-dir DIR` (or `--titer-download`) to
-`orfdata initiation SEQUENCE [START_OFFSET]`. By default, TITER runs as
+Use `orfdata initiation SEQUENCE [START_OFFSET] --titer` to add local scores
+in either mode. The resolver checks `ORFDATA_TITER_WEIGHTS_DIR` and then the
+cache. Setting the variable alone leaves scoring disabled. Passing
+`--titer-weights-dir DIR` enables scoring and replaces the environment directory
+for this run. Only `--titer-download` authorizes fetching missing weights and it
+also enables scoring. By default, TITER runs as
 experimental reporting-only evidence (preserving the baseline TIS call while
 recording scores and disagreement flags); add `--titer-affects-selection` in
 transcript-wide mode to allow TITER disagreements to abstain as

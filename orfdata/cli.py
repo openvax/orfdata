@@ -361,7 +361,7 @@ def initiation(argv=None, prog="orfdata initiation"):
 
     parser = initiation_parser(prog)
     args = parser.parse_args(argv)
-    use_titer = args.titer_weights_dir is not None or args.titer_download
+    use_titer = args.titer or args.titer_weights_dir is not None or args.titer_download
     if args.start_offset is not None:
         if (
             args.cds_start is not None
@@ -393,6 +393,9 @@ def initiation(argv=None, prog="orfdata initiation"):
                     weights_dir=args.titer_weights_dir,
                     download=args.titer_download,
                 )
+            except FileNotFoundError as error:
+                parser.fail(f"{error} Use --titer-weights-dir DIR or explicitly allow --titer-download.")
+                return
             except (ValueError, OSError, ImportError) as error:
                 parser.fail(error)
                 return
@@ -423,7 +426,7 @@ def initiation(argv=None, prog="orfdata initiation"):
     from .models import assess_initiation, format_initiation_summary
 
     if args.titer_affects_selection and not use_titer:
-        parser.error("--titer-affects-selection requires --titer-weights-dir or --titer-download")
+        parser.error("--titer-affects-selection requires --titer, --titer-weights-dir or --titer-download")
         return
 
     extra_scorers = ()
@@ -438,6 +441,9 @@ def initiation(argv=None, prog="orfdata initiation"):
                     affects_selection=args.titer_affects_selection,
                 ),
             )
+        except FileNotFoundError as error:
+            parser.fail(f"{error} Use --titer-weights-dir DIR or explicitly allow --titer-download.")
+            return
         except (ValueError, OSError, ImportError) as error:
             parser.fail(error)
             return
