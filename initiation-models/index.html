@@ -2337,8 +2337,12 @@ lookup without altering Noderer's API or units.</p>
     <span class="n">extra_scorers</span><span class="o">=</span><span class="p">(</span><span class="n">strict_titer_scorer</span><span class="p">,),</span>
 <span class="p">)</span>
 </code></pre></div>
-<p>From the CLI, pass <code>--titer-weights-dir DIR</code> (or <code>--titer-download</code>) to
-<code>orfdata initiation SEQUENCE [START_OFFSET]</code>. By default, TITER runs as
+<p>Use <code>orfdata initiation SEQUENCE [START_OFFSET] --titer</code> to add local scores
+in either mode. The resolver checks <code>ORFDATA_TITER_WEIGHTS_DIR</code> and then the
+cache. Setting the variable alone leaves scoring disabled. Passing
+<code>--titer-weights-dir DIR</code> enables scoring and replaces the environment directory
+for this run. Only <code>--titer-download</code> authorizes fetching missing weights and it
+also enables scoring. By default, TITER runs as
 experimental reporting-only evidence (preserving the baseline TIS call while
 recording scores and disagreement flags); add <code>--titer-affects-selection</code> in
 transcript-wide mode to allow TITER disagreements to abstain as
