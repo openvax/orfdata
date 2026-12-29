@@ -144,6 +144,15 @@ to another species. The same API also serves
 [RNA, ribosome and protein measurements](measurements.md) for human, mouse, dog
 and yeast; see [released data and gaps](coverage.md).
 
+## Translation predictions
+
+- [Where does translation start?](initiation-models.md) Use
+  `orfdata.translation_initiation` to compare candidate starts on a
+  transcript or [score a single codon](reference.md#score-a-start-codon).
+- [How efficiently is this transcript translated?](technical-report.md)
+  Use `orfdata.translation_efficiency` with a specified coding region
+  or look up a precomputed estimate for an isoform.
+
 ## Next steps
 
 - [Build a reference proteome](proteome.md): evidence filters, excluded ORFs,

@@ -238,7 +238,7 @@ def translation_fixture(species, filename, tmp_path, monkeypatch):
     from pathlib import Path
 
     from orfdata.cache import file_sha256
-    from orfdata.translation.simple.data import SOURCES
+    from orfdata.translation_efficiency.simple.data import SOURCES
 
     measurements = Path(__file__).parent / "data" / "translation" / filename
     folds = tmp_path / f"{species}-folds.tsv"

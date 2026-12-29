@@ -1092,7 +1092,7 @@ class TranslationEfficiencyResourceKind:
     kind = "translation-efficiency"
 
     def resource(self, name, version, cache_root):
-        from .translation.resources import translation_resources
+        from .translation_efficiency.resources import translation_resources
 
         for item in translation_resources(cache_root):
             if name == item.name and version in (None, item.version):
@@ -1100,7 +1100,7 @@ class TranslationEfficiencyResourceKind:
         raise ValueError(f"Unknown translation efficiency resource {name!r} at version {version!r}")
 
     def rows(self, *, cache_root=None, verify_files=False) -> tuple[DataStatus, ...]:
-        from .translation.resources import translation_resources
+        from .translation_efficiency.resources import translation_resources
 
         return tuple(item.status(self.kind, cache_root, verify_files) for item in translation_resources(cache_root))
 
@@ -1123,7 +1123,7 @@ class TranslationEfficiencyResourceKind:
         self, name, version=None, *, cache_root=None, force=False, source_paths=None,
         accept_terms=False, download_options=None, options=None,
     ):
-        from .translation.simple import train_simple_translation_efficiency
+        from .translation_efficiency.simple import train_simple_translation_efficiency
 
         item = self.resource(name, version, cache_root)
         if item.registry is None:

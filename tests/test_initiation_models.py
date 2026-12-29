@@ -1,25 +1,27 @@
-"""Offline unit and real-transcript tests for orfdata.models (#258)."""
+"""Offline unit and real-transcript tests for orfdata.translation_initiation (#258)."""
 
 import json
 from pathlib import Path
 
 import pytest
 
-from orfdata import ReferenceContext, TranscriptORF, predict_initiation_efficiency
+from orfdata import ReferenceContext, TranscriptORF
 from orfdata.cli import run
-from orfdata.models import (
+from orfdata.initiation_context import predict_initiation_efficiency
+from orfdata.rna import SourceRNA
+from orfdata.sequence import genetic_code
+from orfdata.translation_initiation import (
     CoordinateMap,
     SiteScore,
     StartEvidence,
     TranscriptInput,
-    assess_initiation,
-    compare_initiation,
+    compare_start_sites,
     evidence_from_transcript_orfs,
     find_stop_offsets_by_frame,
+    predict_start_sites,
     score_noderer,
+    score_start_codon_context,
 )
-from orfdata.rna import SourceRNA
-from orfdata.sequence import genetic_code
 
 FIXTURE_PATH = Path(__file__).parent / "data" / "initiation" / "curated_controls.json"
 
@@ -28,11 +30,34 @@ def load_controls():
     return json.loads(FIXTURE_PATH.read_text())
 
 
+def test_start_codon_context_uses_noderer_table_by_default():
+    score = score_start_codon_context("AACAUCAUGUG", 6)
+    assert score == score_noderer("AACATCATGTG", 6)
+    assert (score.value, score.lower_bound, score.upper_bound) == (101, 93, 110)
+
+
+@pytest.mark.parametrize("sequence", ["AACATCCTGTG", "aacauccugug"])
+def test_cug_is_a_candidate_even_when_the_default_scorer_abstains(sequence):
+    candidate = predict_start_sites(sequence).candidate_at(6)
+    assert (candidate.codon, candidate.rna_codon) == ("CTG", "CUG")
+    score = score_start_codon_context(sequence, 6)
+    assert score.value is None
+    assert score.unavailable_reason == "non_aug_codon"
+
+    def score_cug(dna, offset, codon, table):
+        assert (dna, offset, codon, table) == ("AACATCCTGTG", 6, "CTG", 2)
+        return SiteScore("example", 0.25, "test units")
+
+    assert score_start_codon_context(sequence, 6, scorer=score_cug, translation_table=2).value == 0.25
+
+
 @pytest.mark.parametrize("offset", [-5, True, 9, 11])
 def test_noderer_rejects_invalid_site_even_when_inapplicable(offset):
     for table in (1, 2):
         with pytest.raises(ValueError, match="complete codon"):
             score_noderer("GCCACCATGAA", offset, translation_table=table)
+        with pytest.raises(ValueError, match="complete codon"):
+            score_start_codon_context("GCCACCATGAA", offset, scorer=lambda *args: None, translation_table=table)
 
 
 def test_cds_end_cannot_split_the_start_codon():
@@ -48,7 +73,7 @@ def test_cds_end_cannot_split_the_start_codon():
     ("CCCATGCCCTAA", "weak"),
 ])
 def test_upstream_weak_call_requires_observed_kozak_bases(leader, strength):
-    assessment = assess_initiation(leader + "ATGCCCTAA", cds_start=len(leader))
+    assessment = predict_start_sites(leader + "ATGCCCTAA", cds_start=len(leader))
     route = assessment.candidate_at(len(leader)).route
     assert route.upstream_blockers[0].strength_class == strength
 
@@ -56,8 +81,8 @@ def test_upstream_weak_call_requires_observed_kozak_bases(leader, strength):
 def test_dna_rna_alphabet_equivalence_and_determinism():
     dna = "CCCACCATGGGCTGAACCATGAAATAA"
     rna = dna.replace("T", "U").lower()
-    first = assess_initiation(dna, cds_start=6, five_prime_complete=True, three_prime_complete=True)
-    second = assess_initiation(rna, cds_start=6, five_prime_complete=True, three_prime_complete=True)
+    first = predict_start_sites(dna, cds_start=6, five_prime_complete=True, three_prime_complete=True)
+    second = predict_start_sites(rna, cds_start=6, five_prime_complete=True, three_prime_complete=True)
     assert first == second
     assert first.transcript.sequence == dna
     assert first.annotation_anchor == 6
@@ -83,7 +108,7 @@ def test_supported_non_aug_starts_and_codon_separation():
         assay="QTI-seq",
     )
     # Without evidence: ACG is excluded unless requested, and CTG/GTG/TTG never beat reachable ATG.
-    seq_only = assess_initiation(seq, five_prime_complete=True, three_prime_complete=True)
+    seq_only = predict_start_sites(seq, five_prime_complete=True, three_prime_complete=True)
     assert seq_only.candidate_at(acg_offset) is None
     ctg_cand = seq_only.candidate_at(seq.index("CTG"))
     gtg_cand = seq_only.candidate_at(seq.index("GTG"))
@@ -97,7 +122,7 @@ def test_supported_non_aug_starts_and_codon_separation():
     assert seq_only.leading_initiation.primary_offset == atg_offset
 
     # With supported_non_aug_offsets: ACG is retained with weak sequence-only status.
-    retained = assess_initiation(
+    retained = predict_start_sites(
         seq,
         supported_non_aug_offsets=(acg_offset,),
         five_prime_complete=True,
@@ -108,7 +133,7 @@ def test_supported_non_aug_starts_and_codon_separation():
     assert retained.leading_initiation.primary_offset == atg_offset
 
     # With start-specific experimental evidence: ACG is prioritized in Tier 1.
-    ev_run = assess_initiation(
+    ev_run = predict_start_sites(
         seq,
         evidence=(ev,),
         five_prime_complete=True,
@@ -122,7 +147,7 @@ def test_supported_non_aug_starts_and_codon_separation():
 def test_ambiguous_bases_in_flanks_start_and_body():
     # Ambiguous flank base N before ATG, ambiguous coding base N inside body, and TAN (potential stop).
     seq = "CCCNCCATGCCNTANCCCAAATAA"
-    result = assess_initiation(seq, cds_start=6, five_prime_complete=True)
+    result = predict_start_sites(seq, cds_start=6, five_prime_complete=True)
     cand = result.candidate_at(6)
     assert cand is not None
     assert cand.noderer_score is not None
@@ -134,7 +159,7 @@ def test_ambiguous_bases_in_flanks_start_and_body():
     assert result.translate(cand) is None
 
     # Ambiguous annotated start codon is preserved without crashing.
-    ambig_start = assess_initiation("CCCCCCATNAAATAA", cds_start=6)
+    ambig_start = predict_start_sites("CCCCCCATNAAATAA", cds_start=6)
     c_amb = ambig_start.candidate_at(6)
     assert c_amb is not None and c_amb.codon == "ATN" and c_amb.code_eligible is False
     assert c_amb.noderer_score is not None
@@ -143,7 +168,7 @@ def test_ambiguous_bases_in_flanks_start_and_body():
 
 def test_clipped_ends_and_missing_annotations():
     # Clipped 5' end (start at offset 2 -> insufficient upstream flank) and clipped 3' end (no stop).
-    clipped = assess_initiation(
+    clipped = predict_start_sites(
         "CCATGGGGCCCGAA",
         five_prime_complete=False,
         three_prime_complete=False,
@@ -162,7 +187,7 @@ def test_clipped_ends_and_missing_annotations():
     assert cand.route.three_prime_uncertain is True
 
     # Insufficient downstream flank near 3' end.
-    short_tail = assess_initiation("GCCACCATGA", three_prime_complete=False)
+    short_tail = predict_start_sites("GCCACCATGA", three_prime_complete=False)
     tail_cand = short_tail.candidate_at(6)
     assert tail_cand is not None and tail_cand.noderer_score is not None
     assert tail_cand.noderer_score.unavailable_reason == "insufficient_downstream_flank"
@@ -171,7 +196,7 @@ def test_clipped_ends_and_missing_annotations():
 def test_nonstandard_translation_tables():
     # NCBI table 2 (Vertebrate Mitochondrial): TGA is Trp (not stop!), AGA is stop, ATT/ATA/GTG are starts.
     mt_seq = "CCCACCATTTGACCCAGA"
-    mt = assess_initiation(mt_seq, cds_start=6, translation_table=2, five_prime_complete=True)
+    mt = predict_start_sites(mt_seq, cds_start=6, translation_table=2, five_prime_complete=True)
     att = mt.candidate_at(6)
     assert att is not None
     assert att.codon == "ATT" and att.code_eligible is True
@@ -182,13 +207,13 @@ def test_nonstandard_translation_tables():
     assert att.noderer_score.unavailable_reason == "nonstandard_translation_table"
 
     # Same sequence under standard table 1 stops at TGA (offset 9) and marks ATT ineligible.
-    std = assess_initiation(mt_seq, cds_start=6, translation_table=1, five_prime_complete=True)
+    std = predict_start_sites(mt_seq, cds_start=6, translation_table=1, five_prime_complete=True)
     att_std = std.candidate_at(6)
     assert att_std is not None and att_std.code_eligible is False and att_std.stop_offset == 9
 
     # Unsupported translation table fails loudly.
     with pytest.raises(ValueError, match="Unsupported ORF translation table"):
-        assess_initiation("GCCACCATGAAATAA", translation_table=99)
+        predict_start_sites("GCCACCATGAAATAA", translation_table=99)
 
 
 def test_source_rna_and_transcript_orf_evidence_integration():
@@ -209,7 +234,7 @@ def test_source_rna_and_transcript_orf_evidence_integration():
     ev = evidence_from_transcript_orfs([orf], include_annotated=False)
     # Without evidence on TranscriptORF, empty tuple is returned cleanly.
     assert ev == ()
-    assessed = assess_initiation(rna, cds_start=23, five_prime_complete=True)
+    assessed = predict_start_sites(rna, cds_start=23, five_prime_complete=True)
     assert assessed.transcript.transcript_id == "custom_rna_1"
     assert assessed.candidate_at(6).orf_class == "upstream"
     assert assessed.candidate_at(23).orf_class == "annotated_cds"
@@ -218,7 +243,7 @@ def test_source_rna_and_transcript_orf_evidence_integration():
 def test_very_short_competing_orfs_preserved():
     # 1-aa uORF (ATGTAA) immediately upstream of main AUG, plus 2-aa overlapping ORF.
     seq = "GCCACCATGTAAGCCACCATGCCCAAATAA"
-    result = assess_initiation(seq, cds_start=18, cds_end=30, five_prime_complete=True)
+    result = predict_start_sites(seq, cds_start=18, cds_end=30, five_prime_complete=True)
     uorf = result.candidate_at(6)
     assert uorf is not None
     assert uorf.aa_length == 1 and uorf.stop_offset == 9 and uorf.end_offset == 12
@@ -230,7 +255,7 @@ def test_paired_gained_lost_stop_changed_extension_and_join_starts():
     # 1. Near-cognate GTG -> ATG gain creating an overlapping uoORF.
     ref_seq = "CCCCCCGTGGCCCCCCATGCCCGGGAAATAA"
     alt_seq = "CCCCCCATGGCCCCCCATGCCCGGGAAATAA"
-    cmp_gain = compare_initiation(
+    cmp_gain = compare_start_sites(
         TranscriptInput(ref_seq, cds_start=16, cds_end=31, five_prime_complete=True),
         TranscriptInput(alt_seq, five_prime_complete=True),
         CoordinateMap.identity(len(ref_seq)),
@@ -244,7 +269,7 @@ def test_paired_gained_lost_stop_changed_extension_and_join_starts():
     # 2. Retained upstream start whose stop changes from overlapping -> upstream terminating.
     ref_ov = "GCCACCATGCCCCCCCATGCCCGGGAAATAA"
     alt_term = "GCCACCATGTAGCCCCATGCCCGGGAAATAA"
-    cmp_stop = compare_initiation(
+    cmp_stop = compare_start_sites(
         TranscriptInput(ref_ov, cds_start=16, cds_end=31, five_prime_complete=True),
         TranscriptInput(alt_term, five_prime_complete=True),
         CoordinateMap.identity(len(ref_ov)),
@@ -260,7 +285,7 @@ def test_paired_gained_lost_stop_changed_extension_and_join_starts():
     # 3. Gained in-frame N-terminal extension does NOT trigger uORF repression.
     ref_ext = "GCCACCAGGCCCACCATGCCCGGGAAATAA"
     alt_ext = "GCCACCATGCCCACCATGCCCGGGAAATAA"
-    cmp_ext = compare_initiation(
+    cmp_ext = compare_start_sites(
         TranscriptInput(ref_ext, cds_start=15, cds_end=30, five_prime_complete=True),
         TranscriptInput(alt_ext, five_prime_complete=True),
         CoordinateMap.identity(len(ref_ext)),
@@ -275,7 +300,7 @@ def test_paired_gained_lost_stop_changed_extension_and_join_starts():
     ref_j = "CCCCCCATCCCCCCGGCCCCCCATGCCCAAATAA"
     alt_j = "CCCCCCAT" + "GCCCCCCATGCCCAAATAA"  # deletes CCCCCC (8..14), creating ATG across join!
     cm_j = CoordinateMap.from_edits(len(ref_j), [(8, 15, 0)])
-    cmp_j = compare_initiation(
+    cmp_j = compare_start_sites(
         TranscriptInput(ref_j, cds_start=22, cds_end=34, five_prime_complete=True),
         TranscriptInput(alt_j, five_prime_complete=True),
         cm_j,
@@ -286,7 +311,7 @@ def test_paired_gained_lost_stop_changed_extension_and_join_starts():
 
     alt_ins = ref_j[:10] + "ATGCCC" + ref_j[10:]
     cm_ins = CoordinateMap.from_edits(len(ref_j), [(10, 10, 6)])
-    cmp_ins = compare_initiation(
+    cmp_ins = compare_start_sites(
         TranscriptInput(ref_j, cds_start=22, cds_end=34, five_prime_complete=True),
         TranscriptInput(alt_ins, five_prime_complete=True),
         cm_ins,
@@ -319,7 +344,7 @@ def test_mlh1_and_brca2_site_selection_vs_frame_preservation_and_titer_conflict(
         five_prime_complete=True,
         three_prime_complete=True,
     )
-    cmp_mlh1 = compare_initiation(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)))
+    cmp_mlh1 = compare_start_sites(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)))
     assert cmp_mlh1.lost_annotated_start is not None
     assert cmp_mlh1.lost_annotated_start.ref_codon == "ATG"
     assert cmp_mlh1.lost_annotated_start.alt_codon == "GTG"
@@ -341,7 +366,7 @@ def test_mlh1_and_brca2_site_selection_vs_frame_preservation_and_titer_conflict(
             return SiteScore("titer", 0.271, "titer_context_score", provenance="issue257")
         return None
 
-    cmp_mlh1_titer = compare_initiation(
+    cmp_mlh1_titer = compare_start_sites(
         ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)), extra_scorers=(titer_mlh1,)
     )
     assert cmp_mlh1_titer.leading_initiation.status == "unresolved_alternatives"
@@ -371,7 +396,7 @@ def test_mlh1_and_brca2_site_selection_vs_frame_preservation_and_titer_conflict(
         five_prime_complete=True,
         three_prime_complete=True,
     )
-    cmp_b2 = compare_initiation(
+    cmp_b2 = compare_start_sites(
         ref_b2, alt_b2, CoordinateMap.from_edits(len(s_b2_wt), [(e1_len, e1_len + e2_len, 0)])
     )
     c323_ref = brca2["cds_start"] + 322
@@ -403,7 +428,7 @@ def test_mlh1_and_brca2_site_selection_vs_frame_preservation_and_titer_conflict(
             return SiteScore("titer", 0.325, "titer_context_score", provenance="issue257")
         return None
 
-    cmp_b2_titer = compare_initiation(
+    cmp_b2_titer = compare_start_sites(
         ref_b2,
         alt_b2,
         CoordinateMap.from_edits(len(s_b2_wt), [(e1_len, e1_len + e2_len, 0)]),
@@ -422,7 +447,7 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     elane = controls["ELANE"]
     st, end, seq = elane["cds_start"], elane["cds_end"], elane["sequence"]
     ref_el = TranscriptInput(seq, gene_name="ELANE", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True)
-    cmp_el_loss = compare_initiation(
+    cmp_el_loss = compare_start_sites(
         ref_el,
         TranscriptInput(seq[:st] + "G" + seq[st + 1 :], gene_name="ELANE", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -430,7 +455,7 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     in_frame_all = {cmp_el_loss.frame_preserving.best_offset, *cmp_el_loss.frame_preserving.alternative_offsets}
     assert {st + 129, st + 195, st + 459} <= in_frame_all  # Met44, Met66, Met154
 
-    cmp_el_m3 = compare_initiation(
+    cmp_el_m3 = compare_start_sites(
         ref_el,
         TranscriptInput(seq[: st - 3] + "T" + seq[st - 2 :], gene_name="ELANE", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -442,7 +467,7 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     # IFNGR2 c.1A>G: preserves unresolved proximal in-frame non-AUG candidates allowing residual expression.
     ifngr2 = controls["IFNGR2"]
     st, end, seq = ifngr2["cds_start"], ifngr2["cds_end"], ifngr2["sequence"]
-    cmp_if = compare_initiation(
+    cmp_if = compare_start_sites(
         TranscriptInput(seq, gene_name="IFNGR2", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(seq[:st] + "G" + seq[st + 1 :], gene_name="IFNGR2", five_prime_complete=True, three_prime_complete=True, supported_non_aug_offsets=(st + 9,)),
         CoordinateMap.identity(len(seq)),
@@ -455,7 +480,7 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     # CDKN2A c.-34G>T: gains overlapping AUG and reduces p16 translation.
     cdkn2a = controls["CDKN2A"]
     st, end, seq = cdkn2a["cds_start"], cdkn2a["cds_end"], cdkn2a["sequence"]
-    cmp_cd = compare_initiation(
+    cmp_cd = compare_start_sites(
         TranscriptInput(seq, gene_name="CDKN2A", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(seq[: st - 34] + "T" + seq[st - 33 :], gene_name="CDKN2A", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -466,7 +491,7 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     # HR U2HR 2T>C: loss of inhibitory 34-aa U2HR uORF increases HR translation.
     hr = controls["HR"]
     st, end, seq = hr["cds_start"], hr["cds_end"], hr["sequence"]
-    cmp_hr = compare_initiation(
+    cmp_hr = compare_start_sites(
         TranscriptInput(seq, gene_name="HR", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(seq[:303] + "C" + seq[304:], gene_name="HR", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -478,8 +503,8 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     f8 = controls["F8"]
     st, end, seq = f8["cds_start"], f8["cds_end"], f8["sequence"]
     ref_f8 = TranscriptInput(seq, gene_name="F8", cds_start=st, cds_end=end, five_prime_complete=True)
-    cmp_f8_m3 = compare_initiation(ref_f8, TranscriptInput(seq[: st - 3] + "C" + seq[st - 2 :], five_prime_complete=True), CoordinateMap.identity(len(seq)))
-    cmp_f8_m1 = compare_initiation(ref_f8, TranscriptInput(seq[: st - 1] + "T" + seq[st:], five_prime_complete=True), CoordinateMap.identity(len(seq)))
+    cmp_f8_m3 = compare_start_sites(ref_f8, TranscriptInput(seq[: st - 3] + "C" + seq[st - 2 :], five_prime_complete=True), CoordinateMap.identity(len(seq)))
+    cmp_f8_m1 = compare_start_sites(ref_f8, TranscriptInput(seq[: st - 1] + "T" + seq[st:], five_prime_complete=True), CoordinateMap.identity(len(seq)))
     assert cmp_f8_m3.canonical_output.direction == "decreased"
     assert cmp_f8_m1.canonical_output.direction == "decreased"
     assert cmp_f8_m3.pair_for_ref(st).noderer_delta.delta < cmp_f8_m1.pair_for_ref(st).noderer_delta.delta < 0
@@ -488,8 +513,8 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     ncf1 = controls["NCF1"]
     st, end, seq = ncf1["cds_start"], ncf1["cds_end"], ncf1["sequence"]
     ref_ncf = TranscriptInput(seq, gene_name="NCF1", cds_start=st, cds_end=end, five_prime_complete=True)
-    cmp_v2 = compare_initiation(ref_ncf, TranscriptInput(seq[: st + 4] + "AAA" + seq[st + 7 :], five_prime_complete=True), CoordinateMap.identity(len(seq)))
-    cmp_v4 = compare_initiation(ref_ncf, TranscriptInput(seq[: st + 5] + "AA" + seq[st + 7 :], five_prime_complete=True), CoordinateMap.identity(len(seq)))
+    cmp_v2 = compare_start_sites(ref_ncf, TranscriptInput(seq[: st + 4] + "AAA" + seq[st + 7 :], five_prime_complete=True), CoordinateMap.identity(len(seq)))
+    cmp_v4 = compare_start_sites(ref_ncf, TranscriptInput(seq[: st + 5] + "AA" + seq[st + 7 :], five_prime_complete=True), CoordinateMap.identity(len(seq)))
     assert cmp_v2.pair_for_ref(st).noderer_delta.ref_value == 103
     assert cmp_v2.pair_for_ref(st).noderer_delta.alt_value == 81
     assert cmp_v4.pair_for_ref(st).noderer_delta.alt_value == 103
@@ -502,7 +527,7 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     brca1 = controls["BRCA1"]
     st, end, seq = brca1["cds_start"], brca1["cds_end"], brca1["sequence"]
     s_del = seq[: st + 67] + seq[st + 69 :]
-    cmp_b1 = compare_initiation(
+    cmp_b1 = compare_start_sites(
         TranscriptInput(seq, gene_name="BRCA1", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(s_del, gene_name="BRCA1:c.68_69delAG", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.from_edits(len(seq), [(st + 67, st + 69, 0)]),
@@ -524,7 +549,7 @@ def test_elane_ifngr2_cdkn2a_hr_gata4_f8_ncf1_brca1_and_tmprss2_erg():
     cm_fus = CoordinateMap.from_aligned_blocks(
         len(erg["sequence"]), len(fusion), [(erg_e4_off, len(tm1), len(erg["sequence"]) - erg_e4_off)]
     )
-    cmp_fus = compare_initiation(
+    cmp_fus = compare_start_sites(
         TranscriptInput(erg["sequence"], gene_name="ERG", cds_start=erg["cds_start"], cds_end=erg["cds_end"], five_prime_complete=True),
         TranscriptInput(fusion, gene_name="TMPRSS2-ERG", junction_offsets=(len(tm1),), five_prime_complete=True),
         cm_fus,
@@ -544,7 +569,7 @@ def test_linear_boundary_discovery_on_long_transcript():
     assert len(stop_offsets) == len(long_seq) - 2
     assert not any(has_ambig) and not any(stop_ambig)
 
-    assessment = assess_initiation(long_seq, include_near_cognate=False, five_prime_complete=True)
+    assessment = predict_start_sites(long_seq, include_near_cognate=False, five_prime_complete=True)
     augs = assessment.aug_candidates()
     assert len(augs) == 3000
     # Verify exact boundaries against direct forward stop search on sampled positions across all frames.
@@ -566,13 +591,13 @@ def test_linear_boundary_discovery_on_long_transcript():
 
 def test_compact_per_site_tables_and_cli_transcript_mode(capsys):
     seq = "GCCACCATGGGCTGAACCATGCCCAAATAA"
-    assessment = assess_initiation(seq, cds_start=18, cds_end=30, five_prime_complete=True)
+    assessment = predict_start_sites(seq, cds_start=18, cds_end=30, five_prime_complete=True)
     table = assessment.format_table()
     assert "OFFSET" in table and "NODERER" in table and "upstream" in table and "annotated_cds" in table
     rows = assessment.to_rows()
     assert len(rows) == 2
 
-    cmp = compare_initiation(
+    cmp = compare_start_sites(
         TranscriptInput(seq, cds_start=18, cds_end=30, five_prime_complete=True),
         TranscriptInput(seq[:6] + "G" + seq[7:], five_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -614,10 +639,13 @@ def test_compact_per_site_tables_and_cli_transcript_mode(capsys):
 
 def test_initiation_guide_example_help_and_tis_docstrings():
     """Regression for #273 and #274: guide table, help text, and TIS terminology stay in sync."""
-    from orfdata import InitiationContext, predict_initiation_efficiency
     from orfdata.cli import command_guide
     from orfdata.command_parsers import initiation_parser
-    from orfdata.models import format_initiation_summary
+    from orfdata.translation_initiation import (
+        InitiationContext,
+        format_initiation_summary,
+        score_start_codon_context,
+    )
 
     # Reconcile docs/initiation-models.md example directly against the live model.
     guide_text = (Path(__file__).resolve().parents[1] / "docs/initiation-models.md").read_text()
@@ -629,7 +657,7 @@ def test_initiation_guide_example_help_and_tis_docstrings():
         five_prime_complete=True,
         three_prime_complete=True,
     )
-    assessment = assess_initiation(transcript)
+    assessment = predict_start_sites(transcript)
     assert assessment.annotation_anchor == 18
     assert assessment.leading_initiation.primary_offset == 6
     assert assessment.frame_preserving.best_offset == 18
@@ -644,7 +672,7 @@ def test_initiation_guide_example_help_and_tis_docstrings():
         five_prime_complete=True,
         three_prime_complete=True,
     )
-    paired = compare_initiation(transcript, alt_tx, CoordinateMap.identity(len(transcript.sequence)))
+    paired = compare_start_sites(transcript, alt_tx, CoordinateMap.identity(len(transcript.sequence)))
     assert paired.leading_initiation.primary_offset == 18
     assert paired.frame_preserving.best_offset == 18
 
@@ -660,9 +688,9 @@ def test_initiation_guide_example_help_and_tis_docstrings():
     # Public API docstrings identify translation initiation site (TIS).
     for obj in (
         InitiationContext,
-        predict_initiation_efficiency,
-        assess_initiation,
-        compare_initiation,
+        score_start_codon_context,
+        predict_start_sites,
+        compare_start_sites,
     ):
         doc = obj.__doc__ or ""
         assert "translation initiation site" in doc and "(TIS)" in doc, (
@@ -675,7 +703,7 @@ def test_plassmeyer_hpr_nsd2_smc5_and_coordinate_map_validation():
 
     # HPR short construct: C>T simultaneously gains an AUG and shortens a previous overlap.
     hpr = plass["HPR"]
-    cmp_hpr = compare_initiation(
+    cmp_hpr = compare_start_sites(
         TranscriptInput(
             hpr["short_ref_sequence"],
             gene_name="HPR",
@@ -698,7 +726,7 @@ def test_plassmeyer_hpr_nsd2_smc5_and_coordinate_map_validation():
 
     # NSD2 short construct: G>A converts GTG -> ATG (start_gained=True), native main AUG outside window.
     nsd2 = plass["NSD2"]
-    cmp_nsd2 = compare_initiation(
+    cmp_nsd2 = compare_start_sites(
         TranscriptInput(nsd2["short_ref_sequence"], gene_name="NSD2", five_prime_complete=False),
         TranscriptInput(nsd2["short_alt_sequence"], gene_name="NSD2", five_prime_complete=False),
         CoordinateMap.identity(len(nsd2["short_ref_sequence"])),
@@ -708,16 +736,16 @@ def test_plassmeyer_hpr_nsd2_smc5_and_coordinate_map_validation():
 
     # CoordinateMap length mismatch fails loudly.
     with pytest.raises(ValueError, match="ref_length"):
-        compare_initiation("GCCACCATGAAATAA", "GCCACCATGAAATAA", CoordinateMap.identity(10))
+        compare_start_sites("GCCACCATGAAATAA", "GCCACCATGAAATAA", CoordinateMap.identity(10))
     with pytest.raises(ValueError, match="alt_length"):
-        compare_initiation("GCCACCATGAAATAA", "GCCACCATGAAATAAG", CoordinateMap.identity(15))
+        compare_start_sites("GCCACCATGAAATAA", "GCCACCATGAAATAAG", CoordinateMap.identity(15))
 
 
 def test_destroyed_annotated_start_mutated_to_stop_has_zero_aa_and_empty_translation():
     """Regression for #280: ATG -> TAA/TAG/TGA at cds_start cannot translate as 'M'."""
     for stop in ("TAA", "TAG", "TGA"):
         seq = "CCCCCC" + stop + "GCTGAGTTTAAAGATGGGTTTAAA" + "TGA"
-        assessment = assess_initiation(seq, cds_start=6, cds_end=33, five_prime_complete=True)
+        assessment = predict_start_sites(seq, cds_start=6, cds_end=33, five_prime_complete=True)
         ann = assessment.candidate_at(6)
         assert ann is not None
         assert ann.codon == stop
@@ -739,7 +767,7 @@ def test_assess_routes_not_reinitiation_permissive_across_intervening_long_uorf(
     gap = "C" * 9  # 9 nt intercistronic spacing -> target at 198
     main_orf = "ATG" + "GCT" * 20 + "TGA"
     seq = short_uorf + spacer + long_uorf + gap + main_orf
-    assessment = assess_initiation(seq, cds_start=198, five_prime_complete=True)
+    assessment = predict_start_sites(seq, cds_start=198, five_prime_complete=True)
     target = assessment.candidate_at(198)
     assert target is not None
     assert target.route.nearest_upstream_terminator_aa_length == 45

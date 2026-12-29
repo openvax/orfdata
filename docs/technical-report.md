@@ -1,6 +1,10 @@
 # Predicted translation efficiency of spliced mRNA
 
-Technical report for orfdata 0.86.0, 2026-12-28. [Prediction release 2026.12.27](https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1).
+Technical report for orfdata 0.89.0, 2026-12-29. [Prediction release 2026.12.27](https://github.com/openvax/orfdata/releases/tag/data-translation-ensembl115-1).
+
+Use `orfdata.translation_efficiency` when you know the coding region.
+If you need to identify the start codon first, see
+[translation initiation sites](initiation-models.md).
 
 Translation efficiency describes how much ribosome occupancy a transcript
 has relative to its RNA abundance. [Zheng et al.](https://doi.org/10.1038/s41587-025-02712-x)
@@ -27,7 +31,7 @@ output. Both work without PyTorch or a local genome index.
 | Dog ROS_Cfam_1.0 | 43,458 | 27,994 | Equal mean of the human and mouse means |
 
 ```python
-from orfdata import load_translation_table
+from orfdata.translation_efficiency import load_translation_table
 
 table = load_translation_table(
     species="mouse", assembly="GRCm39", ensembl_release=115, download=True
@@ -138,7 +142,7 @@ Authorized users can supply the original `weights.zip` via `weights=`,
 verify the archive. ORFdata does not redistribute the RiboNN weights.
 
 ```python
-from orfdata import predict_translation_efficiency
+from orfdata.translation_efficiency import predict_translation_efficiency
 
 def score_transcript(tx, weights):
     return predict_translation_efficiency(
@@ -147,7 +151,7 @@ def score_transcript(tx, weights):
     )
 ```
 
-For batches, `orfdata.translation.RiboNN` accepts an archive, native model name
+For batches, `orfdata.translation_efficiency.RiboNN` accepts an archive, native model name
 and device. Its `predict` method consumes bounded batches of normalized DNA,
 CDS start and exclusive end tuples. Check `ribonn_exclusion` before batching.
 Reassemble results by versioned transcript ID and verify input and output sets
@@ -170,7 +174,7 @@ orfdata translation-efficiency features AUGUAACCA AUGGCUUAG CCA --json
 ```
 
 `translation_features` accepts a `TranscriptInput`, including one obtained from
-`orfdata.models.normalize_transcript_input` or `orfdata.translation.spliced_transcript`.
+`orfdata.translation_initiation.normalize_transcript_input` or `orfdata.translation_efficiency.spliced_transcript`.
 `n_uaug` counts upstream AUGs and `n_uorf` counts those with an in-frame stop
 fully inside the 5′ UTR. An absent or ambiguous leader gives null counts.
 `kozak_matches` counts the two [Kozak preferences](https://doi.org/10.1016/0092-8674(86)90762-2)
@@ -194,7 +198,7 @@ training data revision and the ordered cell panels. These models estimate
 relative translation efficiency. They have no calibration to protein copies per hour.
 
 ```python
-from orfdata import load_simple_translation_efficiency
+from orfdata.translation_efficiency import load_simple_translation_efficiency
 
 human = load_simple_translation_efficiency("human", download=True)
 print(human.model_version, human.training_revision)
@@ -229,7 +233,7 @@ prefetches the inputs for offline training. The Python equivalents are
 model directly to the predictor for repeated calls.
 
 ```python
-from orfdata import load_simple_translation_efficiency, load_translation_efficiency_training_data, simple_translation_efficiency_path
+from orfdata.translation_efficiency import load_simple_translation_efficiency, load_translation_efficiency_training_data, simple_translation_efficiency_path
 
 model = load_simple_translation_efficiency("human")
 print(simple_translation_efficiency_path("human"))

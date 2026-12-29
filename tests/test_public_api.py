@@ -1,6 +1,8 @@
 """Core top-level exports, consolidated submodule namespaces, and 1.0.0 deprecations."""
 
 import ast
+import subprocess
+import sys
 import warnings
 from importlib import import_module
 from pathlib import Path
@@ -158,3 +160,31 @@ def test_submodules_are_attributes_and_unknown_names_are_not():
     with pytest.raises(ImportError):
         exec("from orfdata import not_a_name", {})
     assert not hasattr(orfdata, "__not_a_dunder__")
+
+
+def test_legacy_prediction_imports_warn_and_share_classes_with_new_packages():
+    # Start fresh so other tests cannot suppress the first-import warnings.
+    code = """
+import warnings
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always", DeprecationWarning)
+    from orfdata.models import assess_initiation, compare_initiation
+    from orfdata.models.transcript import TranscriptInput
+    from orfdata.models.benchmarks import BenchmarkMetricRow
+    from orfdata.translation import spliced_transcript
+    from orfdata.translation.simple.model import SimpleTranslationEfficiency
+
+from orfdata import translation_efficiency, translation_initiation
+from orfdata.translation_initiation import benchmarks
+
+messages = [str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)]
+for old, new in (("models", "translation_initiation"), ("translation", "translation_efficiency")):
+    assert any(f"orfdata.{old} is deprecated" in m and f"orfdata.{new}" in m and "1.0.0" in m for m in messages)
+assert assess_initiation is translation_initiation.predict_start_sites
+assert compare_initiation is translation_initiation.compare_start_sites
+assert BenchmarkMetricRow is benchmarks.BenchmarkMetricRow
+assert SimpleTranslationEfficiency is translation_efficiency.SimpleTranslationEfficiency
+assert TranscriptInput is translation_initiation.TranscriptInput
+assert isinstance(spliced_transcript("AACATC", "ATGTAA", "AA"), TranscriptInput)
+"""
+    subprocess.run([sys.executable, "-c", code], check=True)

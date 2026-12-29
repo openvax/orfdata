@@ -1,16 +1,18 @@
-# Transcript-wide translation initiation site (TIS) models
+# Translation initiation sites
 
-ORFdata 0.88.0, 29 December 2026
+ORFdata 0.89.0, 29 December 2026
 
-`orfdata.models` evaluates competing **translation initiation sites (TIS)**
-(also called **translation start sites** in
-[Varcode](https://github.com/openvax/varcode)) and candidate open reading
-frames (ORFs) across a mature transcript or assembled RNA fragment. Reserve
-**TSS** strictly for **transcription start site**: a transcript's 5′ cap
-(TSS), a candidate translation start codon (TIS), and the reference annotated
-coding start can occupy different positions. `orfdata.models` is distinct from
-`orfdata.model`, which holds bound reference ORF data types (`ORFModel`,
-`TranscriptORF`).
+Use `orfdata.translation_initiation` to predict where translation starts
+on a mature transcript or assembled RNA fragment. `predict_start_sites`
+evaluates competing translation initiation sites (TIS) and the open reading
+frames (ORFs) they would produce. `compare_start_sites` compares reference
+and alternate transcripts. A predicted start can differ from the annotated
+coding start. The transcription start site (TSS) marks the 5′ end of the RNA.
+
+To examine one proposed AUG or non-AUG codon, use
+[`score_start_codon_context`](reference.md#score-a-start-codon).
+To predict relative translation efficiency given a coding region, see
+[`orfdata.translation_efficiency`](technical-report.md).
 
 A DNA-predicted mature transcript from [Varcode](https://github.com/openvax/varcode)
 and a sequence-identical RNA assembly from [Isovar](https://github.com/openvax/isovar)
@@ -21,7 +23,7 @@ alignments, TITER weights, or a fitted joint model.
 ## Single-transcript assessment
 
 ```python
-from orfdata.models import TranscriptInput, assess_initiation, format_initiation_summary
+from orfdata.translation_initiation import TranscriptInput, predict_start_sites, format_initiation_summary
 
 transcript = TranscriptInput(
     "GCCACCATGGGCTGAACCATGCCCAAATAA",
@@ -31,7 +33,7 @@ transcript = TranscriptInput(
     five_prime_complete=True,
     three_prime_complete=True,
 )
-assessment = assess_initiation(transcript)
+assessment = predict_start_sites(transcript)
 print(format_initiation_summary(assessment))
 print()
 print(assessment.format_table())
@@ -51,7 +53,7 @@ OFFSET  CODON  CLASS          AA  STOP  KOZAK  NODERER     ROUTE                
 Here, offset 18 remains the reference annotation anchor (`assessment.annotation_anchor == 18`)
 even when its sequence-model ranking tier is `competing_alternative`.
 
-`assess_initiation` accepts a `TranscriptInput`, a raw DNA or RNA string, an
+`predict_start_sites` accepts a `TranscriptInput`, a raw DNA or RNA string, an
 `orfdata.SourceRNA`, or a PyEnsembl `Transcript`. All offsets are zero-based in
 5′-to-3′ transcript orientation. DNA `T` and RNA `U` normalize identically.
 Protein sequences are materialized lazily via `assessment.translate(candidate)`
@@ -90,7 +92,7 @@ wrap the same single-transcript and paired TIS comparison over genomic
 variants and transcripts:
 
 ```python
-from orfdata.models import CoordinateMap, TranscriptInput, assess_initiation, compare_initiation
+from orfdata.translation_initiation import CoordinateMap, TranscriptInput, predict_start_sites, compare_start_sites
 
 # Zero-based offsets in the supplied 5'-to-3' transcript sequence:
 ref_tx = TranscriptInput(
@@ -106,8 +108,8 @@ alt_tx = TranscriptInput(
     five_prime_complete=True,
     three_prime_complete=True,
 )
-single = assess_initiation(ref_tx)
-paired = compare_initiation(ref_tx, alt_tx, CoordinateMap.identity(len(ref_tx.sequence)))
+single = predict_start_sites(ref_tx)
+paired = compare_start_sites(ref_tx, alt_tx, CoordinateMap.identity(len(ref_tx.sequence)))
 assert single.annotation_anchor == 18
 assert paired.leading_initiation.primary_offset == 18
 assert paired.frame_preserving.best_offset == 18
@@ -115,15 +117,15 @@ assert paired.frame_preserving.best_offset == 18
 
 ## Paired reference-versus-alternate comparison
 
-`compare_initiation(reference, alternate, coordinate_map)` reuses
-`assess_initiation` on both alleles and matches candidates by base origin
+`compare_start_sites(reference, alternate, coordinate_map)` reuses
+`predict_start_sites` on both alleles and matches candidates by base origin
 through `CoordinateMap` (supporting substitutions, indels, exon skipping,
 splice junctions, and gene fusions):
 
 ```python
-from orfdata.models import CoordinateMap, TranscriptInput, compare_initiation
+from orfdata.translation_initiation import CoordinateMap, TranscriptInput, compare_start_sites
 
-changes = compare_initiation(
+changes = compare_start_sites(
     reference_transcript,
     alternate_transcript,
     CoordinateMap.from_edits(len(reference_transcript.sequence), [(e2_start, e2_end, 0)]),
@@ -211,7 +213,7 @@ start.
 
 ## Held-out ORFdata evidence summary
 
-Before freezing the sequence-only defaults, we evaluated `assess_initiation`
+Before freezing the sequence-only defaults, we evaluated `predict_start_sites`
 and simple baselines on held-out human Ensembl 115 transcripts grouped strictly
 by gene (50% gene-level holdout of bundled GENCODE Phase 1 Ribo-seq transcripts,
 masking CDS starts and catalogue evidence in sequence-only mode) and on 647
@@ -223,22 +225,22 @@ paired SNV perturbations from Sample et al. (GSE114002, 1,941 SNV pairs):
 | Held-out coding with catalog ncORF (n = 1,990; any known start) | First AUG | 100.0% | 0.0% | 64.4% (14.6% CDS) | 64.4% |
 | Same | Longest AUG | 100.0% | 0.0% | 96.4% (96.1% CDS) | 96.4% |
 | Same | Max Noderer AUG | 100.0% | 0.0% | 9.8% (5.5% CDS) | 9.8% |
-| Same | `orfdata.models` (sequence-only) | 42.6% (847/1,990) | 57.4% | 66.6% (29.8% CDS) | 90.6% |
-| Same | `orfdata.models` (annotation frame) | 100.0% | 0.0% | 100.0% CDS | 100.0% |
-| Same | `orfdata.models` (catalogue evidence) | 94.6% (1,882/1,990) | 5.4% | 100.0% | 100.0% |
+| Same | `orfdata.translation_initiation` (sequence-only) | 42.6% (847/1,990) | 57.4% | 66.6% (29.8% CDS) | 90.6% |
+| Same | `orfdata.translation_initiation` (annotation frame) | 100.0% | 0.0% | 100.0% CDS | 100.0% |
+| Same | `orfdata.translation_initiation` (catalogue evidence) | 94.6% (1,882/1,990) | 5.4% | 100.0% | 100.0% |
 | Held-out noncoding / lncRNA catalog (n = 966) | First AUG | 100.0% | 0.0% | 39.0% | 39.0% |
 | Same | Longest AUG | 100.0% | 0.0% | 33.0% | 33.0% |
 | Same | Max Noderer AUG | 100.0% | 0.0% | 9.9% | 9.9% |
-| Same | `orfdata.models` (sequence-only) | 46.2% (446/966) | 53.8% | 42.8% | 70.5% |
-| Same | `orfdata.models` (catalogue evidence) | 91.8% (887/966) | 8.2% | 100.0% | 100.0% |
+| Same | `orfdata.translation_initiation` (sequence-only) | 46.2% (446/966) | 53.8% | 42.8% | 70.5% |
+| Same | `orfdata.translation_initiation` (catalogue evidence) | 91.8% (887/966) | 8.2% | 100.0% | 100.0% |
 | Chr21 + chr22 coding genes (n = 647; CDS start) | First AUG | 100.0% | 0.0% | 57.7% | 57.7% |
 | Same | Longest AUG | 100.0% | 0.0% | 94.1% | 94.1% |
-| Same | `orfdata.models` (sequence-only) | 56.0% (362/647) | 44.0% | 67.7% | 77.0% |
-| Sample et al. GSE114002 SNVs (n = 1,941; MRL direction) | `compare_initiation` | 5.7% (111/1,941) | 94.3% | 87.4% (97/111) | — |
+| Same | `orfdata.translation_initiation` (sequence-only) | 56.0% (362/647) | 44.0% | 67.7% | 77.0% |
+| Sample et al. GSE114002 SNVs (n = 1,941; MRL direction) | `compare_start_sites` | 5.7% (111/1,941) | 94.3% | 87.4% (97/111) | — |
 
 The noncoding/lncRNA slice demonstrates why length alone is insufficient (33.0%
 top-1 for Longest AUG vs 42.8% resolved accuracy and 70.5% scanning-frontier
-recall for `orfdata.models`) and why local Noderer scoring without scanning
+recall for `orfdata.translation_initiation`) and why local Noderer scoring without scanning
 routes fails on full transcripts (9.8–9.9%). For the full reproducible
 benchmarks across ORFdata evidence, Sample et al., Ambrosini et al., Plassmeyer
 et al., Diaz de Arce et al., and all 18 curated clinical controls, see
@@ -251,7 +253,7 @@ to the same candidate report and leave the default start selection unchanged.
 The baseline already reports Noderer and Kozak context.
 
 ```python
-from orfdata.models import TranscriptInput, enumerate_candidates, get_tis_scorer
+from orfdata.translation_initiation import TranscriptInput, enumerate_candidates, get_tis_scorer
 
 scorer = get_tis_scorer("translationai")
 candidates = enumerate_candidates(
@@ -295,8 +297,8 @@ lookup without altering Noderer's API or units.
   NumPy directly over the numeric weight datasets in the upstream Keras HDF5
   files via `h5py` (`pip install 'orfdata[titer]'`), without TensorFlow, Keras,
   PyTorch, model code execution, or unpickling external files. Normal Noderer
-  usage (`predict_initiation_efficiency`, `assess_initiation`, and
-  `compare_initiation` without TITER) loads zero TITER assets and does not
+  usage (`score_start_codon_context`, `predict_start_sites`, and
+  `compare_start_sites` without TITER) loads zero TITER assets and does not
   import `h5py`.
 - **No weight redistribution**: upstream `zhangsaithu/titer@505e01a` has no
   explicit license, so weights and Gao test archives are never bundled in
@@ -323,10 +325,10 @@ lookup without altering Noderer's API or units.
 ### Using TITER alongside Noderer on transcripts and variants
 
 ```python
-from orfdata.models import (
+from orfdata.translation_initiation import (
     CoordinateMap,
     TranscriptInput,
-    compare_initiation,
+    compare_start_sites,
     load_titer_ensemble,
     predict_titer_context,
     titer_site_scorer,
@@ -340,7 +342,7 @@ ensemble = load_titer_ensemble(weights_dir="/path/to/titer")
 # Default (affects_selection=False): experimental reporting-only evidence.
 # Preserves baseline leading_initiation while recording raw scores and disagreements.
 titer_scorer = titer_site_scorer(ensemble)
-comparison = compare_initiation(
+comparison = compare_start_sites(
     ref_tx,
     alt_tx,
     coord_map,
@@ -350,7 +352,7 @@ comparison = compare_initiation(
 # Opt-in selection mode (affects_selection=True): disagreements turn a provisional
 # lead into unresolved_alternatives.
 strict_titer_scorer = titer_site_scorer(ensemble, affects_selection=True)
-strict_comparison = compare_initiation(
+strict_comparison = compare_start_sites(
     ref_tx,
     alt_tx,
     coord_map,
@@ -393,7 +395,7 @@ baseline calls improves net accuracy, `titer_site_scorer()` defaults to
 
 ### Comparing alternatives after start loss, uORF changes, or altered splicing
 
-Use `compare_initiation(..., extra_scorers=(titer_site_scorer(ensemble),))` to
+Use `compare_start_sites(..., extra_scorers=(titer_site_scorer(ensemble),))` to
 keep local sequence context scores and transcript-wide ribosome access
 explicitly separated:
 
@@ -401,7 +403,7 @@ explicitly separated:
    start changes scanning access to downstream sites even when each downstream
    203-base window is completely unchanged (as in *MLH1* `c.103`, where `c.1`
    lies outside the 203-nt window, and in *BRCA2* `c.323` / `c.370`, which score
-   identically before and after removing exon 2). `compare_initiation` reports
+   identically before and after removing exon 2). `compare_start_sites` reports
    the route change, keeps `frame_preserving` independent of site choice,
    records ordering disagreements in `model_conflicts`, and abstains as
    `unresolved_alternatives` when `affects_selection=True`.
@@ -429,20 +431,20 @@ reproduces every `#257` reference example within numerical tolerance `1e-5`
 | Example | Site / Split | Noderer 2014 | TITER context mean (`505e01a`) | Notes |
 | --- | --- | ---: | ---: | --- |
 | COLO829 SV3 (`SMAFI23EHXSO.sv3.bam`) | `chr1:224595020` (37 aa) vs `224595033` (162 aa) | `101` vs `82` | `0.405070` vs `0.041677` | All 32/32 ensemble models order first > second; exploratory candidates on shared 502 bases |
-| *MLH1* `c.1A>G` (`ENST00000231790.6`) | `c.89` (5 aa, out of frame) vs `c.103` (722 aa, in frame) | `51` vs `92` | `0.595583` vs `0.271155` | Models disagree (GFP reporter favored `c.103`); `compare_initiation` abstains with `model_conflicts` |
+| *MLH1* `c.1A>G` (`ENST00000231790.6`) | `c.89` (5 aa, out of frame) vs `c.103` (722 aa, in frame) | `51` vs `92` | `0.595583` vs `0.271155` | Models disagree (GFP reporter favored `c.103`); `compare_start_sites` abstains with `model_conflicts` |
 | *BRCA2* `c.67+3A>G` exon 2 skip (`ENST00000380152.7`) | `c.323` (12 aa, out of frame) vs `c.370` (3,295 aa, in frame) | `100` vs `78` | `0.222911` vs `0.325485` | Models disagree (GFP reporter favored `c.323`); local scores unchanged before/after skip while routes change |
 | Expanded Gao test set (`data.zip`, `prior >= 1.0`) | 767 positives, 9,914 negatives (`ATG/CTG/ACG/GTG/TTG`) | — | Sequence only: AUROC `0.8474`, AP `0.5220`; Combined (`x prior`): AUROC `0.8918`, AP `0.6186` | Loaded via `evaluate_titer_gao_validation` without unpickling (`allow_pickle=False` + static prior parser) |
 
 ## Exploratory sequential/competing-ORF scanning flux (`#263`)
 
 For callers exploring quantitative integration across chains of competing or
-sequential uAUGs/uORFs, `orfdata.models` provides a simple, explicitly
+sequential uAUGs/uORFs, `orfdata.translation_initiation` provides a simple, explicitly
 exploratory two-scalar Markov prototype (`simulate_scanning_flux`,
 `compare_scanning_flux`) without altering the conservative abstention and
-ranking rules of `assess_initiation` and `compare_initiation`:
+ranking rules of `predict_start_sites` and `compare_start_sites`:
 
 ```python
-from orfdata.models import compare_scanning_flux, simulate_scanning_flux
+from orfdata.translation_initiation import compare_scanning_flux, simulate_scanning_flux
 
 flux = simulate_scanning_flux(
     transcript_seq,
@@ -494,3 +496,29 @@ curated clinical controls, it correctly ranks *MLH1* `c.1A>G` `c.103` (`0.280`)
 above `c.89` (`0.255`), *BRCA2* exon 2 skip `c.323` (`0.769`) above `c.370`
 (`0.164`), *CDKN2A* `c.-34G>T` repressive (`0.608 -> 0.140`), and *HR* U2HR
 `2T>C` derepressive (`0.017 -> 0.045`).
+
+## Updating Python imports
+
+Use the following imports from ORFdata 0.89.0 onward. The old explicit
+imports issue a `DeprecationWarning` and remain available until 1.0.0.
+The CLI commands and prediction defaults are unchanged.
+
+| Previous Python name | Current Python name |
+| --- | --- |
+| `orfdata.models.assess_initiation` | `orfdata.translation_initiation.predict_start_sites` |
+| `orfdata.models.compare_initiation` | `orfdata.translation_initiation.compare_start_sites` |
+| `orfdata.predict_initiation_efficiency` | `orfdata.translation_initiation.score_start_codon_context` |
+| `orfdata.models.TranscriptInput` | `orfdata.translation_initiation.TranscriptInput` |
+| `orfdata.translation.predict_translation_efficiency` | `orfdata.translation_efficiency.predict_translation_efficiency` |
+| `orfdata.translation.load_translation_table` | `orfdata.translation_efficiency.load_translation_table` |
+
+The old local scoring function returned an `InitiationEfficiency` with an
+`.efficiency` field or returned `None`. With the default scorer, check
+`score.is_scored` and read `score.value` or `score.unavailable_reason`.
+Explicit imports of the transcript-level `predict_translation_efficiency`
+from `orfdata` continue to work.
+
+For benchmark functions, import from `orfdata.translation_initiation.benchmarks`.
+Dataset definitions live in `orfdata.translation_initiation.benchmark_sources`.
+[Earlier benchmarks](initiation-benchmarks.md) retain their original method
+labels, including `orfdata.models` and `compare_initiation`.

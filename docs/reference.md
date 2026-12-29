@@ -179,24 +179,38 @@ catalog = load_catalog()
 records = catalog.query(gene="TPST1", evidence="ms")
 ```
 
-## Predict initiation efficiency
+## Score a start codon
 
-ORFdata 0.72.0, 20 December 2026
+Given the zero-based offset of a proposed start in transcript-oriented DNA
+or RNA, `score_start_codon_context` evaluates that site. The default model
+uses an offline table of measured AUG contexts.
 
 ```python
-from orfdata import annotate_initiation_context, predict_initiation_efficiency
+from orfdata.translation_initiation import annotate_initiation_context, score_start_codon_context
 
-score = predict_initiation_efficiency("AACAUCAUGUG", 6)
-assert (score.efficiency, score.lower_bound, score.upper_bound) == (101, 93, 110)
+score = score_start_codon_context("AACAUCAUGUG", 6)
+assert (score.value, score.lower_bound, score.upper_bound) == (101, 93, 110)
 context = annotate_initiation_context("AACATCATGTG", 6)
-assert context.initiation_efficiency == score
+assert context.initiation_efficiency.efficiency == score.value
+
+cug = score_start_codon_context("AACAUCCUGUG", 6)
+assert cug.value is None
+assert cug.unavailable_reason == "non_aug_codon"
 ```
 
-Use the zero-based offset of the proposed codon in transcript-oriented
-DNA or RNA. The command `orfdata initiation AACAUCAUGUG 6` uses the same
-offline table. A valid codon offset with a non-AUG, fewer than six bases
-upstream or two downstream, or ambiguity inside this window yields `None`.
-An offset outside the sequence or incomplete codon raises `ValueError`.
+CUG (CTG in DNA) can be a candidate start even though the Noderer assay
+used AUG. The default scorer also reports a missing value when fewer than
+six bases upstream or two downstream are available, or when the window
+contains ambiguous bases. A missing score carries no evidence against
+initiation at that position. An offset outside the sequence or an incomplete
+codon raises `ValueError`.
+
+To use [another model](initiation-models.md#compare-optional-start-site-scores),
+pass it as `scorer=`. Each model determines which codons it supports.
+Custom scorers receive the full sequence in the DNA alphabet, the offset,
+the DNA codon and the genetic code number. They can return a `SiteScore` or
+abstain by returning `None`. The CLI command `orfdata initiation AACAUCAUGUG 6`
+uses the same default table.
 
 The `noderer2014` model uses all 65,536 entries from
 [Noderer et al., Supplementary Table S2](https://doi.org/10.15252/msb.20145136).
@@ -206,7 +220,7 @@ resolve competition between starts, measure translation in the provided
 sample or establish applicability to other species or organelles. To compare
 competing initiation sites, non-AUG starts, uORFs, and paired allele changes
 across a mature transcript, see
-[Transcript-wide initiation models](initiation-models.md) (`orfdata.models`).
+[Transcript-wide initiation models](initiation-models.md) (`orfdata.translation_initiation`).
 
 ## Identifiers
 
