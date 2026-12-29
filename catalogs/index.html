@@ -751,6 +751,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rebuild-a-human-openprot-22-catalogue-during-an-outage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rebuild a human OpenProt 2.2 catalogue during an outage
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1759,6 +1770,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rebuild-a-human-openprot-22-catalogue-during-an-outage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rebuild a human OpenProt 2.2 catalogue during an outage
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2027,6 +2049,25 @@ orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class
 <li><strong><code>openprot-human</code> (optional, priority 10):</strong> 557,913 source rows (GRCh38 Ensembl 106, <code>min_2_pep</code>) yield 113,055 records (112,183 accessions, 112,171 distinct protein sequences, 224,366 aggregate evidence summaries) and 320,243 unresolved non-Ensembl rows. The single Ensembl mitochondrial assignment (<code>IP_306399</code> on <code>ENST00000361381.2</code>, <code>MT-ND4</code>, <code>ATA</code> start / <code>AGG</code> stop) explicitly declares NCBI Vertebrate Mitochondrial translation table 2; its parallel non-Ensembl <code>ND4</code> row stays unresolved. Build with <code>orfdata catalogs build openprot-human</code> and select via <code>catalogs=["openprot-human"]</code> or <code>catalogs="all"</code>.</li>
 <li><strong><code>openprot-yeast</code> (default for yeast, priority 10):</strong> 6 source rows on S288c (<code>R64-1-1</code> Ensembl 106, <code>GCA_000146045.2</code>, <code>min_2_pep</code>) yield 3 Ensembl records (<code>IP_003019</code>, <code>IP_010839</code>, <code>IP_015446</code> on <code>YDR176W_mRNA</code>, <code>YLR328W_mRNA</code>, <code>YPL116W_mRNA</code>) and 3 unresolved RefSeq rows. Installed alongside <code>riborf-yeast</code> by <code>orfdata setup --species yeast</code>.</li>
 </ul>
+<h3 id="rebuild-a-human-openprot-22-catalogue-during-an-outage">Rebuild a human OpenProt 2.2 catalogue during an outage<a class="headerlink" href="#rebuild-a-human-openprot-22-catalogue-during-an-outage" title="Permanent link">&para;</a></h3>
+<p>If the publisher returns HTTP 500 or times out, check for an existing build
+with <code>orfdata catalogs inspect openprot-human --built</code>. A working build remains
+usable offline. With a copy of the three original ZIP archives you can build
+in a fresh cache. Keep their names and leave them compressed.</p>
+<div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>catalogs<span class="w"> </span>build<span class="w"> </span>openprot-human<span class="w"> </span>--version<span class="w"> </span><span class="m">2</span>.2-1<span class="w"> </span>--source-path<span class="w"> </span>/path/to/openprot-2.2
+orfdata<span class="w"> </span>catalogs<span class="w"> </span>inspect<span class="w"> </span>openprot-human<span class="w"> </span>--built
+</code></pre></div>
+<p>The Python equivalent is <code>CatalogRegistry().build("openprot-human", "2.2-1",
+source_paths="/path/to/openprot-2.2")</code> from <code>orfdata.catalogs</code>. A directory
+requires all three files. For files with different names use separate
+<code>--source-path tsv=PATH</code>, <code>--source-path bed=PATH</code> and <code>--source-path fasta=PATH</code>
+options. Omitted individual assets can trigger a download.</p>
+<p>Each filename starts with <code>human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.</code>
+and ends in <code>tsv.zip</code>, <code>bed.zip</code> or <code>fasta.zip</code>. See <code>orfdata catalogs info
+openprot-human --json</code> for the sizes and SHA-256 values checked before import.
+The short test archives and later releases cannot replace these files. If no
+originals or previous build are available, the bundled GENCODE catalogue covers
+a different set of ORFs. ORFdata never substitutes it for OpenProt.</p>
 <h2 id="human-ribo-seq-orfs-optional">Human Ribo-seq ORFs (optional)<a class="headerlink" href="#human-ribo-seq-orfs-optional" title="Permanent link">&para;</a></h2>
 <p><code>load_catalog(species="human")</code> defaults to the bundled GENCODE catalogue (7,264 ORFs, offline, ~1 s). Two larger human Ribo-seq catalogues are opt-in because loading all three takes ~1 min and several GB of memory (69,286 merged ORFs; 69,162 place on Ensembl 115):</p>
 <div class="highlight"><pre><span></span><code>orfdata<span class="w"> </span>setup<span class="w"> </span>--species<span class="w"> </span>human<span class="w"> </span>--catalogs<span class="w"> </span>all<span class="w">   </span><span class="c1"># Builds both; about 225 MB of sources</span>
