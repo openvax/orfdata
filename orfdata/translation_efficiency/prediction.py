@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from ..errors import NotInstalledError
-from ..models import TranscriptInput
 from ..reference import canonical_species
 from ..sequence import genetic_code
+from ..translation_initiation import TranscriptInput
 from .features import spliced_transcript
 from .ribonn import MAX_LEADER, MAX_SUFFIX, MAX_TRANSCRIPT, RiboNN, ribonn_tissues
 

@@ -286,7 +286,7 @@ def translation(argv=None, prog="orfdata translation-efficiency"):
 
     parser = translation_parser(prog)
     args = parser.parse_args(argv)
-    from . import translation as predictions
+    from . import translation_efficiency as predictions
 
     try:
         if args.action == "list":
@@ -384,7 +384,7 @@ def initiation(argv=None, prog="orfdata initiation"):
             return
         titer_pred = None
         if use_titer:
-            from .models.titer import predict_titer_context
+            from .translation_initiation.titer import predict_titer_context
 
             try:
                 titer_pred = predict_titer_context(
@@ -423,7 +423,7 @@ def initiation(argv=None, prog="orfdata initiation"):
                     )
         return
 
-    from .models import assess_initiation, format_initiation_summary
+    from .translation_initiation import format_initiation_summary, predict_start_sites
 
     if args.titer_affects_selection and not use_titer:
         parser.error("--titer-affects-selection requires --titer, --titer-weights-dir or --titer-download")
@@ -431,7 +431,7 @@ def initiation(argv=None, prog="orfdata initiation"):
 
     extra_scorers = ()
     if use_titer:
-        from .models.titer import titer_site_scorer
+        from .translation_initiation.titer import titer_site_scorer
 
         try:
             extra_scorers = (
@@ -449,7 +449,7 @@ def initiation(argv=None, prog="orfdata initiation"):
             return
 
     try:
-        assessment = assess_initiation(
+        assessment = predict_start_sites(
             args.sequence,
             cds_start=args.cds_start,
             cds_end=args.cds_end,

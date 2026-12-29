@@ -1,3 +1,9 @@
+# 0.89.0
+
+- Use `orfdata.translation_initiation` to find and compare start sites with `predict_start_sites` and `compare_start_sites`. Use `orfdata.translation_efficiency` for transcript-level predictions and reference tables.
+- Score a single proposed start with `score_start_codon_context`. The default Noderer model reports why it cannot score a site such as CUG. An optional scorer can evaluate other codons. Default rankings and model weights are unchanged.
+- Explicit imports from `orfdata.models` and `orfdata.translation` and the top-level `orfdata.predict_initiation_efficiency` warn through 0.x. They are scheduled for removal in 1.0.0. See the [migration guide](https://openvax.github.io/orfdata/initiation-models/#updating-python-imports).
+
 # 0.88.0
 
 - Add a common loader for optional translation initiation scorers and an offline TranslationAI adapter. Report predictions separately from start-site selection and record the human transcript pilot (#299).

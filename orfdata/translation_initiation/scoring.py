@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from ..initiation_context import annotate_initiation_context, predict_initiation_efficiency
+from .transcript import normalize_transcript_sequence
 
 # Empirical anchors from Noderer et al. (2014) mammalian AUG FACS-seq reporter
 # units (median across human Ensembl canonical CDSs is 89, Q25=78, Q10=69;
@@ -142,6 +143,50 @@ class ScoreDelta:
             "units": self.units,
             "unavailable_reason": self.unavailable_reason,
         }
+
+
+def score_start_codon_context(
+    sequence: str,
+    start_offset: int,
+    *,
+    scorer: SiteScorer | None = None,
+    translation_table: int = 1,
+) -> SiteScore | None:
+    """Score one proposed translation initiation site (TIS) in a mature transcript.
+
+    Parameters
+    ----------
+    sequence : str
+        Transcript-oriented DNA or RNA. Supply the full transcript for models
+        that use long-range context.
+    start_offset : int
+        Zero-based position of the first base of the proposed codon.
+    scorer : SiteScorer, optional
+        A scorer such as one returned by ``get_tis_scorer``. The default
+        Noderer model scores AUG only. Each scorer decides which codons it
+        supports, including non-AUG codons such as CUG.
+    translation_table : int
+        NCBI genetic code number passed to the scorer.
+
+    Returns
+    -------
+    SiteScore or None
+        Model-specific units and a value, or an explicit reason the site
+        could not be scored. A custom scorer may abstain by returning None.
+
+    Raises
+    ------
+    ValueError
+        If the offset does not identify a complete codon or the transcript
+        contains an invalid nucleotide.
+    """
+    sequence = normalize_transcript_sequence(sequence)
+    if scorer is None:
+        return score_noderer(sequence, start_offset, translation_table=translation_table)
+    if type(start_offset) is not int or not 0 <= start_offset <= len(sequence) - 3:
+        raise ValueError("start_offset must identify a complete codon in the sequence")
+    codon = sequence[start_offset : start_offset + 3]
+    return scorer(sequence, start_offset, codon, translation_table)
 
 
 def score_noderer(

@@ -1,4 +1,4 @@
-"""Offline validation suite for orfdata.models.benchmarks (#259)."""
+"""Offline validation suite for orfdata.translation_initiation.benchmarks (#259)."""
 
 import csv
 import json
@@ -6,10 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from orfdata.models import (
+from orfdata.translation_initiation import StartEvidence
+from orfdata.translation_initiation.benchmark_sources import (
     BENCHMARK_SOURCES,
+    resolve_benchmark_source,
+)
+from orfdata.translation_initiation.benchmarks import (
     BenchmarkTranscriptCase,
-    StartEvidence,
     assign_grouped_split,
     check_noderer_context_overlap,
     cluster_bootstrap_ci,
@@ -19,7 +22,6 @@ from orfdata.models import (
     evaluate_orfdata_evidence,
     evaluate_plassmeyer_screen,
     evaluate_sample_screen,
-    resolve_benchmark_source,
     run_initiation_benchmarks,
     spearman_rank_correlation,
     write_benchmark_reports,

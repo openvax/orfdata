@@ -66,7 +66,35 @@ a detected peptide does not by itself establish a stable, functional protein:
 most MS support in the bundled human catalogue comes from peptides eluted from
 HLA molecules.
 
-## Predicted translation efficiency
+## Translation predictions
+
+| Question | Python package | Functions |
+| --- | --- | --- |
+| [Where does translation start?](https://openvax.github.io/orfdata/initiation-models/) | `orfdata.translation_initiation` | `predict_start_sites`, `compare_start_sites`, `score_start_codon_context` |
+| [How efficiently is this transcript translated?](https://openvax.github.io/orfdata/technical-report/) | `orfdata.translation_efficiency` | `predict_translation_efficiency`, `load_translation_table` |
+
+### Translation initiation
+
+Use a mature transcript to find candidate starts, including non-AUG codons
+such as CUG (CTG in DNA). To examine one candidate, pass the zero-based
+offset of its first nucleotide.
+
+```python
+from orfdata.translation_initiation import predict_start_sites, score_start_codon_context
+
+sequence = "AACAUCCUGUG"
+candidate = predict_start_sites(sequence).candidate_at(6)
+assert candidate.rna_codon == "CUG"
+
+score = score_start_codon_context(sequence, 6)
+assert score.unavailable_reason == "non_aug_codon"  # The default model covers AUG only.
+```
+
+See [scoring a start codon](https://openvax.github.io/orfdata/reference/#score-a-start-codon)
+for model choice and [updating Python imports](https://openvax.github.io/orfdata/initiation-models/#updating-python-imports)
+for the old `orfdata.models` and `orfdata.translation` names.
+
+### Predicted translation efficiency
 
 Query [spliced transcript predictions](https://openvax.github.io/orfdata/technical-report/)
 for Ensembl 115 human, mouse or dog without installing model weights.
@@ -89,7 +117,7 @@ normalizes the original Ensembl 115 columns to this schema. See the
 for the distinction between relative weights, translation rates and ribosome load.
 
 ```python
-from orfdata import load_simple_translation_efficiency
+from orfdata.translation_efficiency import load_simple_translation_efficiency
 
 model = load_simple_translation_efficiency("human", download=True)
 # rows has transcript_id, tx_sequence, utr5_size and cds_size columns.

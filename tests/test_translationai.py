@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from orfdata.models import (
+from orfdata.translation_initiation import (
     TranscriptInput,
     TranslationAISiteScorer,
     enumerate_candidates,

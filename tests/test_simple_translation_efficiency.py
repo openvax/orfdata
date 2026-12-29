@@ -7,23 +7,23 @@ import pandas as pd
 import pytest
 from datacache import FileValidationError
 
-from orfdata import (
-    NotInstalledError,
+from orfdata import NotInstalledError
+from orfdata.cache import file_sha256
+from orfdata.cli import run
+from orfdata.data_resources import data_info, data_path, fetch_data
+from orfdata.downloads import list_data
+from orfdata.translation_efficiency import (
     SimpleTranslationEfficiency,
     download_translation_efficiency_training_data,
     load_simple_translation_efficiency,
     load_translation_efficiency_training_data,
     predict_translation_efficiency,
+    ribonn_tissues,
     simple_translation_efficiency_path,
     train_simple_translation_efficiency,
 )
-from orfdata.cache import file_sha256
-from orfdata.cli import run
-from orfdata.data_resources import data_info, data_path, fetch_data
-from orfdata.downloads import list_data
-from orfdata.translation import ribonn_tissues
-from orfdata.translation.simple.data import REVISION, WEIGHTS, read_training_data
-from orfdata.translation.simple.features import feature_matrix
+from orfdata.translation_efficiency.simple.data import REVISION, WEIGHTS, read_training_data
+from orfdata.translation_efficiency.simple.features import feature_matrix
 
 
 def test_upstream_aug_count_appears_once_in_v3(simple_translation_efficiency_sources):
@@ -361,7 +361,7 @@ def test_unified_inventory_reuses_training_and_derived_caches(
 def test_residual_tree_archive_matches_sklearn_on_unseen_rows():
     from sklearn.ensemble import HistGradientBoostingRegressor
 
-    from orfdata.translation.simple.trees import ResidualTrees
+    from orfdata.translation_efficiency.simple.trees import ResidualTrees
 
     rng = np.random.default_rng(1729)
     x = rng.normal(size=(300, 5))

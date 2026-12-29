@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from orfdata.models import (
+from orfdata.translation_initiation import (
     ScanningFluxParams,
-    assess_initiation,
     compare_scanning_flux,
-    evaluate_sample_multi_uaug_flux,
+    predict_start_sites,
     simulate_scanning_flux,
 )
+from orfdata.translation_initiation.benchmarks import evaluate_sample_multi_uaug_flux
 
 CONTROLS_PATH = Path(__file__).parent / "data" / "initiation" / "curated_controls.json"
 
@@ -126,8 +126,8 @@ def test_scanning_flux_on_curated_clinical_controls():
     cd_wt = cd["sequence"]
     cd_mut = cd_wt[: cst - 34] + "T" + cd_wt[cst - 33 :]
     cmp_cd = compare_scanning_flux(
-        assess_initiation(cd_wt, cds_start=cst, cds_end=cd["cds_end"], five_prime_complete=True),
-        assess_initiation(cd_mut, cds_start=cst, cds_end=cd["cds_end"], five_prime_complete=True),
+        predict_start_sites(cd_wt, cds_start=cst, cds_end=cd["cds_end"], five_prime_complete=True),
+        predict_start_sites(cd_mut, cds_start=cst, cds_end=cd["cds_end"], five_prime_complete=True),
     )
     assert cmp_cd.canonical_frame_flux_delta is not None and cmp_cd.canonical_frame_flux_delta < -0.3
     assert cmp_cd.canonical_frame_flux_ratio is not None and cmp_cd.canonical_frame_flux_ratio < 0.3
@@ -136,12 +136,12 @@ def test_scanning_flux_on_curated_clinical_controls():
     hr = tx["HR"]
     hst = hr["cds_start"]
     hr_wt = hr["sequence"]
-    a_hr = assess_initiation(hr_wt, cds_start=hst, cds_end=hr["cds_end"], five_prime_complete=True)
+    a_hr = predict_start_sites(hr_wt, cds_start=hst, cds_end=hr["cds_end"], five_prime_complete=True)
     u2hr = next(c for c in a_hr.aug_candidates() if c.start_offset < hst and c.aa_length == 34)
     hr_mut = hr_wt[: u2hr.start_offset + 1] + "C" + hr_wt[u2hr.start_offset + 2 :]
     cmp_hr = compare_scanning_flux(
         a_hr,
-        assess_initiation(hr_mut, cds_start=hst, cds_end=hr["cds_end"], five_prime_complete=True),
+        predict_start_sites(hr_mut, cds_start=hst, cds_end=hr["cds_end"], five_prime_complete=True),
     )
     assert cmp_hr.canonical_frame_flux_delta is not None and cmp_hr.canonical_frame_flux_delta > 0.0
     assert cmp_hr.canonical_frame_flux_ratio is not None and cmp_hr.canonical_frame_flux_ratio > 1.5

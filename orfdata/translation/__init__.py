@@ -1,44 +1,35 @@
-"""Spliced mRNA features and reference or live translation efficiency predictions."""
+"""Compatibility imports for orfdata.translation_efficiency through 0.x."""
 
-from .features import TranslationFeatures, spliced_transcript, translation_features
-from .prediction import (
-    OrthrusTranslationEfficiency,
-    TranslationPrediction,
-    UTRLMTranslationEfficiency,
-    predict_translation_efficiency,
-    ribonn_exclusion,
-)
-from .ribonn import RiboNN, download_ribonn_weights, ribonn_tissues
-from .simple import (
-    SimpleTranslationEfficiency,
-    download_translation_efficiency_training_data,
-    load_simple_translation_efficiency,
-    load_translation_efficiency_training_data,
-    simple_translation_efficiency_path,
-    train_simple_translation_efficiency,
-)
-from .table import TranslationTable, load_translation_table, translation_path, translation_releases
+import sys
+import warnings
+from importlib import import_module
 
-__all__ = [
-    "OrthrusTranslationEfficiency",
-    "RiboNN",
-    "SimpleTranslationEfficiency",
-    "TranslationFeatures",
-    "TranslationPrediction",
-    "TranslationTable",
-    "UTRLMTranslationEfficiency",
-    "download_ribonn_weights",
-    "download_translation_efficiency_training_data",
-    "load_simple_translation_efficiency",
-    "load_translation_efficiency_training_data",
-    "load_translation_table",
-    "predict_translation_efficiency",
-    "ribonn_exclusion",
-    "ribonn_tissues",
-    "simple_translation_efficiency_path",
-    "spliced_transcript",
-    "train_simple_translation_efficiency",
-    "translation_features",
-    "translation_path",
-    "translation_releases",
-]
+from ..translation_efficiency import *  # noqa: F403
+from ..translation_efficiency import __all__ as public_names
+
+warnings.warn(
+    "orfdata.translation is deprecated and will be removed in orfdata 1.0.0. "
+    "Import from orfdata.translation_efficiency instead.",
+    DeprecationWarning,
+    stacklevel=2,
+)
+
+# Deep imports and existing pickles must resolve to the very same classes.
+for path in (
+    "features",
+    "prediction",
+    "resources",
+    "ribonn",
+    "simple",
+    "simple.data",
+    "simple.features",
+    "simple.model",
+    "simple.trees",
+    "table",
+):
+    module = import_module(f"orfdata.translation_efficiency.{path}")
+    sys.modules[f"{__name__}.{path}"] = module
+    if "." not in path:
+        globals()[path] = module
+
+__all__ = public_names

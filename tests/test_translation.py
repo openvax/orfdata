@@ -8,17 +8,19 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from orfdata import NotInstalledError, load_translation_table, predict_translation_efficiency
+from orfdata import NotInstalledError
 from orfdata.cache import file_sha256
 from orfdata.cli import run
-from orfdata.models import TranscriptInput
-from orfdata.translation import (
+from orfdata.translation_efficiency import (
     TranslationTable,
+    load_translation_table,
+    predict_translation_efficiency,
     ribonn_exclusion,
     spliced_transcript,
     translation_features,
     translation_path,
 )
+from orfdata.translation_initiation import TranscriptInput
 
 DATA = Path(__file__).parent / "data"
 MOUSE = dict(species="mouse", assembly="GRCm39", ensembl_release=115)
@@ -71,7 +73,7 @@ def test_reject_invalid_or_mixed_rows(field, bad_value):
 
 def test_datacache_scoped_offline_and_verified_install(tmp_path, monkeypatch):
     from orfdata.data_resources import data_info, data_path, fetch_data
-    from orfdata.translation import table
+    from orfdata.translation_efficiency import table
 
     path = tmp_path / "verified.parquet"
     release_slice().to_parquet(path)
@@ -192,7 +194,10 @@ def test_live_ribonn_matches_ensembl115_reference_predictions():
 
 
 def test_orthrus_and_utrlm_require_metadata_and_observed_inputs():
-    from orfdata.translation import OrthrusTranslationEfficiency, UTRLMTranslationEfficiency
+    from orfdata.translation_efficiency import (
+        OrthrusTranslationEfficiency,
+        UTRLMTranslationEfficiency,
+    )
 
     args = ("CCA", "ATGTAA", "GT")
     with pytest.raises(ValueError, match="junction_offsets"):
@@ -214,7 +219,10 @@ def test_orthrus_and_utrlm_require_metadata_and_observed_inputs():
 
 
 def test_model_adapters_route_the_correct_spliced_input():
-    from orfdata.translation import OrthrusTranslationEfficiency, UTRLMTranslationEfficiency
+    from orfdata.translation_efficiency import (
+        OrthrusTranslationEfficiency,
+        UTRLMTranslationEfficiency,
+    )
 
     torch = pytest.importorskip("torch")
 
@@ -279,7 +287,7 @@ def test_canine_reference_preserves_missingness_and_native_source_means(tmp_path
 
 
 def test_release_schema_round_trip_preserves_panels_units_and_input(tmp_path):
-    from orfdata.translation import ribonn_tissues
+    from orfdata.translation_efficiency import ribonn_tissues
 
     # Retain real mouse isoforms and make a panel with the published mean and spread.
     raw = release_slice()
@@ -326,7 +334,7 @@ def test_mixed_release_columns_and_wrong_units_fail_before_relabeling():
     ],
 )
 def test_probe_returns_only_the_native_score_without_exponentiation(units, field, value):
-    from orfdata.translation import OrthrusTranslationEfficiency
+    from orfdata.translation_efficiency import OrthrusTranslationEfficiency
 
     class Probe(OrthrusTranslationEfficiency):
         def predict(self, tx):
@@ -343,7 +351,7 @@ def test_probe_returns_only_the_native_score_without_exponentiation(units, field
 
 
 def test_probe_rejects_ambiguous_units_even_for_missing_leaders():
-    from orfdata.translation import OrthrusTranslationEfficiency
+    from orfdata.translation_efficiency import OrthrusTranslationEfficiency
 
     probe = OrthrusTranslationEfficiency(None, None, "fixture", "log_ratio")
     with pytest.raises(ValueError, match="units"):

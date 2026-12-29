@@ -3,13 +3,13 @@
 from dataclasses import dataclass
 from importlib import import_module
 
-from ..models import (
+from ..sequence import genetic_code
+from ..translation_initiation import (
     TranscriptInput,
     find_stop_offsets_by_frame,
     normalize_transcript_sequence,
     score_kozak,
 )
-from ..sequence import genetic_code
 
 
 def spliced_transcript(utr5: str, cds: str, utr3: str, *, junction_offsets=()) -> TranscriptInput:
