@@ -716,3 +716,47 @@ def test_titer_upstream_505e01a_gao_validation():
     assert abs(res["combined_score_ap"] - 0.6186) < 5e-4
     assert abs(res["sequence_score_auroc"] - 0.8474) < 5e-4
     assert abs(res["sequence_score_ap"] - 0.5220) < 5e-4
+
+
+@pytest.mark.parametrize("offset", [[], ["104"]])
+def test_cli_local_titer_sources_and_download_permission(tmp_path, monkeypatch, capsys, offset):
+    import hashlib
+    from dataclasses import replace
+
+    from orfdata.models import titer
+
+    path = write_synthetic_titer_hdf5(tmp_path / "bestmodel_0.hdf5", seed=11)
+    asset = replace(TITER_WEIGHT_ASSETS[0], sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                    size=path.stat().st_size)
+    monkeypatch.setattr(titer, "TITER_WEIGHT_ASSETS", (asset,))
+    monkeypatch.setenv(TITER_WEIGHTS_ENV_VAR, str(tmp_path))
+    downloads = []
+    monkeypatch.setattr(titer.SourceStore, "lookup", lambda *a, **kw: None)
+
+    def acquire(self, url, *args, **kwargs):
+        downloads.append(url)
+        return path
+
+    monkeypatch.setattr(titer.SourceStore, "acquire", acquire)
+    argv = ["ACGT" * 26 + "ATG" + "CGTA" * 26, *offset, "--json"]
+
+    def result(*options):
+        cli_initiation([*argv, *options])
+        return json.loads(capsys.readouterr().out)
+
+    baseline = result()
+    local = result("--titer")
+    assert local != baseline
+    assert local == result("--titer-weights-dir", str(tmp_path))
+    monkeypatch.delenv(TITER_WEIGHTS_ENV_VAR)
+    with pytest.raises(SystemExit) as error:
+        result("--titer")
+    assert error.value.code != 0
+    assert "--titer-download" in capsys.readouterr().err
+    assert not downloads
+    assert result("--titer-download") == local
+    assert downloads == [asset.url]
+    monkeypatch.setattr(titer.SourceStore, "lookup", lambda *a, **kw: path)
+    assert result("--titer") == local
+    assert downloads == [asset.url]
+    clear_titer_cache()
