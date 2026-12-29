@@ -1,3 +1,7 @@
+# 0.88.0
+
+- Add a common loader for optional translation initiation scorers and an offline TranslationAI adapter. Report predictions separately from start-site selection and record the human transcript pilot (#299).
+
 # 0.87.0
 
 - Build a catalogue offline from a directory of original, checksum-pinned downloads. Explain how to recover when the OpenProt publisher is unavailable (#272).
