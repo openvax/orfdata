@@ -2,6 +2,9 @@
 
 import gzip
 import json
+from os import PathLike
+from pathlib import Path
+from urllib.parse import urlsplit
 
 import datacache
 
@@ -178,7 +181,12 @@ class CatalogRegistry(ReleaseRegistry):
         )
 
     def build(self, name, version=None, *, force=False, source_paths=None, download_options=None):
-        """Explicitly materialize an allowlisted catalogue source adapter."""
+        """Build a catalogue from its pinned sources.
+
+        Pass a directory containing every original source file as
+        ``source_paths`` for an offline build, or map individual asset IDs
+        to files to override only some downloads.
+        """
         manifest = self.info(name, version)
         return build_catalog(
             manifest,
@@ -214,6 +222,29 @@ class CatalogRegistry(ReleaseRegistry):
         return _open(inspected.files[_ASSET].path, self.info(name, version))
 
 
+def catalog_source_paths(manifest, source_paths):
+    """Resolve a local catalogue source directory or individual file overrides.
+
+    A directory must contain all original downloads under their published
+    filenames. The build verifies each size and SHA-256 through DataCache.
+    """
+    from .resource_kinds import resolve_source_paths
+
+    if isinstance(source_paths, (str, PathLike)) and Path(source_paths).is_dir():
+        directory = Path(source_paths)
+        paths = {}
+        for source in manifest.sources:
+            name = urlsplit(source.url).path.rsplit("/", 1)[-1]
+            if not name or name in (".", "..") or Path(name).name != name or name in paths:
+                raise ValueError("Catalogue source filenames must be distinct. Specify ASSET=PATH for each file.")
+            path = directory / name
+            if not path.is_file():
+                raise FileNotFoundError(f"Missing {manifest.catalog_id} {manifest.version} source file: {path}")
+            paths[name] = source.asset_id
+        return {asset: directory / name for name, asset in paths.items()}
+    return resolve_source_paths(source_paths, (source.asset_id for source in manifest.sources))
+
+
 def build_catalog(manifest, builder, *, cache_root=None, source_paths=None, force=False, download_options=None):
     """Materialize pinned sources with builder(inputs, output_path), atomically.
 
@@ -223,9 +254,7 @@ def build_catalog(manifest, builder, *, cache_root=None, source_paths=None, forc
     """
     if not isinstance(manifest, CatalogManifest):
         raise TypeError("manifest must be a CatalogManifest")
-    source_paths = {} if source_paths is None else dict(source_paths)
-    if set(source_paths) - {s.asset_id for s in manifest.sources}:
-        raise ValueError("Unknown local catalogue source asset override")
+    source_paths = catalog_source_paths(manifest, source_paths) or {}
     destination = build_store_path(CATALOG_BUILD_AREA, manifest.catalog_id, manifest, cache_root)
     if not force:
         cached = inspect_build_receipt(
@@ -248,12 +277,23 @@ def build_catalog(manifest, builder, *, cache_root=None, source_paths=None, forc
         if asset.asset_id in source_paths:
             source["path"] = str(source_paths[asset.asset_id])
         else:
-            cached_source = store.acquire(
-                asset.url,
-                asset.sha256,
-                asset.size,
-                download_options=download_options,
-            )
+            try:
+                cached_source = store.acquire(
+                    asset.url,
+                    asset.sha256,
+                    asset.size,
+                    download_options=download_options,
+                )
+            except OSError as error:
+                if manifest.processing.get("importer") != "openprot-v1":
+                    raise
+                raise OSError(
+                    f"Could not acquire OpenProt {manifest.catalog_id} {manifest.version} "
+                    f"({asset.asset_id}): {error}. To use the original TSV, BED and FASTA ZIPs, "
+                    f"run orfdata catalogs build {manifest.catalog_id} --version {manifest.version} "
+                    "--source-path DIR with all three files. Each must match its published size "
+                    "and pinned SHA-256."
+                ) from error
             source["path"] = str(cached_source)
         sources[asset.asset_id] = source
 

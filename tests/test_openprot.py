@@ -11,6 +11,8 @@ import pytest
 
 from orfdata import MS, RiboSeq, catalog_status, extra_orfs, load_catalog
 from orfdata.catalogs import CatalogRegistry
+from orfdata.data_resources import fetch_data
+from orfdata.source_store import SourceStore
 
 FIXTURES = Path(__file__).parent / "data/openprot"
 STEM = "mouse-openprot-2_2-altprots+isoforms-min_2_pep-GRCm39.106"
@@ -222,8 +224,6 @@ def test_missing_build_requests_data_without_an_installation_extra(monkeypatch, 
 
 
 def test_a_build_only_default_leaves_published_releases_working(tmp_path):
-    from orfdata.catalogs import CatalogRegistry
-
     registry, _ = fixture_registry(tmp_path)
     definitions = registry._definitions
     release = definitions["openprot-mouse"]["versions"]["2.2-1"]
@@ -294,7 +294,10 @@ def test_openprot_human_builds_with_mitochondrial_table_and_binds_ensembl_106(tm
     coverage = dict(records=5, distinct_protein_sequences=4, evidence_summaries=8, source_rows=14,
                     resolved_rows=6, unresolved_rows=8, accessions=5, resolved_accessions=4)
     registry, paths = _species_fixture_registry(tmp_path, "openprot-human", stem, coverage)
-    registry.build("openprot-human", source_paths=paths)
+    fetch_data(
+        "openprot-human", kind="catalog", source_paths=str(FIXTURES),
+        options={"registry": registry, "build": True},
+    )
     human_catalog = registry.open("openprot-human")
     assert sorted(r.orf_id for r in human_catalog.records) == [
         "IP_057533",
@@ -386,3 +389,33 @@ def test_openprot_species_coverage_and_packaged_human_yeast_releases():
     for name in ("openprot-human", "openprot-yeast"):
         with pytest.raises(ValueError, match="no published artifact; build it"):
             registry.download(name)
+
+
+def test_openprot_human_directory_must_have_all_original_files(tmp_path, monkeypatch):
+    import datacache
+
+    def offline(*args, **kwargs):
+        pytest.fail("A directory build must not try a network download")
+
+    monkeypatch.setattr(SourceStore, "acquire", offline)
+    registry = CatalogRegistry(cache_root=tmp_path / "cache")
+    with pytest.raises(FileNotFoundError, match="human-openprot-2_2.*tsv.zip"):
+        registry.build("openprot-human", source_paths=tmp_path)
+    # The shipped test files have the correct names but are only small extracts.
+    with pytest.raises(datacache.FileValidationError):
+        registry.build("openprot-human", source_paths=FIXTURES)
+    assert registry.inspect_build("openprot-human").status == "missing"
+
+
+def test_openprot_outage_reports_the_version_and_offline_recovery(tmp_path, monkeypatch):
+    from urllib.error import HTTPError
+
+    def unavailable(self, url, *args, **kwargs):
+        raise HTTPError(url, 500, "File missing", None, None)
+
+    monkeypatch.setattr(SourceStore, "acquire", unavailable)
+    registry = CatalogRegistry(cache_root=tmp_path)
+    with pytest.raises(OSError, match="500.*catalogs build openprot-human --version 2.2-1 --source-path DIR") as exc:
+        registry.build("openprot-human")
+    assert isinstance(exc.value.__cause__, HTTPError)
+    assert registry.inspect_build("openprot-human").status == "missing"

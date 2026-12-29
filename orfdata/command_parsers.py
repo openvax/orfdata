@@ -602,7 +602,11 @@ def catalogs_parser(prog=None):
             subparser.add_argument("--built", action="store_true", help="Select a local source build explicitly")
         if command in ("download", "build"):
             subparser.add_argument("--force", action="store_true", help="Replace an existing installation")
-            add_source_path(subparser)
+            add_source_path(
+                subparser,
+                help="Use a directory of all original downloads or repeat ASSET=PATH for individual files"
+                if command == "build" else None,
+            )
             add_timeout(subparser)
             add_resume(subparser)
         if command == "query":
