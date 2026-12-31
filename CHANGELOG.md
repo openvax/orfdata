@@ -1,3 +1,7 @@
+# 0.89.1
+
+- Document OpenProt's CC BY 4.0 licence and current citation for the test fixtures and locally built catalogues (#277). The pinned 2.2 source files and existing builds are unchanged.
+
 # 0.89.0
 
 - Use `orfdata.translation_initiation` to find and compare start sites with `predict_start_sites` and `compare_start_sites`. Use `orfdata.translation_efficiency` for transcript-level predictions and reference tables.

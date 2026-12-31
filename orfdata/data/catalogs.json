@@ -95,7 +95,7 @@
           "schema": "orfdata.catalog-manifest.v1"
         },
         "distribution": {
-          "access_terms": "Built locally from OpenProt's own downloads; orfdata does not redistribute OpenProt data. OpenProt states no licence for these files; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050).",
+          "access_terms": "OpenProt data are licensed under CC BY 4.0 (https://openprot.org/legal). Cite Trifiro et al. 2026 (doi:10.1093/nar/gkag1212). Build locally from the pinned OpenProt 2.2 files. Orfdata does not distribute a built catalogue.",
           "redistributable": false
         },
         "assets": {}
@@ -1581,7 +1581,7 @@
           "schema": "orfdata.catalog-manifest.v1"
         },
         "distribution": {
-          "access_terms": "Built locally from OpenProt's own downloads; orfdata does not redistribute OpenProt data. OpenProt states no licence for these files; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050).",
+          "access_terms": "OpenProt data are licensed under CC BY 4.0 (https://openprot.org/legal). Cite Trifiro et al. 2026 (doi:10.1093/nar/gkag1212). Build locally from the pinned OpenProt 2.2 files. Orfdata does not distribute a built catalogue.",
           "redistributable": false
         },
         "assets": {}
@@ -1689,7 +1689,7 @@
           "schema": "orfdata.catalog-manifest.v1"
         },
         "distribution": {
-          "access_terms": "Built locally from OpenProt's own downloads; orfdata does not redistribute OpenProt data. OpenProt states no licence for these files; cite Leblanc et al. 2024 (doi:10.1093/nar/gkad1050).",
+          "access_terms": "OpenProt data are licensed under CC BY 4.0 (https://openprot.org/legal). Cite Trifiro et al. 2026 (doi:10.1093/nar/gkag1212). Build locally from the pinned OpenProt 2.2 files. Orfdata does not distribute a built catalogue.",
           "redistributable": false
         },
         "assets": {}

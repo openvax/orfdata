@@ -76,7 +76,7 @@ orfdata setup --species mouse --accept-terms   # Three catalogues and the chains
 
 ## Mouse ORFs from OpenProt
 
-`openprot-mouse` holds [OpenProt 2.2](https://openprot.org) mouse AltProts and novel isoforms with ≥2 unique MS peptides on Ensembl 106 GRCm39. Because OpenProt declares no licence, orfdata does not redistribute its files; build locally from OpenProt's pinned downloads (3.4 MB, ~5 s) via `orfdata setup --species mouse` or `orfdata catalogs build openprot-mouse`. `load_catalog(species="mouse")`, `extra_orfs(genome)`, and `Proteome.build(genome, nc_orf_sources="ms")` use all three mouse catalogues on any GRCm39 release:
+`openprot-mouse` holds [OpenProt 2.2](https://openprot.org) mouse AltProts and novel isoforms with ≥2 unique MS peptides on Ensembl 106 GRCm39. Build it locally from OpenProt's pinned downloads (3.4 MB, ~5 s) via `orfdata setup --species mouse` or `orfdata catalogs build openprot-mouse`. `load_catalog(species="mouse")`, `extra_orfs(genome)`, and `Proteome.build(genome, nc_orf_sources="ms")` use all three mouse catalogues on any GRCm39 release:
 
 ```python
 from pyensembl import EnsemblRelease
@@ -95,7 +95,10 @@ print(proteome.summary()["kinds"], len(proteome.excluded))
 - **Binding & evidence:** 2,864/2,976 bind on Ensembl 106 (112 lack cDNA/ncRNA sequence); 2,854 bind on Ensembl 115 (109 lack sequence, 10 retired transcripts, 3 changed paths). OpenProt MS and translation scores are aggregates, so `MS()` selects all and `RiboSeq()` selects 137 placed on Ensembl 115, while `MS(min_peptides=2)` and `RiboSeq(min_studies=2)` select none.
 - **Other assemblies & dog:** lifts automatically to GRCm38/NCBIM37 once chains are downloaded (`--accept-terms` for UCSC's GRCm39→GRCm38 chain; [details](#every-assembly-of-a-species)). OpenProt has no dog data and mouse evidence is never transferred to dog.
 
-Cite Leblanc S, et al. *OpenProt 2.0 builds a path to the functional characterization of alternative proteins.* Nucleic Acids Res. 2024;52(D1):D522–D528, [doi:10.1093/nar/gkad1050](https://doi.org/10.1093/nar/gkad1050).
+[OpenProt](https://openprot.org/legal) licenses its data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+All three catalogues use version 2.2. See [Leblanc et al. (2024)](https://doi.org/10.1093/nar/gkad1050) for OpenProt 2.0 and [Trifiro et al. (2026)](https://doi.org/10.1093/nar/gkag1212) for OpenProt 3.0.
+
+The pinned source manifests preserve the licence information recorded at build time because orfdata verifies them against installed catalogues. For current terms, use `CatalogRegistry().download_metadata("openprot-mouse")["distribution"]` or `openprot_species_coverage()`.
 
 ### OpenProt human and yeast
 

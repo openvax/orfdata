@@ -54,12 +54,12 @@ def openprot_species_coverage():
         "source": "OpenProt",
         "release": "2.2",
         "api_version": "2.0",
-        "redistributable": False,
+        "redistributable": True,
         "access_terms": (
-            "OpenProt states no licence for its downloads; orfdata never redistributes "
-            "OpenProt files and builds catalogues locally from pinned OpenProt URLs."
+            "OpenProt data are licensed under CC BY 4.0 (https://openprot.org/legal). "
+            "Orfdata builds catalogues locally from pinned OpenProt 2.2 downloads."
         ),
-        "citation": "Leblanc S, et al. Nucleic Acids Res. 2024;52(D1):D522-D528. doi:10.1093/nar/gkad1050",
+        "citation": "Trifiro FA, et al. Nucleic Acids Res. 2026. doi:10.1093/nar/gkag1212",
         "species": {
             "homo_sapiens": {
                 "taxon_id": 9606,

@@ -374,7 +374,9 @@ def test_openprot_species_coverage_and_packaged_human_yeast_releases():
     from orfdata.sources.openprot import openprot_species_coverage
 
     coverage = openprot_species_coverage()
-    assert coverage["release"] == "2.2" and coverage["redistributable"] is False
+    assert coverage["release"] == "2.2" and coverage["redistributable"] is True
+    assert "CC BY 4.0" in coverage["access_terms"]
+    assert "10.1093/nar/gkag1212" in coverage["citation"]
     species = coverage["species"]
     assert species["homo_sapiens"]["status"] == "available_build_only"
     assert species["mus_musculus"]["status"] == "available_build_only"
@@ -386,7 +388,10 @@ def test_openprot_species_coverage_and_packaged_human_yeast_releases():
     assert registry.optional("openprot-yeast") is False
     assert registry.info("openprot-human").coverage["records"] == 113055
     assert registry.info("openprot-yeast").coverage["records"] == 3
-    for name in ("openprot-human", "openprot-yeast"):
+    for name in ("openprot-mouse", "openprot-human", "openprot-yeast"):
+        metadata = registry.download_metadata(name)
+        assert "CC BY 4.0" in metadata["distribution"]["access_terms"]
+        assert not registry.published(name)
         with pytest.raises(ValueError, match="no published artifact; build it"):
             registry.download(name)
 
