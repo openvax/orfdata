@@ -5,8 +5,8 @@ import csv
 import pytest
 from conftest import Unquoted, serve_records, viral_documents
 
-from orfdata import download_viral_references, viral_reference_summary
 from orfdata.genbank import parse
+from orfdata.viral import download_viral_references, viral_reference_summary
 from orfdata.viral_annotation import (
     ALTERNATIVE_START,
     ATG_START,

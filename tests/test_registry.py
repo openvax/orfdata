@@ -6,8 +6,9 @@ from types import SimpleNamespace
 import datacache
 import pytest
 
-from orfdata import CatalogRegistry, DatasetRegistry
 from orfdata.cache import content_digest, get_data_dir
+from orfdata.catalogs import CatalogRegistry
+from orfdata.datasets import DatasetRegistry
 from orfdata.registry import (
     ReleaseRegistry,
     build_published_registry,

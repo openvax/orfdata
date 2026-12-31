@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 from test_orf_cases import genome as genome
 
-from orfdata import ORFModel, ORFRecord, ReferenceContext, SourceRNA, TranscriptORF
+from orfdata import ORFModel, ORFRecord, ReferenceContext, TranscriptORF
+from orfdata.rna import SourceRNA
 
 
 class Carrier:

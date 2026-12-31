@@ -689,7 +689,7 @@ class TiterPrediction:
         use_combined: bool = False,
         affects_selection: bool = False,
     ) -> SiteScore:
-        """Convert this prediction to a :class:`~orfdata.models.SiteScore`.
+        """Convert this prediction to a :class:`~orfdata.translation_initiation.SiteScore`.
 
         Parameters
         ----------
@@ -772,7 +772,7 @@ def validate_titer_site(
 
     Returns ``(window_203, unavailable_reason, normalized_codon)``. Raises
     ``ValueError`` when ``start_offset`` does not point to a complete triplet
-    within ``sequence`` (matching :func:`~orfdata.predict_initiation_efficiency`).
+    within ``sequence`` (matching :func:`~orfdata.translation_initiation.score_start_codon_context`).
     """
     if type(start_offset) is not int or not 0 <= start_offset <= len(sequence) - 3:
         raise ValueError("start_offset must identify a complete codon in the sequence")
@@ -1086,7 +1086,7 @@ class TiterEnsemble:
         batch_size: int = 512,
         affects_selection: bool = False,
     ) -> tuple[SiteScore, ...]:
-        """Return one :class:`~orfdata.models.SiteScore` per offset in one vectorized batch.
+        """Return one :class:`~orfdata.translation_initiation.SiteScore` per offset in one vectorized batch.
 
         Preserves explicit ``unavailable_reason`` values for missing flanks,
         ambiguous bases, unsupported codons, or nonstandard genetic codes.
@@ -1175,7 +1175,7 @@ class TiterEnsemble:
         translation_table: int = 1,
         affects_selection: bool = False,
     ) -> SiteScore:
-        """Return a :class:`~orfdata.models.SiteScore` for one proposed site."""
+        """Return a :class:`~orfdata.translation_initiation.SiteScore` for one proposed site."""
         return self.score_sites(
             sequence,
             (start_offset,),
@@ -1386,11 +1386,11 @@ def predict_titer_contexts(
 
 
 class TiterSiteScorer:
-    """Batch-capable ``SiteScorer`` adapter plugging TITER into :func:`~orfdata.models.assess_initiation`.
+    """Batch-capable ``SiteScorer`` adapter plugging TITER into :func:`~orfdata.translation_initiation.predict_start_sites`.
 
     Implements both single-site ``__call__(sequence, start_offset, codon,
     translation_table)`` and vectorized ``score_batch(sequence, start_offsets,
-    translation_table)`` used automatically by :func:`~orfdata.models.enumerate_candidates`.
+    translation_table)`` used automatically by :func:`~orfdata.translation_initiation.enumerate_candidates`.
 
     By default (``affects_selection=False``), TITER is treated as experimental
     reporting-only evidence: raw scores, missingness, and model disagreement
@@ -1426,7 +1426,7 @@ class TiterSiteScorer:
         codon: str,
         translation_table: int,
     ) -> SiteScore:
-        """Score one proposed start site and return a :class:`~orfdata.models.SiteScore`."""
+        """Score one proposed start site and return a :class:`~orfdata.translation_initiation.SiteScore`."""
         return self.ensemble.score_site(
             sequence,
             start_offset,
@@ -1468,7 +1468,7 @@ def titer_site_scorer(
     batch_size: int = 512,
     affects_selection: bool = False,
 ) -> TiterSiteScorer:
-    """Create a batch-capable :class:`TiterSiteScorer` for ``extra_scorers`` in ``orfdata.models``.
+    """Create a batch-capable :class:`TiterSiteScorer` for ``extra_scorers`` in ``orfdata.translation_initiation``.
 
     By default (``affects_selection=False``), TITER runs as experimental
     reporting-only evidence so baseline start selection is preserved while

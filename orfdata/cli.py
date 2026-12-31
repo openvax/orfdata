@@ -32,6 +32,7 @@ from .command_parsers import (
     proteome_parser,
     query_parser,
     setup_parser,
+    translation_parser,
     viral_parser,
 )
 from .evidence import MS, RiboSeq, evidence_rule
@@ -85,17 +86,19 @@ COMMAND_TABLE = {
                     "orfdata.download_cli:run", data_parser),
     "query": Command("Find ORFs and export catalogue records", "orfdata.cli:query", query_parser),
     "initiation": Command(
-        "Predict translation initiation site (TIS) efficiency or compare competing starts",
+        "Score translation initiation site (TIS) candidates",
         "orfdata.cli:initiation",
         initiation_parser,
     ),
+    "translation-efficiency": Command("Train translation efficiency models or predict and query scores",
+                           "orfdata.cli:translation", translation_parser),
     "catalogs": Command("Manage optional ORF catalogues", "orfdata.catalog_cli:run", catalogs_parser),
     "datasets": Command("Manage and query quantitative RNA/protein datasets", "orfdata.dataset_cli:run",
                         datasets_parser),
     "proteome": Command("Build a reference proteome and export FASTA", "orfdata.proteome_cli:run", proteome_parser),
     "viral": Command("Inspect viral coverage, subsets and installed layers", "orfdata.viral_cli:run",
                      viral_parser),
-    "setup": Command("Install default catalogues and references for a species", "orfdata.cli:setup",
+    "setup": Command("Install catalogues and references by species", "orfdata.cli:setup",
                      setup_parser),
     "genomes": Command("Manage pinned genome annotations", "orfdata.genomes_cli:run", genomes_parser),
     "chains": Command("List and download assembly mapping files", "orfdata.liftover_cli:chains", chains_parser),
@@ -134,12 +137,11 @@ def command_guide(prog="orfdata", *, parsers=None):
     """
     parser = ArgumentParser(
         prog=prog, description="ORFdata: discover reference data, query ORFs, and build proteomes.",
-        epilog="Start here:\n"
-               f"  {prog} data list                 See what can be downloaded or built\n"
+        epilog=f"  {prog} data list                 See what can be downloaded or built\n"
                f"  {prog} data status               See what is available locally\n"
                f"  {prog} data info NAME            Inspect a resource before fetching it\n"
                f"  {prog} help COMMAND              Find subcommands and options\n\n"
-               "Tables and summaries are the default; use --json for machine-readable output.\n"
+               "Use --json for machine-readable output.\n"
                "'download' and 'downloads' are deprecated aliases for 'data' (removed in 1.0.0).\n"
                "Documentation: https://openvax.github.io/orfdata/")
     parser.add_argument("--version", action="store_true", help="Show the installed version")
@@ -276,6 +278,81 @@ def run(argv=None, prog=None, *, catalog_loader=None):
     return command.load()(arguments, prog=f"{prog} {name}")
 
 
+def translation(argv=None, prog="orfdata translation-efficiency"):
+    """Inspect spliced mRNA features or retrieve predicted translation efficiency."""
+    from dataclasses import asdict
+
+    from .cli_output import print_result
+
+    parser = translation_parser(prog)
+    args = parser.parse_args(argv)
+    from . import translation_efficiency as predictions
+
+    try:
+        if args.action == "list":
+            result = predictions.translation_releases()
+        elif args.action == "query":
+            table = predictions.load_translation_table(
+                species=args.species, assembly=args.assembly, ensembl_release=args.release,
+                path=args.path, download=args.download, cache_root=args.cache_root,
+                include_tissues=args.tissues,
+            )
+            result = (
+                table.canonical(args.canonical)
+                if args.canonical
+                else table.lookup(args.transcript_id)
+            )
+        elif args.action == "download-training":
+            directory = predictions.download_translation_efficiency_training_data(
+                args.species, cache_root=args.cache_root
+            )
+            result = dict(species=args.species, directory=str(directory))
+        elif args.action == "train":
+            model = predictions.train_simple_translation_efficiency(
+                args.species, cache_root=args.cache_root, force=args.force
+            )
+            result = dict(
+                species=model.species,
+                model=model.name,
+                model_version=model.model_version,
+                training_revision=model.training_revision,
+                tissues=sum(len(predictions.ribonn_tissues(sp)) for sp in model.training_species),
+                path=str(
+                    predictions.simple_translation_efficiency_path(
+                        args.species, cache_root=args.cache_root
+                    )
+                ),
+            )
+        elif args.action == "features":
+            tx = predictions.spliced_transcript(args.utr5, args.cds, args.utr3)
+            result = asdict(predictions.translation_features(tx, fold=args.fold))
+        else:
+            model, weights = args.model, args.weights
+            if args.download_weights:
+                if model == "ribonn":
+                    weights = predictions.download_ribonn_weights(cache_root=args.cache_root)
+                else:
+                    group = ("human", "mouse") if model == "joint" else args.species
+                    model = predictions.load_simple_translation_efficiency(
+                        group, cache_root=args.cache_root, download=True
+                    )
+            result = predictions.predict_translation_efficiency(
+                args.utr5,
+                args.cds,
+                args.utr3,
+                species=args.species,
+                weights=weights,
+                device=args.device,
+                model=model,
+                cache_root=args.cache_root,
+            ).to_dict()
+    except (KeyError, ValueError, OSError, ImportError, RuntimeError) as error:
+        parser.fail(error)
+        return
+    print_result(result, json_output=args.json,
+                 columns=("species", "assembly", "ensembl_release", "version", "transcripts", "scored"))
+
+
 def initiation(argv=None, prog="orfdata initiation"):
     """Predict single-site Noderer/TITER translation initiation site (TIS) scores or assess a transcript."""
     from dataclasses import asdict
@@ -284,7 +361,7 @@ def initiation(argv=None, prog="orfdata initiation"):
 
     parser = initiation_parser(prog)
     args = parser.parse_args(argv)
-    use_titer = args.titer_weights_dir is not None or args.titer_download
+    use_titer = args.titer or args.titer_weights_dir is not None or args.titer_download
     if args.start_offset is not None:
         if (
             args.cds_start is not None
@@ -307,7 +384,7 @@ def initiation(argv=None, prog="orfdata initiation"):
             return
         titer_pred = None
         if use_titer:
-            from .models.titer import predict_titer_context
+            from .translation_initiation.titer import predict_titer_context
 
             try:
                 titer_pred = predict_titer_context(
@@ -316,6 +393,9 @@ def initiation(argv=None, prog="orfdata initiation"):
                     weights_dir=args.titer_weights_dir,
                     download=args.titer_download,
                 )
+            except FileNotFoundError as error:
+                parser.fail(f"{error} Use --titer-weights-dir DIR or explicitly allow --titer-download.")
+                return
             except (ValueError, OSError, ImportError) as error:
                 parser.fail(error)
                 return
@@ -343,15 +423,15 @@ def initiation(argv=None, prog="orfdata initiation"):
                     )
         return
 
-    from .models import assess_initiation, format_initiation_summary
+    from .translation_initiation import format_initiation_summary, predict_start_sites
 
     if args.titer_affects_selection and not use_titer:
-        parser.error("--titer-affects-selection requires --titer-weights-dir or --titer-download")
+        parser.error("--titer-affects-selection requires --titer, --titer-weights-dir or --titer-download")
         return
 
     extra_scorers = ()
     if use_titer:
-        from .models.titer import titer_site_scorer
+        from .translation_initiation.titer import titer_site_scorer
 
         try:
             extra_scorers = (
@@ -361,12 +441,15 @@ def initiation(argv=None, prog="orfdata initiation"):
                     affects_selection=args.titer_affects_selection,
                 ),
             )
+        except FileNotFoundError as error:
+            parser.fail(f"{error} Use --titer-weights-dir DIR or explicitly allow --titer-download.")
+            return
         except (ValueError, OSError, ImportError) as error:
             parser.fail(error)
             return
 
     try:
-        assessment = assess_initiation(
+        assessment = predict_start_sites(
             args.sequence,
             cds_start=args.cds_start,
             cds_end=args.cds_end,

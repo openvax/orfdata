@@ -253,6 +253,8 @@ class CandidateStart:
         coding_end = self.stop_offset if self.stop_offset is not None else self.start_offset + 3 * self.aa_length
         if coding_end <= self.start_offset:
             return ""
+        if code.codons.get(seq[self.start_offset : self.start_offset + 3]) == "*":
+            return ""
         residues = ["M"]
         for offset in range(self.start_offset + 3, coding_end, 3):
             codon = seq[offset : offset + 3]
@@ -341,6 +343,7 @@ def enumerate_candidates(
         return ()
 
     code = genetic_code(transcript.translation_table)
+    stop_codons = frozenset(c for c, aa in code.codons.items() if aa == "*")
     stop_offsets, has_ambig, stop_ambig = find_stop_offsets_by_frame(seq, code)
 
     scan_codons: set[str] = {"ATG"} | set(code.start_codons)
@@ -373,7 +376,12 @@ def enumerate_candidates(
     # Precompute anchor stop offset when cds_start or cds_end is known.
     anchor_stop_end: int | None = transcript.cds_end
     if anchor_stop_end is None and transcript.cds_start is not None:
-        cds_stop = stop_offsets[transcript.cds_start]
+        cds_codon = seq[transcript.cds_start : transcript.cds_start + 3]
+        cds_stop = (
+            transcript.cds_start
+            if cds_codon in stop_codons
+            else stop_offsets[transcript.cds_start]
+        )
         anchor_stop_end = None if cds_stop is None else cds_stop + 3
 
     # Precompute spacing to next AUG and next candidate in O(K).
@@ -429,7 +437,8 @@ def enumerate_candidates(
     frame_anchor = transcript.reference_frame_offset
     for idx, off in enumerate(candidate_offsets):
         codon = seq[off : off + 3]
-        stp = stop_offsets[off]
+        is_stop_codon = codon in stop_codons
+        stp = off if is_stop_codon else stop_offsets[off]
         end_off = stp + 3 if stp is not None else n
         aa_len = (stp - off) // 3 if stp is not None else (n - off) // 3
         nt_len = end_off - off
@@ -472,8 +481,8 @@ def enumerate_candidates(
                 aa_length=aa_len,
                 nt_length=nt_len,
                 frame=off % 3,
-                has_ambiguous_coding_bases=has_ambig[off],
-                stop_ambiguous=stop_ambig[off],
+                has_ambiguous_coding_bases=False if is_stop_codon else has_ambig[off],
+                stop_ambiguous=False if is_stop_codon else stop_ambig[off],
                 is_annotated_start=(transcript.cds_start == off),
                 orf_class=orf_class,
                 frame_relative_to_anchor=rel_frame,

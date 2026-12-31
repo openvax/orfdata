@@ -66,6 +66,78 @@ a detected peptide does not by itself establish a stable, functional protein:
 most MS support in the bundled human catalogue comes from peptides eluted from
 HLA molecules.
 
+## Translation predictions
+
+| Question | Python package | Functions |
+| --- | --- | --- |
+| [Where does translation start?](https://openvax.github.io/orfdata/initiation-models/) | `orfdata.translation_initiation` | `predict_start_sites`, `compare_start_sites`, `score_start_codon_context` |
+| [How efficiently is this transcript translated?](https://openvax.github.io/orfdata/technical-report/) | `orfdata.translation_efficiency` | `predict_translation_efficiency`, `load_translation_table` |
+
+### Translation initiation
+
+Use a mature transcript to find candidate starts, including non-AUG codons
+such as CUG (CTG in DNA). To examine one candidate, pass the zero-based
+offset of its first nucleotide.
+
+```python
+from orfdata.translation_initiation import predict_start_sites, score_start_codon_context
+
+sequence = "AACAUCCUGUG"
+candidate = predict_start_sites(sequence).candidate_at(6)
+assert candidate.rna_codon == "CUG"
+
+score = score_start_codon_context(sequence, 6)
+assert score.unavailable_reason == "non_aug_codon"  # The default model covers AUG only.
+```
+
+See [scoring a start codon](https://openvax.github.io/orfdata/reference/#score-a-start-codon)
+for model choice and [updating Python imports](https://openvax.github.io/orfdata/initiation-models/#updating-python-imports)
+for the old `orfdata.models` and `orfdata.translation` names.
+
+### Predicted translation efficiency
+
+Query [spliced transcript predictions](https://openvax.github.io/orfdata/technical-report/)
+for Ensembl 115 human, mouse or dog without installing model weights.
+The reference tables keep each isoform separate. Missing scores carry a reason.
+
+```sh
+orfdata translation-efficiency list
+orfdata translation-efficiency query --species human --assembly GRCh38 --release 115 --transcript-id ENST00000290219.11 --download
+```
+
+[SimpleTranslationEfficiency](https://openvax.github.io/orfdata/technical-report/#train-and-use-the-simple-model)
+comes with the standard installation and is the default predictor for human
+and mouse. Install [pretrained weights](https://github.com/openvax/orfdata/releases/tag/data-simple-te-v3-c765f17b584a-1)
+once, then predict offline. Supply the complete spliced 5′ UTR, coding sequence
+including the stop codon, and 3′ UTR. The output measures relative translation
+efficiency as a natural-log compositional regression residual. The score
+column is `mean_ln_translation_efficiency_residual`. The table reader also
+normalizes the original Ensembl 115 columns to this schema. See the
+[score scales](https://openvax.github.io/orfdata/technical-report/#score-scales-and-table-versions)
+for the distinction between relative weights, translation rates and ribosome load.
+
+```python
+from orfdata.translation_efficiency import load_simple_translation_efficiency
+
+model = load_simple_translation_efficiency("human", download=True)
+# rows has transcript_id, tx_sequence, utr5_size and cds_size columns.
+scores = model.predict(rows)
+print(scores[["mean_ln_translation_efficiency_residual", "K562", "HepG2"]])
+```
+
+```sh
+orfdata data fetch simple-translation-efficiency-weights-human
+orfdata translation-efficiency predict --species human CCA ATGGCTTAG CCA --json
+orfdata data fetch simple-translation-efficiency-weights-human-mouse
+orfdata translation-efficiency predict --model joint --species mouse CCA ATGGCTTAG CCA --json
+orfdata data status --kind translation-efficiency
+```
+
+To train locally, use `orfdata translation-efficiency train --species human`
+or pass `--species human mouse` for one joint fit. Use `--model ribonn`
+with the optional RiboNN dependencies and weights for live RiboNN predictions,
+including transfer to dog. The precomputed Ensembl scores remain RiboNN predictions.
+
 ## Command line
 
 Run `orfdata` for the command guide, or `orfdata help COMMAND` for one
@@ -81,7 +153,7 @@ orfdata viral summary                   # installed viral reference layers
 orfdata datasets query ingolia-yeast-rna-ribo --limit 5
 ```
 
-`download` and `downloads` are aliases for `data`. See the
+Use `orfdata data` to manage downloads and `orfdata query` to search ORFs. See the
 [command-line guide](https://openvax.github.io/orfdata/cli/) for every command.
 
 Tab completion: run `activate-global-python-argcomplete` once, for every command

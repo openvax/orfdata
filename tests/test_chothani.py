@@ -7,14 +7,9 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from orfdata import (
-    DatasetManifest,
-    DatasetRegistry,
-    ReferenceContext,
-    ScopedTarget,
-    SourceAsset,
-    build_dataset,
-)
+from orfdata import ReferenceContext, ScopedTarget
+from orfdata.datasets import DatasetRegistry, build_dataset
+from orfdata.measurements import DatasetManifest, SourceAsset
 from orfdata.sources.chothani import (
     CHOTHANI_AGGREGATE_TISSUES,
     SMORF_LIST_HEADERS,

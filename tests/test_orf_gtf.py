@@ -64,7 +64,7 @@ def test_exons_cds_and_frames_describe_the_whole_reading_frame(orf_id):
 
 
 def test_cli_writes_gtf_for_a_query(capsys):
-    run(["--gene", "LARP4B", "--format", "gtf"])
+    run(["query", "--gene", "LARP4B", "--format", "gtf"])
     rows = _rows(capsys.readouterr().out.splitlines())
     assert rows and {row[1] for row in rows} == {"orfdata"}
     assert {row[2] for row in rows} <= {"transcript", "exon", "CDS", "start_codon", "stop_codon"}
@@ -188,7 +188,7 @@ def test_all_gtf_callers_handle_quoted_attributes_and_malformed_rows_identically
     from dataclasses import replace
     from pathlib import Path
 
-    from orfdata import DatasetManifest, ReferenceContext
+    from orfdata import ReferenceContext
     from orfdata.build import load_transcript_reference
     from orfdata.ensembl import _annotation as ensembl_annotation
     from orfdata.gtf import (
@@ -197,6 +197,7 @@ def test_all_gtf_callers_handle_quoted_attributes_and_malformed_rows_identically
         read_transcript_exons,
         read_transcript_loci,
     )
+    from orfdata.measurements import DatasetManifest
     from orfdata.sources.riborf_native import _annotations as riborf_native_annotations
     from orfdata.sources.wang import _annotation as wang_annotation
 

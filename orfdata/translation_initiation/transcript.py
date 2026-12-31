@@ -258,8 +258,8 @@ class TranscriptInput:
                 raise ValueError(
                     f"cds_end {self.cds_end!r} must lie within [3, {length}]"
                 )
-            if self.cds_start is not None and self.cds_end <= self.cds_start:
-                raise ValueError("cds_end must be greater than cds_start")
+            if self.cds_start is not None and self.cds_end < self.cds_start + 3:
+                raise ValueError("cds_end must include the complete start codon")
 
         frame_anchor = self.reference_frame_offset
         if frame_anchor is not None:

@@ -4,12 +4,11 @@ import json
 
 import pytest
 
-from orfdata import RESOURCE_STATES, list_data
 from orfdata.cli import run
-from orfdata.downloads import collection_state, default_collections
+from orfdata.downloads import RESOURCE_STATES, collection_state, default_collections, list_data
 from orfdata.install import _selected_collections
 
-KINDS = {"viral", "inventory", "catalog", "dataset", "reference", "genome", "chain", "records"}
+KINDS = {"viral", "inventory", "catalog", "dataset", "reference", "genome", "chain", "records", "translation-efficiency"}
 
 
 def test_every_kind_is_listed_with_an_acquisition_command():
@@ -177,8 +176,8 @@ def test_collection_failures_are_reported_including_missing_required_dependencie
     from dataclasses import replace
     from types import SimpleNamespace
 
-    from orfdata import install_species, liftover
-    from orfdata.install import InstallError
+    from orfdata import liftover
+    from orfdata.install import InstallError, install_species
     from orfdata.resource_kinds import get_resource_kind
 
     fake_chain = SimpleNamespace(

@@ -10,15 +10,11 @@ from test_catalog_registry import setup_release
 from test_measurements import definition as dataset_definition
 from test_measurements import write_dataset
 
-from orfdata import (
-    CatalogRegistry,
-    DatasetRegistry,
-    NotInstalledError,
-    data_info,
-    data_path,
-    fetch_data,
-)
+from orfdata import NotInstalledError
+from orfdata.catalogs import CatalogRegistry
 from orfdata.cli import run
+from orfdata.data_resources import data_info, data_path, fetch_data
+from orfdata.datasets import DatasetRegistry
 
 
 @pytest.fixture
@@ -114,7 +110,7 @@ def test_bundled_path_and_fetch_need_no_download(monkeypatch):
 
 
 def test_restricted_terms_preflight_precedes_other_downloads(published, capsys):
-    from orfdata import list_data
+    from orfdata.downloads import list_data
 
     chain = next(r for r in list_data(kind="chain") if r.restricted)
     with pytest.raises(SystemExit):
@@ -125,7 +121,7 @@ def test_restricted_terms_preflight_precedes_other_downloads(published, capsys):
 
 
 def test_reference_and_genome_metadata_and_invalid_override():
-    from orfdata import list_data
+    from orfdata.downloads import list_data
 
     reference = next(r for r in list_data(kind="reference"))
     info = data_info(reference.name)
@@ -141,7 +137,7 @@ def test_reference_and_genome_metadata_and_invalid_override():
 def test_every_registered_resource_resolves_without_network(monkeypatch):
     import socket
 
-    from orfdata import list_data
+    from orfdata.downloads import list_data
 
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: pytest.fail("network"))
     for row in list_data():
@@ -268,7 +264,7 @@ def test_an_unreadable_viral_collection_is_not_replaced_without_force(viral_pane
 
 
 def test_listed_fetch_commands_name_the_cache_root(tmp_path):
-    from orfdata import list_data
+    from orfdata.downloads import list_data
 
     row = next(r for r in list_data(kind="chain", cache_root=tmp_path))
     assert f" --cache-root {tmp_path}" in row.command
@@ -330,7 +326,7 @@ def test_setup_judges_whichever_catalogue_store_is_damaged():
 
 
 def test_default_list_preview_shows_every_kind(monkeypatch, tmp_path, capsys):
-    from orfdata import list_data
+    from orfdata.downloads import list_data
 
     monkeypatch.setenv("ORFDATA_CACHE", str(tmp_path))
     rows = list_data()

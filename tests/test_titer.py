@@ -14,9 +14,9 @@ import h5py
 import numpy as np
 import pytest
 
-from orfdata import predict_initiation_efficiency
 from orfdata.cli import initiation as cli_initiation
-from orfdata.models import (
+from orfdata.initiation_context import predict_initiation_efficiency
+from orfdata.translation_initiation import (
     TITER_GAO_TEST_ASSET,
     TITER_MODEL_COUNT,
     TITER_PRIOR_ASSET,
@@ -27,25 +27,27 @@ from orfdata.models import (
     SiteScore,
     TiterEnsemble,
     TranscriptInput,
-    assess_initiation,
     clear_titer_cache,
     compare_allele_scores,
-    compare_initiation,
     compare_site_scores,
+    compare_start_sites,
     compute_binary_roc_pr,
     encode_titer_windows,
-    evaluate_curated_controls,
     evaluate_titer_gao_validation,
     forward_titer_model,
     load_titer_ensemble,
     load_titer_model_weights,
+    predict_start_sites,
     predict_titer_context,
     predict_titer_contexts,
     read_titer_prior_dict,
     resolve_titer_asset,
     resolve_titer_weight_paths,
-    run_initiation_benchmarks,
     titer_site_scorer,
+)
+from orfdata.translation_initiation.benchmarks import (
+    evaluate_curated_controls,
+    run_initiation_benchmarks,
 )
 
 CONTROLS_PATH = Path(__file__).parent / "data" / "initiation" / "curated_controls.json"
@@ -273,8 +275,8 @@ def test_titer_site_scorer_batch_integration_and_model_conflict(tmp_path):
     seq = sv3["sequence"]
     s1, s2 = sv3["start1_offset"], sv3["start2_offset"]
 
-    # Batch scoring inside assess_initiation matches single-site predictions exactly.
-    ass = assess_initiation(seq, five_prime_complete=False, extra_scorers=(scorer,))
+    # Batch scoring inside predict_start_sites matches single-site predictions exactly.
+    ass = predict_start_sites(seq, five_prime_complete=False, extra_scorers=(scorer,))
     assert "titer_context" in ass.model_versions
     c1 = ass.candidate_at(s1)
     c2 = ass.candidate_at(s2)
@@ -293,13 +295,13 @@ def test_titer_site_scorer_batch_integration_and_model_conflict(tmp_path):
     assert early_titer.unavailable_reason == "insufficient_upstream_flank"
     assert "TITER" in ass.format_table()
 
-    # Paired compare_initiation with TITER scorer preserves unscored lost AUG (never 0.0).
+    # Paired compare_start_sites with TITER scorer preserves unscored lost AUG (never 0.0).
     mlh1 = controls["MLH1"]
     st, end, s_wt = mlh1["cds_start"], mlh1["cds_end"], mlh1["sequence"]
     s_mut = s_wt[:st] + "G" + s_wt[st + 1 :]
     ref_mlh1 = TranscriptInput(s_wt, transcript_id=mlh1["transcript_id"], cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True)
     alt_mlh1 = TranscriptInput(s_mut, transcript_id=mlh1["transcript_id"] + ":c.1A>G", five_prime_complete=True, three_prime_complete=True)
-    cmp_mlh1 = compare_initiation(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)), extra_scorers=(scorer,))
+    cmp_mlh1 = compare_start_sites(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)), extra_scorers=(scorer,))
     assert cmp_mlh1.lost_annotated_start is not None
     titer_delta = next(d for d in cmp_mlh1.lost_annotated_start.score_deltas if d.model == "titer_context")
     assert titer_delta.ref_value is not None and titer_delta.alt_value is None
@@ -341,7 +343,7 @@ def test_identical_windows_across_paired_transcript_and_batch_shapes_never_flip_
 
     # Check both cached (exact bit-identical across ref/alt) and uncached (different batch shapes).
     for ensemble, expect_exact_values in ((ens_cached, True), (ens_uncached, False)):
-        cmp_b2 = compare_initiation(ref_b2, alt_b2, cm_b2, extra_scorers=(titer_site_scorer(ensemble),))
+        cmp_b2 = compare_start_sites(ref_b2, alt_b2, cm_b2, extra_scorers=(titer_site_scorer(ensemble),))
         for ref_off in (c323_ref, c370_ref):
             pair = cmp_b2.pair_for_ref(ref_off)
             assert pair is not None and pair.route_changed is True
@@ -474,23 +476,24 @@ def test_titer_offline_safety_checksums_and_noderer_loads_no_titer_assets(tmp_pa
         cli_initiation([long_seq, "104", "--titer-weights-dir", str(tmp_path / "missing")])
     assert exc_info.value.code != 0
 
-    # Normal Noderer usage loads neither h5py nor orfdata.models.titer.
+    # Normal Noderer usage loads neither h5py nor orfdata.translation_initiation.titer.
     code_noderer = (
         "import sys; "
-        "from orfdata import predict_initiation_efficiency; "
+        "from orfdata.initiation_context import predict_initiation_efficiency; "
         "p = predict_initiation_efficiency('GCCACCATGGCG', 6); "
         "assert p is not None and p.efficiency > 0; "
         "assert 'h5py' not in sys.modules; "
-        "assert 'orfdata.models.titer' not in sys.modules"
+        "assert 'orfdata.translation_initiation.titer' not in sys.modules"
     )
     proc_nod = subprocess.run([sys.executable, "-c", code_noderer], capture_output=True, text=True, check=False)
     assert proc_nod.returncode == 0, proc_nod.stderr
 
     code_models = (
         "import sys; "
-        "from orfdata.models import assess_initiation; "
-        "a = assess_initiation('GCCACCATGGCGAAATAA'); "
+        "from orfdata.translation_initiation import predict_start_sites; "
+        "a = predict_start_sites('GCCACCATGGCGAAATAA'); "
         "assert a.leading_initiation.primary_offset == 6; "
+        "assert 'pandas' not in sys.modules; "
         "assert 'h5py' not in sys.modules"
     )
     proc_mod = subprocess.run([sys.executable, "-c", code_models], capture_output=True, text=True, check=False)
@@ -563,7 +566,7 @@ def test_titer_upstream_505e01a_regressions():
     assert abs(b_wt2.sequence_score - b_alt2.sequence_score) < 1e-12
 
     # Full paired BRCA2 transcript comparison (#264): identical windows stay unchanged with 0.0 delta.
-    cmp_b2 = compare_initiation(
+    cmp_b2 = compare_start_sites(
         TranscriptInput(
             s_b2_wt,
             transcript_id=brca2["transcript_id"],
@@ -595,7 +598,7 @@ def test_titer_upstream_505e01a_regressions():
 def test_titer_reporting_only_preserves_baseline_and_opt_in_abstains(tmp_path):
     """Regression for #270: TITER defaults to experimental reporting-only evidence."""
     from orfdata.cli import run
-    from orfdata.models import SiteScore, experimental_model_conflicts
+    from orfdata.translation_initiation import SiteScore, experimental_model_conflicts
 
     controls = json.loads(CONTROLS_PATH.read_text())["transcripts"]
 
@@ -621,7 +624,7 @@ def test_titer_reporting_only_preserves_baseline_and_opt_in_abstains(tmp_path):
         three_prime_complete=True,
     )
     cm_mlh1 = CoordinateMap.identity(len(s_wt))
-    baseline = compare_initiation(ref_mlh1, alt_mlh1, cm_mlh1)
+    baseline = compare_start_sites(ref_mlh1, alt_mlh1, cm_mlh1)
     assert baseline.leading_initiation.status == "provisional_sequence_lead"
     assert baseline.leading_initiation.primary_offset == st + 102
 
@@ -650,7 +653,7 @@ def test_titer_reporting_only_preserves_baseline_and_opt_in_abstains(tmp_path):
         return _scorer
 
     # Reporting-only mode (affects_selection=False): preserves c.103 baseline while surfacing disagreement.
-    cmp_report = compare_initiation(
+    cmp_report = compare_start_sites(
         ref_mlh1, alt_mlh1, cm_mlh1, extra_scorers=(make_mlh1_titer_scorer(affects_selection=False),)
     )
     assert cmp_report.leading_initiation.status == "provisional_sequence_lead"
@@ -670,7 +673,7 @@ def test_titer_reporting_only_preserves_baseline_and_opt_in_abstains(tmp_path):
     assert t89.to_dict()["affects_selection"] is False
 
     # Opt-in selection mode (affects_selection=True): turns disagreement into unresolved_alternatives.
-    cmp_select = compare_initiation(
+    cmp_select = compare_start_sites(
         ref_mlh1, alt_mlh1, cm_mlh1, extra_scorers=(make_mlh1_titer_scorer(affects_selection=True),)
     )
     assert cmp_select.leading_initiation.status == "unresolved_alternatives"
@@ -716,3 +719,47 @@ def test_titer_upstream_505e01a_gao_validation():
     assert abs(res["combined_score_ap"] - 0.6186) < 5e-4
     assert abs(res["sequence_score_auroc"] - 0.8474) < 5e-4
     assert abs(res["sequence_score_ap"] - 0.5220) < 5e-4
+
+
+@pytest.mark.parametrize("offset", [[], ["104"]])
+def test_cli_local_titer_sources_and_download_permission(tmp_path, monkeypatch, capsys, offset):
+    import hashlib
+    from dataclasses import replace
+
+    from orfdata.translation_initiation import titer
+
+    path = write_synthetic_titer_hdf5(tmp_path / "bestmodel_0.hdf5", seed=11)
+    asset = replace(TITER_WEIGHT_ASSETS[0], sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                    size=path.stat().st_size)
+    monkeypatch.setattr(titer, "TITER_WEIGHT_ASSETS", (asset,))
+    monkeypatch.setenv(TITER_WEIGHTS_ENV_VAR, str(tmp_path))
+    downloads = []
+    monkeypatch.setattr(titer.SourceStore, "lookup", lambda *a, **kw: None)
+
+    def acquire(self, url, *args, **kwargs):
+        downloads.append(url)
+        return path
+
+    monkeypatch.setattr(titer.SourceStore, "acquire", acquire)
+    argv = ["ACGT" * 26 + "ATG" + "CGTA" * 26, *offset, "--json"]
+
+    def result(*options):
+        cli_initiation([*argv, *options])
+        return json.loads(capsys.readouterr().out)
+
+    baseline = result()
+    local = result("--titer")
+    assert local != baseline
+    assert local == result("--titer-weights-dir", str(tmp_path))
+    monkeypatch.delenv(TITER_WEIGHTS_ENV_VAR)
+    with pytest.raises(SystemExit) as error:
+        result("--titer")
+    assert error.value.code != 0
+    assert "--titer-download" in capsys.readouterr().err
+    assert not downloads
+    assert result("--titer-download") == local
+    assert downloads == [asset.url]
+    monkeypatch.setattr(titer.SourceStore, "lookup", lambda *a, **kw: path)
+    assert result("--titer") == local
+    assert downloads == [asset.url]
+    clear_titer_cache()

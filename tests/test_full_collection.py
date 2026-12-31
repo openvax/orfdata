@@ -12,8 +12,8 @@ import gzip
 import pytest
 from conftest import serve_records
 
-from orfdata import download_viral_references, viral_references
 from orfdata.source_records import install_records, read_records
+from orfdata.viral import download_viral_references, viral_references
 
 pytestmark = pytest.mark.real_data
 

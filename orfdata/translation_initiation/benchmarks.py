@@ -1,6 +1,6 @@
 """Reproducible validation and benchmarking for transcript-wide initiation models (#259).
 
-Evaluates :mod:`orfdata.models` against:
+Evaluates :mod:`orfdata.translation_initiation` against:
 1. Held-out ORFdata annotated CDSs and experimentally supported noncanonical ORFs
    (grouped strictly by gene/isoform/study, separating sequence-only,
    annotation-informed, and evidence-informed modes).
@@ -41,9 +41,9 @@ from .benchmark_sources import (
     SAMPLE_LEADER_25NT,
     resolve_benchmark_source,
 )
-from .compare import compare_initiation
+from .compare import compare_start_sites
 from .flux import ScanningFluxParams, simulate_scanning_flux
-from .ranking import assess_initiation
+from .ranking import predict_start_sites
 from .scoring import SiteScore, SiteScorer, score_kozak
 from .transcript import (
     CoordinateMap,
@@ -510,7 +510,7 @@ def evaluate_orfdata_evidence(
         }
 
         for case in slice_cases:
-            a_seq = assess_initiation(
+            a_seq = predict_start_sites(
                 TranscriptInput(
                     case.sequence,
                     transcript_id=case.transcript_id,
@@ -571,7 +571,7 @@ def evaluate_orfdata_evidence(
                     and (case.cds_end is None or x.end_offset == case.cds_end)
                 ]
                 first_if = in_frame_augs[0].start_offset if in_frame_augs else None
-                a_ann = assess_initiation(
+                a_ann = predict_start_sites(
                     TranscriptInput(
                         case.sequence,
                         transcript_id=case.transcript_id,
@@ -595,7 +595,7 @@ def evaluate_orfdata_evidence(
                 preds["orfdata_annotation_frame"] = (ann_best, ann_top)
 
             if "orfdata_evidence_informed" in method_names:
-                a_ev = assess_initiation(
+                a_ev = predict_start_sites(
                     TranscriptInput(
                         case.sequence,
                         transcript_id=case.transcript_id,
@@ -828,8 +828,8 @@ def evaluate_sample_screen(
             panel_stats["main_noderer_baseline"]["correct"] += int(ok)
             panel_stats["main_noderer_baseline"]["clusters"][interval_id].append(ok)
 
-        # #258 compare_initiation:
-        cmp = compare_initiation(
+        # #258 compare_start_sites:
+        cmp = compare_start_sites(
             TranscriptInput(seq_ref, cds_start=main_pos, cds_end=main_end, five_prime_complete=True, three_prime_complete=True),
             TranscriptInput(seq_alt, five_prime_complete=True, three_prime_complete=True),
             cmap,
@@ -904,7 +904,7 @@ def evaluate_sample_multi_uaug_flux(
 ) -> dict[str, Any]:
     """Benchmark exploratory scanning flux on Sample et al. human 5' UTRs grouped by gene.
 
-    Evaluates :func:`~orfdata.models.simulate_scanning_flux` against simple
+    Evaluates :func:`~orfdata.translation_initiation.simulate_scanning_flux` against simple
     baselines (``neg_uaug_count``, ``main_noderer``, ``flux_main_only``,
     ``flux_no_reinit``) across single- and multi-uAUG human 5' UTR leaders
     from Sample et al. (GSE114002 / GSM3130443 ``library == "human_utrs"``),
@@ -971,7 +971,7 @@ def evaluate_sample_multi_uaug_flux(
         if split != "all" and assign_grouped_split(gene) != split:
             continue
         seq = SAMPLE_LEADER_25NT + utr + SAMPLE_EGFP_SEQUENCE
-        assessment = assess_initiation(
+        assessment = predict_start_sites(
             seq,
             cds_start=main_pos,
             cds_end=cds_end,
@@ -1127,7 +1127,7 @@ def evaluate_ambrosini_screen(
     seen_pairs: set[tuple[str, str]] = set()
     records: list[dict[str, Any]] = []
     context_windows: list[str] = []
-    # Fixed EGFP tail after the 11-mer so compare_initiation sees a stopped complete ORF.
+    # Fixed EGFP tail after the 11-mer so compare_start_sites sees a stopped complete ORF.
     tail = "CCCGGGAAATAA"
     cmap_amb = CoordinateMap.identity(len(AMBROSINI_UPSTREAM_PREFIX) + 11 + len(tail))
 
@@ -1163,7 +1163,7 @@ def evaluate_ambrosini_screen(
         assert s_ref is not None and s_alt is not None
         delta_nod = s_alt.efficiency - s_ref.efficiency
         ci_sep = (s_alt.lower_bound > s_ref.upper_bound) or (s_ref.lower_bound > s_alt.upper_bound)
-        cmp = compare_initiation(
+        cmp = compare_start_sites(
             TranscriptInput(ref_full, gene_name=gene, cds_start=6, cds_end=len(ref_full), five_prime_complete=True, three_prime_complete=True),
             TranscriptInput(alt_full, gene_name=gene, five_prime_complete=True, three_prime_complete=True),
             cmap_amb,
@@ -1202,7 +1202,7 @@ def evaluate_ambrosini_screen(
         nod_res = 0
         nod_ok = 0
         nod_clusters: dict[str, list[float]] = defaultdict(list)
-        # Method 2: #258 compare_initiation (conservative CI-separated + coding-flank guard)
+        # Method 2: #258 compare_start_sites (conservative CI-separated + coding-flank guard)
         mod_res = 0
         mod_ok = 0
         mod_clusters: dict[str, list[float]] = defaultdict(list)
@@ -1337,7 +1337,7 @@ def evaluate_plassmeyer_screen(
     assay_agree = sum(1 for a, b in zip(mpra_vals, luc_vals, strict=True) if (a > 0) == (b > 0))
     assay_spearman = spearman_rank_correlation(mpra_vals, luc_vals)
 
-    # Evaluate compare_initiation on BOTH short clipped constructs AND full leaders (SequenceOI/AltSequenceOI)
+    # Evaluate compare_start_sites on BOTH short clipped constructs AND full leaders (SequenceOI/AltSequenceOI)
     # against BOTH endpoints independently (polysome occupancy vs luciferase protein output).
     short_occ_res = short_occ_ok = 0
     short_luc_res = short_luc_ok = 0
@@ -1367,7 +1367,7 @@ def evaluate_plassmeyer_screen(
                 s_cds = idx
         if s_cds is not None and all(b in "ACGT" for b in s_ref + s_alt):
             short_eligible += 1
-            cmp_s = compare_initiation(
+            cmp_s = compare_start_sites(
                 TranscriptInput(s_ref, gene_name=gene, cds_start=s_cds, five_prime_complete=False, three_prime_complete=False),
                 TranscriptInput(s_alt, gene_name=gene, five_prime_complete=False, three_prime_complete=False),
                 coordinate_map_for_pair(s_ref, s_alt),
@@ -1399,7 +1399,7 @@ def evaluate_plassmeyer_screen(
                     break
         if f_cds is not None and f_alt and all(b in "ACGT" for b in f_ref + f_alt):
             full_eligible += 1
-            cmp_f = compare_initiation(
+            cmp_f = compare_start_sites(
                 TranscriptInput(f_ref, gene_name=gene, cds_start=f_cds, five_prime_complete=True),
                 TranscriptInput(f_alt, gene_name=gene, five_prime_complete=True),
                 coordinate_map_for_pair(f_ref, f_alt),
@@ -1599,7 +1599,7 @@ def evaluate_curated_controls(
     """Run all 18 assay-specific curated checks on real Ensembl and Plassmeyer sequences.
 
     When ``titer_scorer`` is supplied (for example from
-    :func:`~orfdata.models.titer_site_scorer`), checks #01 (*MLH1* ``c.1A>G``)
+    :func:`~orfdata.translation_initiation.titer_site_scorer`), checks #01 (*MLH1* ``c.1A>G``)
     and #03 (*BRCA2* exon 2 skip) score competing starts directly with TITER
     rather than using the recorded #257 reference values.
     """
@@ -1613,7 +1613,7 @@ def evaluate_curated_controls(
     s_mut = s_wt[:st] + "G" + s_wt[st + 1 :]
     ref_mlh1 = TranscriptInput(s_wt, transcript_id=mlh1["transcript_id"], gene_name="MLH1", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True)
     alt_mlh1 = TranscriptInput(s_mut, transcript_id=mlh1["transcript_id"] + ":c.1A>G", gene_name="MLH1", five_prime_complete=True, three_prime_complete=True)
-    cmp_mlh1 = compare_initiation(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)))
+    cmp_mlh1 = compare_start_sites(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)))
 
     def titer_mlh1_recorded(_seq: str, off: int, codon: str, _table: int) -> SiteScore | None:
         if codon != "ATG":
@@ -1626,7 +1626,7 @@ def evaluate_curated_controls(
 
     mlh1_scorer = titer_scorer if titer_scorer is not None else titer_mlh1_recorded
     mlh1_titer_selects = bool(getattr(mlh1_scorer, "affects_selection", True))
-    cmp_mlh1_titer = compare_initiation(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)), extra_scorers=(mlh1_scorer,))
+    cmp_mlh1_titer = compare_start_sites(ref_mlh1, alt_mlh1, CoordinateMap.identity(len(s_wt)), extra_scorers=(mlh1_scorer,))
     titer_mlh1_expected = (
         cmp_mlh1_titer.leading_initiation.status == "unresolved_alternatives"
         if mlh1_titer_selects
@@ -1687,7 +1687,7 @@ def evaluate_curated_controls(
         five_prime_complete=True,
         three_prime_complete=True,
     )
-    ass_mlh1_ev = assess_initiation(alt_mlh1_ev)
+    ass_mlh1_ev = predict_start_sites(alt_mlh1_ev)
     cand_c103 = ass_mlh1_ev.candidate_at(st + 102)
     ok2 = (
         cand_c103 is not None
@@ -1721,7 +1721,7 @@ def evaluate_curated_controls(
     ref_b2 = TranscriptInput(s_b2_wt, transcript_id=brca2["transcript_id"], gene_name="BRCA2", cds_start=brca2["cds_start"], cds_end=brca2["cds_end"], five_prime_complete=True, three_prime_complete=True)
     alt_b2 = TranscriptInput(s_b2_alt, transcript_id=brca2["transcript_id"] + ":skip_ex2", gene_name="BRCA2", five_prime_complete=True, three_prime_complete=True)
     cm_b2 = CoordinateMap.from_edits(len(s_b2_wt), [(e1_len, e1_len + e2_len, 0)])
-    cmp_b2 = compare_initiation(ref_b2, alt_b2, cm_b2)
+    cmp_b2 = compare_start_sites(ref_b2, alt_b2, cm_b2)
     c323_ref, c370_ref = brca2["cds_start"] + 322, brca2["cds_start"] + 369
     c323_alt, c370_alt = c323_ref - e2_len, c370_ref - e2_len
 
@@ -1736,7 +1736,7 @@ def evaluate_curated_controls(
 
     brca2_scorer = titer_scorer if titer_scorer is not None else titer_brca2_recorded
     brca2_titer_selects = bool(getattr(brca2_scorer, "affects_selection", True))
-    cmp_b2_titer = compare_initiation(ref_b2, alt_b2, cm_b2, extra_scorers=(brca2_scorer,))
+    cmp_b2_titer = compare_start_sites(ref_b2, alt_b2, cm_b2, extra_scorers=(brca2_scorer,))
     p323 = cmp_b2.pair_for_ref(c323_ref)
     p370 = cmp_b2.pair_for_ref(c370_ref)
     titer_b2_expected = (
@@ -1777,7 +1777,7 @@ def evaluate_curated_controls(
     elane = tx["ELANE"]
     st, end, seq = elane["cds_start"], elane["cds_end"], elane["sequence"]
     ref_el = TranscriptInput(seq, transcript_id=elane["transcript_id"], gene_name="ELANE", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True)
-    cmp_el_loss = compare_initiation(
+    cmp_el_loss = compare_start_sites(
         ref_el,
         TranscriptInput(seq[:st] + "G" + seq[st + 1 :], gene_name="ELANE", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -1801,7 +1801,7 @@ def evaluate_curated_controls(
     )
 
     # 5. ELANE c.-3A>T retains full-length protein while weakening Kozak
-    cmp_el_m3 = compare_initiation(
+    cmp_el_m3 = compare_start_sites(
         ref_el,
         TranscriptInput(seq[: st - 3] + "T" + seq[st - 2 :], gene_name="ELANE", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -1837,7 +1837,7 @@ def evaluate_curated_controls(
     # 6. IFNGR2 c.1A>G allows residual expression with exact non-AUG start unresolved
     ifngr2 = tx["IFNGR2"]
     st, end, seq = ifngr2["cds_start"], ifngr2["cds_end"], ifngr2["sequence"]
-    cmp_if = compare_initiation(
+    cmp_if = compare_start_sites(
         TranscriptInput(seq, transcript_id=ifngr2["transcript_id"], gene_name="IFNGR2", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(seq[:st] + "G" + seq[st + 1 :], gene_name="IFNGR2", five_prime_complete=True, three_prime_complete=True, supported_non_aug_offsets=(st + 9,)),
         CoordinateMap.identity(len(seq)),
@@ -1871,7 +1871,7 @@ def evaluate_curated_controls(
     # 7. CDKN2A c.-34G>T gains overlapping AUG and reduces p16 translation
     cdkn2a = tx["CDKN2A"]
     st, end, seq = cdkn2a["cds_start"], cdkn2a["cds_end"], cdkn2a["sequence"]
-    cmp_cd = compare_initiation(
+    cmp_cd = compare_start_sites(
         TranscriptInput(seq, transcript_id=cdkn2a["transcript_id"], gene_name="CDKN2A", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(seq[: st - 34] + "T" + seq[st - 33 :], gene_name="CDKN2A", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -1899,7 +1899,7 @@ def evaluate_curated_controls(
     # 8. HR U2HR start loss increases HR translation with unchanged main-start score
     hr = tx["HR"]
     st, end, seq = hr["cds_start"], hr["cds_end"], hr["sequence"]
-    cmp_hr = compare_initiation(
+    cmp_hr = compare_start_sites(
         TranscriptInput(seq, transcript_id=hr["transcript_id"], gene_name="HR", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(seq[:303] + "C" + seq[304:], gene_name="HR", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -1936,7 +1936,7 @@ def evaluate_curated_controls(
     # 9. GATA4 c.-6G>C Kozak context check (lower Noderer point estimate 92->91, overlapping CI kept visible)
     gata4 = tx["GATA4"]
     st, end, seq = gata4["cds_start"], gata4["cds_end"], gata4["sequence"]
-    cmp_g4 = compare_initiation(
+    cmp_g4 = compare_start_sites(
         TranscriptInput(seq, transcript_id=gata4["transcript_id"], gene_name="GATA4", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(seq[: st - 6] + "C" + seq[st - 5 :], gene_name="GATA4", five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(seq)),
@@ -1973,8 +1973,8 @@ def evaluate_curated_controls(
     f8 = tx["F8"]
     st, end, seq = f8["cds_start"], f8["cds_end"], f8["sequence"]
     ref_f8 = TranscriptInput(seq, transcript_id=f8["transcript_id"], gene_name="F8", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True)
-    cmp_f8_m3 = compare_initiation(ref_f8, TranscriptInput(seq[: st - 3] + "C" + seq[st - 2 :], five_prime_complete=True, three_prime_complete=True), CoordinateMap.identity(len(seq)))
-    cmp_f8_m1 = compare_initiation(ref_f8, TranscriptInput(seq[: st - 1] + "T" + seq[st:], five_prime_complete=True, three_prime_complete=True), CoordinateMap.identity(len(seq)))
+    cmp_f8_m3 = compare_start_sites(ref_f8, TranscriptInput(seq[: st - 3] + "C" + seq[st - 2 :], five_prime_complete=True, three_prime_complete=True), CoordinateMap.identity(len(seq)))
+    cmp_f8_m1 = compare_start_sites(ref_f8, TranscriptInput(seq[: st - 1] + "T" + seq[st:], five_prime_complete=True, three_prime_complete=True), CoordinateMap.identity(len(seq)))
     p_f8_m3 = cmp_f8_m3.pair_for_ref(st)
     p_f8_m1 = cmp_f8_m1.pair_for_ref(st)
     d_m3 = p_f8_m3.noderer_delta.delta if p_f8_m3 is not None and p_f8_m3.noderer_delta is not None else None
@@ -2004,7 +2004,7 @@ def evaluate_curated_controls(
     ncf1 = tx["NCF1"]
     st, end, seq = ncf1["cds_start"], ncf1["cds_end"], ncf1["sequence"]
     ref_ncf = TranscriptInput(seq, transcript_id=ncf1["transcript_id"], gene_name="NCF1", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True)
-    cmp_v2 = compare_initiation(ref_ncf, TranscriptInput(seq[: st + 4] + "AAA" + seq[st + 7 :], five_prime_complete=True, three_prime_complete=True), CoordinateMap.identity(len(seq)))
+    cmp_v2 = compare_start_sites(ref_ncf, TranscriptInput(seq[: st + 4] + "AAA" + seq[st + 7 :], five_prime_complete=True, three_prime_complete=True), CoordinateMap.identity(len(seq)))
     p_v2 = cmp_v2.pair_for_ref(st)
     ok11 = (
         p_v2 is not None
@@ -2031,7 +2031,7 @@ def evaluate_curated_controls(
     )
 
     # 12. NCF1 Var 4 (+6..+7 G>A, protein +49.7%, Noderer 103->103, outside Noderer window)
-    cmp_v4 = compare_initiation(ref_ncf, TranscriptInput(seq[: st + 5] + "AA" + seq[st + 7 :], five_prime_complete=True, three_prime_complete=True), CoordinateMap.identity(len(seq)))
+    cmp_v4 = compare_start_sites(ref_ncf, TranscriptInput(seq[: st + 5] + "AA" + seq[st + 7 :], five_prime_complete=True, three_prime_complete=True), CoordinateMap.identity(len(seq)))
     p_v4 = cmp_v4.pair_for_ref(st)
     ok12 = (
         p_v4 is not None
@@ -2059,7 +2059,7 @@ def evaluate_curated_controls(
 
     # 13. Plassmeyer HPR: gains AUG AND shortens previous overlap (luciferase +5.9-fold vs MPRA -0.14)
     hpr = plass["HPR"]
-    cmp_hpr = compare_initiation(
+    cmp_hpr = compare_start_sites(
         TranscriptInput(hpr["full_ref_sequence"], gene_name="HPR", cds_start=hpr["full_ref_cds_start_0based"], five_prime_complete=True),
         TranscriptInput(hpr["full_alt_sequence"], gene_name="HPR", five_prime_complete=True),
         coordinate_map_for_pair(hpr["full_ref_sequence"], hpr["full_alt_sequence"]),
@@ -2087,12 +2087,12 @@ def evaluate_curated_controls(
 
     # 14. Plassmeyer NSD2: truncated short construct vs full leader reversal
     nsd2 = plass["NSD2"]
-    cmp_nsd2_short = compare_initiation(
+    cmp_nsd2_short = compare_start_sites(
         TranscriptInput(nsd2["short_ref_sequence"], gene_name="NSD2", five_prime_complete=False, three_prime_complete=False),
         TranscriptInput(nsd2["short_alt_sequence"], gene_name="NSD2", five_prime_complete=False, three_prime_complete=False),
         coordinate_map_for_pair(nsd2["short_ref_sequence"], nsd2["short_alt_sequence"]),
     )
-    cmp_nsd2_full = compare_initiation(
+    cmp_nsd2_full = compare_start_sites(
         TranscriptInput(nsd2["full_ref_sequence"], gene_name="NSD2", cds_start=nsd2["full_ref_cds_start_0based"], five_prime_complete=True),
         TranscriptInput(nsd2["full_alt_sequence"], gene_name="NSD2", five_prime_complete=True),
         coordinate_map_for_pair(nsd2["full_ref_sequence"], nsd2["full_alt_sequence"]),
@@ -2123,12 +2123,12 @@ def evaluate_curated_controls(
 
     # 15. Plassmeyer SMC5: clipped construct uncertainty vs full leader & post-translational buffering
     smc5 = plass["SMC5"]
-    cmp_smc5_short = compare_initiation(
+    cmp_smc5_short = compare_start_sites(
         TranscriptInput(smc5["short_ref_sequence"], gene_name="SMC5", cds_start=smc5["short_atg_pos_0based"], five_prime_complete=False, three_prime_complete=False),
         TranscriptInput(smc5["short_alt_sequence"], gene_name="SMC5", five_prime_complete=False, three_prime_complete=False),
         coordinate_map_for_pair(smc5["short_ref_sequence"], smc5["short_alt_sequence"]),
     )
-    cmp_smc5_full = compare_initiation(
+    cmp_smc5_full = compare_start_sites(
         TranscriptInput(smc5["full_ref_sequence"], gene_name="SMC5", cds_start=smc5["full_ref_cds_start_0based"], five_prime_complete=True),
         TranscriptInput(smc5["full_alt_sequence"], gene_name="SMC5", five_prime_complete=True),
         coordinate_map_for_pair(smc5["full_ref_sequence"], smc5["full_alt_sequence"]),
@@ -2172,7 +2172,7 @@ def evaluate_curated_controls(
         assay="minigene_reinitiation",
         condition="minigene_construct_NMD_escape",
     )
-    cmp_b1_m128 = compare_initiation(
+    cmp_b1_m128 = compare_start_sites(
         TranscriptInput(seq, transcript_id=brca1["transcript_id"], gene_name="BRCA1", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(s_del, gene_name="BRCA1:c.68_69delAG", evidence=(ev_m128,), five_prime_complete=True, three_prime_complete=True),
         cm_b1,
@@ -2210,7 +2210,7 @@ def evaluate_curated_controls(
         assay="tumor_cell_RINGless_BRCA1",
         condition="BRCA1_185delAG_tumor_cells",
     )
-    cmp_b1_m297 = compare_initiation(
+    cmp_b1_m297 = compare_start_sites(
         TranscriptInput(seq, transcript_id=brca1["transcript_id"], gene_name="BRCA1", cds_start=st, cds_end=end, five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(s_del, gene_name="BRCA1:c.68_69delAG", evidence=(ev_m297,), five_prime_complete=True, three_prime_complete=True),
         cm_b1,
@@ -2249,12 +2249,12 @@ def evaluate_curated_controls(
     cm_fus = CoordinateMap.from_aligned_blocks(
         len(erg["sequence"]), len(fusion), [(erg_e4_off, len(tm1), len(erg["sequence"]) - erg_e4_off)]
     )
-    cmp_fus = compare_initiation(
+    cmp_fus = compare_start_sites(
         TranscriptInput(erg["sequence"], transcript_id=erg["transcript_id"], gene_name="ERG", cds_start=erg["cds_start"], cds_end=erg["cds_end"], five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(fusion, transcript_id="TMPRSS2_T1:ERG_E4", gene_name="TMPRSS2-ERG", junction_offsets=(len(tm1),), five_prime_complete=True, three_prime_complete=True),
         cm_fus,
     )
-    cmp_m4a = compare_initiation(
+    cmp_m4a = compare_start_sites(
         TranscriptInput(fusion, transcript_id="TMPRSS2_T1:ERG_E4", gene_name="TMPRSS2-ERG", cds_start=m4a, junction_offsets=(len(tm1),), five_prime_complete=True, three_prime_complete=True),
         TranscriptInput(fusion_mut, transcript_id="TMPRSS2_T1:ERG_E4:M4a_mut", gene_name="TMPRSS2-ERG", junction_offsets=(len(tm1),), five_prime_complete=True, three_prime_complete=True),
         CoordinateMap.identity(len(fusion)),
@@ -2307,7 +2307,7 @@ def run_initiation_benchmarks(
     """Run all configured initiation benchmark suites and assemble a unified report dictionary."""
     all_rows: list[BenchmarkMetricRow] = []
     sections: dict[str, Any] = {}
-    model_versions: list[str] = ["noderer2014", "kozak_prior", "orfdata.models"]
+    model_versions: list[str] = ["noderer2014", "kozak_prior", "orfdata.translation_initiation"]
     active_titer_scorer: SiteScorer | None = None
 
     if titer_ensemble is not None:

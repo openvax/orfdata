@@ -32,6 +32,7 @@ RESOURCE_KIND_CHOICES = (
     "genome",
     "chain",
     "records",
+    "translation-efficiency",
 )
 
 
@@ -235,6 +236,50 @@ def add_discovery(parser, *, status=False):
         parser.set_defaults(installed=None, local=False)
 
 
+def translation_parser(prog="orfdata translation-efficiency"):
+    """Build the guide to predicted transcript translation efficiency and sequence features."""
+    parser = ArgumentParser(prog=prog, description="Predicted relative translation efficiency of spliced mRNA")
+    commands = parser.add_subparsers(dest="action", required=True)
+    listing = commands.add_parser("list", help="List checksummed transcript prediction releases")
+    query = commands.add_parser("query", help="Look up a transcript or the Ensembl canonical transcript of a gene")
+    target = query.add_mutually_exclusive_group(required=True)
+    target.add_argument("--transcript-id", help="Ensembl transcript ID, optionally versioned")
+    target.add_argument("--canonical", metavar="GENE_ID", help="Gene ID with an Ensembl canonical transcript")
+    query.add_argument("--assembly", required=True, help="Exact assembly name, e.g. GRCh38")
+    query.add_argument("--release", type=int, required=True, help="Ensembl annotation release number")
+    query.add_argument("--tissues", action="store_true", help="Include all native cell and tissue outputs")
+    source = query.add_mutually_exclusive_group()
+    source.add_argument("--path", help="Validate and read a local prediction Parquet")
+    source.add_argument("--download", action="store_true", help="Allow DataCache to fetch the pinned table")
+    features = commands.add_parser("features", help="Describe upstream AUGs, uORFs and Kozak context")
+    features.add_argument("--fold", action="store_true", help="Compute complete 60-nt window energies with ViennaRNA")
+    training = commands.add_parser("download-training", help="Install verified translation efficiency measurements and gene folds")
+    train = commands.add_parser("train", help="Fit a CPU translation efficiency model and cache its weights")
+    train.add_argument("--force", action="store_true", help="Refit instead of reusing an existing model")
+    training.add_argument("--species", required=True, help="Human or mouse")
+    train.add_argument("--species", action="extend", nargs="+", required=True,
+                       help="Human or mouse, or use --species human mouse for one joint fit")
+    predict = commands.add_parser("predict", help="Score a spliced transcript with the CPU model or RiboNN")
+    predict.add_argument("--model", choices=("simple", "joint", "ribonn"), default="simple",
+                         help="Native (default) or joint CPU model, or RiboNN (required for dog)")
+    weights = predict.add_mutually_exclusive_group()
+    weights.add_argument("--weights", help="Local Zenodo 17258709 weights.zip or set ORFDATA_RIBONN_WEIGHTS")
+    weights.add_argument("--download-weights", action="store_true",
+                         help="Fetch pretrained CPU weights or, with --model ribonn, separately "
+                              "licensed Sanofi weights for authorized noncommercial research")
+    predict.add_argument("--device", default="cpu", help="PyTorch device (default cpu)")
+    for sub in (predict, query):
+        sub.add_argument("--species", required=True, help="Human, mouse or dog")
+    for sub in (features, predict):
+        sub.add_argument("utr5", help="Spliced 5′ UTR in DNA or RNA, '' if absent")
+        sub.add_argument("cds", help="Coding sequence including start and stop")
+        sub.add_argument("utr3", help="Spliced 3′ UTR, '' if absent")
+    for sub in (listing, query, features, predict, training, train):
+        add_json(sub)
+    share_cache_root(parser)
+    return parser
+
+
 def initiation_parser(prog="orfdata initiation"):
     """Build the parser for single-site or transcript-wide translation initiation site (TIS) assessment."""
     parser = ArgumentParser(
@@ -265,53 +310,60 @@ def initiation_parser(prog="orfdata initiation"):
         default=None,
         help="Zero-based offset of one proposed AUG start codon; omit for transcript-wide TIS assessment",
     )
-    parser.add_argument(
+    transcript = parser.add_argument_group("Transcript-wide options (omit START_OFFSET)")
+    transcript.add_argument(
         "--cds-start",
         type=int,
         default=None,
-        help="Optional zero-based reference annotated coding start offset (transcript-wide mode)",
+        help="Optional zero-based reference annotated coding start offset",
     )
-    parser.add_argument(
+    transcript.add_argument(
         "--cds-end",
         type=int,
         default=None,
-        help="Optional zero-based exclusive reference annotated CDS end offset (transcript-wide mode)",
+        help="Optional zero-based exclusive reference annotated CDS end offset",
     )
-    parser.add_argument(
+    transcript.add_argument(
         "--table",
         type=int,
         default=1,
-        help="NCBI genetic code table ID (default: 1; transcript-wide mode)",
+        help="NCBI genetic code table ID (default: 1)",
     )
-    parser.add_argument(
+    transcript.add_argument(
         "--five-prime-complete",
         action="store_true",
-        help="Declare that offset 0 is a verified transcription start site (TSS / 5' cap; transcript-wide mode)",
+        help="Declare that offset 0 is a verified transcription start site (TSS / 5' cap)",
     )
-    parser.add_argument(
+    transcript.add_argument(
         "--include-near-cognate",
         action="store_true",
-        help="Show near-cognate CTG/GTG/TTG sites in the per-site table (transcript-wide mode)",
+        help="Show near-cognate CTG/GTG/TTG sites in the per-site table",
     )
-    parser.add_argument(
+    scoring = parser.add_argument_group("Optional TITER scoring")
+    scoring.add_argument(
+        "--titer", action="store_true",
+        help="Score with local weights from ORFDATA_TITER_WEIGHTS_DIR or the cache. No downloads.",
+    )
+    scoring.add_argument(
         "--titer-weights-dir",
         metavar="DIR",
         default=None,
-        help="Optional local directory containing TITER HDF5 weights (bestmodel_0.hdf5..31.hdf5)",
+        help="Enable TITER and look in DIR instead of the environment directory before the cache",
     )
-    parser.add_argument(
+    scoring.add_argument(
         "--titer-download",
         action="store_true",
-        help="Explicitly download checksum-pinned TITER weights into ORFdata's cache if absent",
+        help="Enable TITER and allow downloading missing checksum-pinned weights into the cache",
     )
-    parser.add_argument(
+    scoring.add_argument(
         "--titer-affects-selection",
         action="store_true",
         help="Allow TITER disagreements to turn a provisional TIS lead into unresolved_alternatives "
         "(default: treat TITER as experimental reporting-only evidence; transcript-wide mode)",
     )
-    add_limit(parser)
-    add_json(parser)
+    output = parser.add_argument_group("Output")
+    add_limit(output)
+    add_json(output)
     return parser
 
 
@@ -550,7 +602,11 @@ def catalogs_parser(prog=None):
             subparser.add_argument("--built", action="store_true", help="Select a local source build explicitly")
         if command in ("download", "build"):
             subparser.add_argument("--force", action="store_true", help="Replace an existing installation")
-            add_source_path(subparser)
+            add_source_path(
+                subparser,
+                help="Use a directory of all original downloads or repeat ASSET=PATH for individual files"
+                if command == "build" else None,
+            )
             add_timeout(subparser)
             add_resume(subparser)
         if command == "query":

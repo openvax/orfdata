@@ -7,7 +7,8 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from orfdata import DatasetRegistry, ScopedTarget, build_dataset
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry, build_dataset
 from orfdata.sources.transcode import (
     import_transcode,
     parse_prm_workbook,

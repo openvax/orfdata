@@ -12,8 +12,8 @@ Design boundaries
   ribosome flux under linear scanning, leaky scanning, and short-uORF
   reinitiation, NOT calibrated in vivo translation probabilities or protein
   fold changes.
-- **Non-invasive**: sits cleanly alongside :func:`~orfdata.models.assess_initiation`
-  and :func:`~orfdata.models.compare_initiation` without altering their
+- **Non-invasive**: sits cleanly alongside :func:`~orfdata.translation_initiation.predict_start_sites`
+  and :func:`~orfdata.translation_initiation.compare_start_sites` without altering their
   conservative abstention or ranking rules.
 - **Simple and conserved**: four mechanistic textbook defaults (capture scale,
   maximum reinitiation retention, uORF length decay scale, and eIF2 recharging
@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .candidates import CandidateStart
-from .ranking import InitiationAssessment, assess_initiation
+from .ranking import InitiationAssessment, predict_start_sites
 from .routes import REINITIATION_MAX_AA
 from .transcript import TranscriptInput
 
@@ -275,14 +275,14 @@ def simulate_scanning_flux(
     Parameters
     ----------
     transcript_or_assessment : InitiationAssessment, TranscriptInput, str, SourceRNA, or PyEnsembl Transcript
-        Either a precomputed :class:`~orfdata.models.InitiationAssessment` or a
+        Either a precomputed :class:`~orfdata.translation_initiation.InitiationAssessment` or a
         transcript input assessed on the fly.
     params : ScanningFluxParams, optional
         Model parameters (defaults to uncalibrated textbook constants).
     cds_start, cds_end, five_prime_complete, three_prime_complete, translation_table : optional
-        Optional overrides forwarded to :func:`~orfdata.models.assess_initiation`
+        Optional overrides forwarded to :func:`~orfdata.translation_initiation.predict_start_sites`
         when ``transcript_or_assessment`` is not already an
-        :class:`~orfdata.models.InitiationAssessment`.
+        :class:`~orfdata.translation_initiation.InitiationAssessment`.
 
     Returns
     -------
@@ -293,7 +293,7 @@ def simulate_scanning_flux(
     if isinstance(transcript_or_assessment, InitiationAssessment):
         assessment = transcript_or_assessment
     else:
-        assessment = assess_initiation(
+        assessment = predict_start_sites(
             transcript_or_assessment,
             cds_start=cds_start,
             cds_end=cds_end,

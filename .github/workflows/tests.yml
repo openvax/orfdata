@@ -38,12 +38,37 @@ jobs:
         with:
           name: cli-audit-python-${{ matrix.python }}
           path: ${{ runner.temp }}/orfdata-cli-audit/
-      - name: Build and verify the extracted source distribution
+      - name: Build and verify the source distribution
         run: |
           python -m build
           python -m twine check dist/*
           mkdir "$RUNNER_TEMP/orfdata-sdist"
           tar -xzf dist/orfdata-*.tar.gz --strip-components=1 -C "$RUNNER_TEMP/orfdata-sdist"
+          python -m pip install --no-deps --force-reinstall "$RUNNER_TEMP/orfdata-sdist"
+          (
+            cd "$RUNNER_TEMP"
+            python - <<'PY'
+          import os
+          from pathlib import Path
+          import orfdata
+
+          pkg_path = Path(orfdata.__file__).resolve()
+          workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          sdist_root = Path("orfdata-sdist").resolve()
+          assert not pkg_path.is_relative_to(workspace), f"Imported orfdata from checkout: {pkg_path}"
+          assert not pkg_path.is_relative_to(sdist_root), f"Imported orfdata from extracted sdist: {pkg_path}"
+          catalog = orfdata.load_catalog()
+          assert len(catalog.records) > 0, "Bundled catalog from extracted sdist is empty"
+          for required in ("lint.sh", "test.sh", "pyproject.toml", "tests", "tools"):
+              assert (sdist_root / required).exists(), f"Missing {required} in extracted sdist"
+          print(f"Verified sdist install of orfdata {orfdata.__version__} ({len(catalog.records)} bundled ORFs) at {pkg_path}")
+          PY
+            orfdata --help >/dev/null
+            orfdata data --help >/dev/null
+          )
+      - name: Run full lint and tests from the extracted source distribution
+        if: matrix.python == '3.13'
+        run: |
           cd "$RUNNER_TEMP/orfdata-sdist"
           ./lint.sh
           ./test.sh

@@ -270,7 +270,7 @@ def test_the_cli_finds_records_by_any_source_id_and_merges_repeated_catalogues(t
     for name, catalog in (("a", make_catalog()), ("b", other_catalog())):
         paths += ["--catalog", str(tmp_path / f"{name}.json")]
         (tmp_path / f"{name}.json").write_text(json.dumps(catalog.to_dict()))
-    run(paths + ["--orf-id", "other:OP_1", "--format", "json"])
+    run(["query", *paths, "--orf-id", "other:OP_1", "--format", "json"])
     assert [r["orf_id"] for r in json.loads(capsys.readouterr().out)["records"]] == ["ms-orf"]
 
 

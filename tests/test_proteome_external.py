@@ -7,7 +7,6 @@ from dataclasses import replace
 import pytest
 
 from orfdata import (
-    DerivedProtein,
     ProducerInfo,
     ProducerLink,
     ProducerRecord,
@@ -16,6 +15,7 @@ from orfdata import (
     ReferenceContext,
 )
 from orfdata.cache import content_digest
+from orfdata.proteome import DerivedProtein
 
 
 @pytest.fixture

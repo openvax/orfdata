@@ -945,7 +945,7 @@ def rank_candidates(
     return tuple(ranked)
 
 
-def assess_initiation(
+def predict_start_sites(
     transcript: TranscriptInput | str | Any,
     *,
     transcript_id: str | None = None,
@@ -1194,3 +1194,7 @@ def format_candidate_table(
     if 0 < limit < len(rows):
         lines.append(f"... showing {limit} of {len(rows)} candidate sites")
     return "\n".join(lines)
+
+
+# Direct imports from orfdata.models.ranking remain valid through 0.x.
+assess_initiation = predict_start_sites

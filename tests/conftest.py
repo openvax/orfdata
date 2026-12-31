@@ -224,3 +224,28 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if "real_data" in item.keywords:
             item.add_marker(skip)
+
+
+@pytest.fixture
+def simple_translation_efficiency_sources(tmp_path, monkeypatch):
+    """Twelve short transcripts per species from CenikLab TE_classic_ML c765f17b."""
+    human = translation_fixture("human", "simple.tsv", tmp_path, monkeypatch)
+    translation_fixture("mouse", "simple_mouse.tsv", tmp_path, monkeypatch)
+    return human
+
+
+def translation_fixture(species, filename, tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from orfdata.cache import file_sha256
+    from orfdata.translation_efficiency.simple.data import SOURCES
+
+    measurements = Path(__file__).parent / "data" / "translation" / filename
+    folds = tmp_path / f"{species}-folds.tsv"
+    pd.read_csv(measurements, sep="\t")[["SYMBOL", "fold"]].to_csv(folds, index=False, sep="\t")
+    pins = {
+        name: dict(url=path.as_uri(), size=path.stat().st_size, sha256=file_sha256(path))
+        for name, path in (("measurements.tsv", measurements), ("folds.tsv", folds))
+    }
+    monkeypatch.setitem(SOURCES, species, pins)
+    return measurements, folds

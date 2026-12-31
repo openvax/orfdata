@@ -1,3 +1,67 @@
+# 0.89.0
+
+- Use `orfdata.translation_initiation` to find and compare start sites with `predict_start_sites` and `compare_start_sites`. Use `orfdata.translation_efficiency` for transcript-level predictions and reference tables.
+- Score a single proposed start with `score_start_codon_context`. The default Noderer model reports why it cannot score a site such as CUG. An optional scorer can evaluate other codons. Default rankings and model weights are unchanged.
+- Explicit imports from `orfdata.models` and `orfdata.translation` and the top-level `orfdata.predict_initiation_efficiency` warn through 0.x. They are scheduled for removal in 1.0.0. See the [migration guide](https://openvax.github.io/orfdata/initiation-models/#updating-python-imports).
+
+# 0.88.0
+
+- Add a common loader for optional translation initiation scorers and an offline TranslationAI adapter. Report predictions separately from start-site selection and record the human transcript pilot (#299).
+
+# 0.87.0
+
+- Build a catalogue offline from a directory of original, checksum-pinned downloads. Explain how to recover when the OpenProt publisher is unavailable (#272).
+
+# 0.86.3
+
+- Use supported submodule imports in tests and fixture generators. Show how to migrate CLI commands and preserve the upstream-only ORF selection before 1.0.0 (#268).
+
+# 0.86.2
+
+- Add `orfdata initiation --titer` to request local scores without enabling downloads (#298).
+
+# 0.86.1
+
+- Reject unterminated quoted fields in reference tables before they can swallow subsequent rows (#296).
+
+# 0.86.0
+
+- **Breaking API change (#292).** Use `SimpleTranslationEfficiency`, `OrthrusTranslationEfficiency` and `UTRLMTranslationEfficiency`. The corresponding functions are `load_simple_translation_efficiency`, `train_simple_translation_efficiency`, `simple_translation_efficiency_path`, `download_translation_efficiency_training_data` and `load_translation_efficiency_training_data`.
+- Predictions and reference lookups label natural-log residuals with `units="ln_compositional_regression_residual"`. Use `mean_ln_translation_efficiency_residual`, `std_ln_translation_efficiency_residual`, the human and mouse source means, and `ln_translation_efficiency_residual_<panel>` in reference tables. The CPU batch output keeps native panel names and supplies units in DataFrame attributes. Custom heads require an explicit scale.
+- Use `translation-efficiency-training-*`, `simple-translation-efficiency-weights-*` and `simple-translation-efficiency-*` in `orfdata data`. Published Ensembl 115 Parquet files and v3 weight archives remain usable without downloading or fitting again.
+
+# 0.85.1
+
+- Run full extracted-source-distribution lint and tests once per CI run (Python 3.13) while keeping sdist build, metadata (`twine check`), archive-content, isolated-install, bundled-catalog, and CLI checks across all supported Python versions (#288).
+
+# 0.85.0
+
+- Publish checksummed, pretrained SimpleTE models for human, mouse and joint prediction. Use `load_simple_te("human", download=True)` or `orfdata data fetch simple-te-weights-human`. Subsequent loads work offline without the training tables.
+- Count the upstream AUG feature once in SimpleTE v3 (#289). The corrected layout has 331 sequence columns. Model archives record the architecture and training data revision separately. Download v3 weights or retrain once using the existing cached inputs. Older fits remain in their own cache.
+
+# 0.84.0
+
+- Include SimpleTE in the base install and make it the default live predictor. Replace XGBoost with scikit-learn and store verified, pickle-free arrays. Run training once to refresh older fits. Existing training downloads are reused.
+- Rename the `translation` command to `translation-efficiency`. Select `--model ribonn` or `model="ribonn"` for live RiboNN predictions, including dog transfer. Precomputed RiboNN tables are unchanged.
+- Train one species-conditioned human and mouse model with `orfdata translation-efficiency train --species human mouse`. Predict with `--model joint` and one target species.
+- Expose training data, trained models and precomputed scores through `orfdata data` with `--kind translation-efficiency` (#286).
+
+# 0.83.0
+
+- Add the optional SimpleTE model for human and mouse spliced mRNAs. Download measured training data, train and cache separate CPU fits, and score individual transcripts or batches. The default RiboNN predictor and reference tables are unchanged.
+
+# 0.82.0
+
+- Add `orfdata.translation` and `orfdata translation` for spliced mRNA features and transcript-specific predictions (#282). Ensembl 115 human, mouse and dog Parquet tables have separate checksummed releases, explicit missingness and exact reference checks. Dog scores use cross-species transfer.
+- Add optional live RiboNN inference from the verified Zenodo archive, ViennaRNA folding, and adapters for caller-supplied Orthrus TE probes and UTR-LM TE heads. Preserve native prediction units separately from Ribo-seq measurements.
+- Reject invalid Noderer offsets and CDS ends inside start codons. Keep incomplete Kozak contexts unscored when classifying upstream blockers (#283).
+
+# 0.81.1
+
+- Fix destroyed annotated start codons mutated to a stop codon (`ATG -> TAA/TAG/TGA`) receiving a non-zero `aa_length` and translating the stop codon as `'M'` (`CandidateStart.translate()` now returns `""` with `stop_offset == start_offset` and `aa_length == 0`) (#280).
+- Fix `assess_routes` falsely reporting `reinitiation_permissive_upstream=True` from an earlier short uORF across an intervening longer non-strong uORF (#278).
+- Validate transcript offset bounds in `layout_blocks`, raising `ValueError` instead of projecting out-of-bounds genomic coordinates when an offset is negative or `>= total_length` (#279).
+
 # 0.81.0
 
 - Treat optional TITER scores as experimental reporting-only evidence by default until held-out validation establishes selection gain (#270):

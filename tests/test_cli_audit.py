@@ -23,13 +23,17 @@ from test_pairing import create
 from test_pairing import paired as paired
 from test_proteome import genome as genome
 from test_proteome import make_catalog
+from test_translation import release_slice
 
-from orfdata import CatalogRegistry, DatasetManifest, DatasetRegistry, ORFCatalog
+from orfdata import ORFCatalog
+from orfdata.catalogs import CatalogRegistry
 from orfdata.cli import COMMANDS, run
 from orfdata.cli_parser import ArgumentParser
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import DatasetManifest
 from orfdata.sources.pfizer import import_protein
 
-GROUPS = ("data", "catalogs", "datasets", "genomes", "chains", "viral")
+GROUPS = ("data", "catalogs", "datasets", "genomes", "chains", "viral", "translation-efficiency")
 
 
 def save_transcript(name, entries, tmp_path):
@@ -109,7 +113,7 @@ def test_every_command_is_discoverable_without_io(monkeypatch, capsys, tmp_path)
 
 
 @pytest.fixture
-def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_panel):
+def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_panel, simple_translation_efficiency_sources):
     # Refuse real network connections; local pinned files and fixture NCBI records suffice.
     def refuse(*args, **kwargs):
         pytest.fail("The CLI audit must not access the network")
@@ -141,7 +145,7 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
     source_args = [arg for key, path in paths.items() for arg in ("--source-path", f"{key}={path}")]
     reference_target = next(iter(DatasetRegistry().search_references(protein_name)))
     # Resolve a native accession directly from the pinned fixture FASTA.
-    from orfdata import SearchReference
+    from orfdata.search_reference import SearchReference
     search = SearchReference(paths["search.fasta"], reference_target)
     accession = next(search.entries()).target.identifier
 
@@ -165,12 +169,21 @@ def audit_cases(tmp_path, monkeypatch, paired, chain, pinned, genome, viral_pane
     old = ORFCatalog([shifted(record) for record in native.records], dict(native.metadata, genome_build="GRCm38"))
     old_path = tmp_path / "old.json"
     old.save(old_path)
+    translation_table_path = tmp_path / "mouse.parquet"
+    release_slice().to_parquet(translation_table_path)
 
     # Order acquisitions before installed-state queries. Every command runs twice,
     # once as a human would use it and once with an explicit complete JSON export.
     return [
         (("query",), ["--catalog", str(source)]),
         (("initiation",), ["AACAUCAUGUG", "6"]),
+        (("translation-efficiency", "list"), []),
+        (("translation-efficiency", "download-training"), ["--species", "human"]),
+        (("translation-efficiency", "train"), ["--species", "human"]),
+        (("translation-efficiency", "features"), ["AUGUAACCA", "AUGGCUUAG", "CCA"]),
+        (("translation-efficiency", "predict"), ["CCA", "AUGGCUUAG", "CCA", "--species", "dog", "--model", "ribonn"]),
+        (("translation-efficiency", "query"), ["--path", str(translation_table_path), "--species", "mouse", "--assembly",
+                                    "GRCm39", "--release", "115", "--transcript-id", "ENSMUST00000179505"]),
         (("catalogs", "list"), []),
         (("catalogs", "info"), [name]),
         (("catalogs", "download"), [name, "--source-path", f"catalog.json.gz={artifact}"]),
@@ -395,7 +408,8 @@ def test_runtime_failures_exit_1_and_programming_errors_keep_their_traceback(mon
 
 
 def test_not_installed_errors_keep_the_types_callers_already_catch(tmp_path):
-    from orfdata import NotInstalledError, data_path, load_genome
+    from orfdata import NotInstalledError, load_genome
+    from orfdata.data_resources import data_path
 
     for call in (lambda: data_path("openprot-mouse", cache_root=tmp_path),
                  lambda: load_genome("t2t-chm13", cache_root=tmp_path)):

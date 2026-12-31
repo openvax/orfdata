@@ -2,7 +2,7 @@
 
 import pytest
 
-from orfdata import normalize_viral_subsets, viral_panel_coverage, viral_subset_abbreviations
+from orfdata.viral import normalize_viral_subsets, viral_panel_coverage, viral_subset_abbreviations
 from orfdata.viral_subsets import _check_abbreviations, viral_subsets
 
 PANEL = set(viral_panel_coverage()["abbreviation"])

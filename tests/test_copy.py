@@ -8,14 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import (
-    DatasetManifest,
-    DatasetRegistry,
-    QuantitativeDataset,
-    ScopedTarget,
-    build_dataset,
-)
+from orfdata import ScopedTarget
 from orfdata.cli import run
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry, build_dataset
+from orfdata.measurements import DatasetManifest
 from orfdata.sources.copy import _quantity, _rna_rows, import_copy
 
 FIXTURE = Path(__file__).parent / "data/copy"

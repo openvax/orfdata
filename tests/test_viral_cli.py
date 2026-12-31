@@ -78,7 +78,7 @@ def test_contexts_listing_is_readable_and_machine_readable(capsys):
 
 
 def test_summary_describes_the_installed_layers(viral_panel, tmp_path, capsys):
-    from orfdata import download_viral_references
+    from orfdata.viral import download_viral_references
 
     download_viral_references(species="human", cache_root=str(tmp_path))
     run(["viral", "summary", "--cache-root", str(tmp_path)])
@@ -105,26 +105,26 @@ def test_summary_without_an_installed_collection_says_how_to_get_one(tmp_path, c
 
 
 def test_download_viral_builds_the_collection_then_a_selection(viral_panel, tmp_path, capsys):
-    run(["download", "viral", "--cache-root", str(tmp_path), "--json"])
+    run(["data", "viral", "--cache-root", str(tmp_path), "--json"])
     collection = json.loads(capsys.readouterr().out)
     assert collection["kind"] == "viral" and collection["genome_count"] == 4
     assert [layer["name"] for layer in collection["layers"]] == [
         "genome", "transcriptome", "proteome"]
 
-    run(["download", "viral", "--cache-root", str(tmp_path), "--context", "cancer", "--json"])
+    run(["data", "viral", "--cache-root", str(tmp_path), "--context", "cancer", "--json"])
     selection = json.loads(capsys.readouterr().out)
     assert selection["kind"] == "viral-selection" and selection["genome_count"] == 2
     assert selection["source_collection"] == collection["path"]
 
     # Excluding a context without naming one starts from every context.
-    run(["download", "viral", "--cache-root", str(tmp_path), "--exclude-context",
+    run(["data", "viral", "--cache-root", str(tmp_path), "--exclude-context",
          "cancer-transcriptome-screening", "--json"])
     remainder = json.loads(capsys.readouterr().out)
     assert remainder["genome_count"] == 2 and remainder["contexts"] == []
 
 
 def test_summary_reports_genomes_without_annotated_transcripts(viral_panel, tmp_path, capsys):
-    from orfdata import download_viral_references
+    from orfdata.viral import download_viral_references
 
     download_viral_references(species="human", cache_root=str(tmp_path))
     run(["viral", "summary", "--cache-root", str(tmp_path)])
@@ -135,7 +135,7 @@ def test_summary_reports_genomes_without_annotated_transcripts(viral_panel, tmp_
 
 
 def test_completeness_surveys_each_installed_genome(viral_panel, tmp_path, capsys):
-    from orfdata import download_viral_references
+    from orfdata.viral import download_viral_references
 
     download_viral_references(species="human", cache_root=str(tmp_path))
     run(["viral", "completeness", "--cache-root", str(tmp_path)])

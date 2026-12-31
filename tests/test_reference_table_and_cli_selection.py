@@ -6,15 +6,12 @@ import json
 import pandas as pd
 import pytest
 
-from orfdata import (
-    DatasetManifest,
-    DatasetRegistry,
-    ReferenceContext,
-    SearchReferenceSpec,
-    SourceAsset,
-)
+from orfdata import ReferenceContext
 from orfdata.cli import run
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import DatasetManifest, SourceAsset
 from orfdata.reference_table import read_table, write_table
+from orfdata.search_reference import SearchReferenceSpec
 
 
 def test_read_table_rejects_overwide_and_short_rows_while_keeping_quoted_tabs_and_newlines():
@@ -33,6 +30,12 @@ def test_read_table_rejects_overwide_and_short_rows_while_keeping_quoted_tabs_an
     raw = write_table(rich, schema="v1")
     restored = read_table(raw, schema="v1", columns=["id", "label"])
     assert restored.to_dict("records") == rich.to_dict("records")
+
+
+def test_read_table_rejects_unterminated_quote_before_another_row():
+    raw = b'# schema: v1\nid\tlabel\n1\t"alpha\n2\tbeta\n'
+    with pytest.raises(ValueError, match="Unreadable reference table TSV"):
+        read_table(raw, schema="v1", columns=["id", "label"])
 
 
 def test_read_table_nullable_int64_preserves_values_above_2_to_53():

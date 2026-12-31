@@ -6,16 +6,11 @@ from dataclasses import replace
 
 import pytest
 
-from orfdata import (
-    AssayPair,
-    DatasetRegistry,
-    MatchedMeasurements,
-    Measurement,
-    MeasurementReference,
-    QuantitativeDataset,
-    TargetRelation,
-)
 from orfdata.cli import run
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import Measurement, MeasurementReference
+from orfdata.pairing import AssayPair, MatchedMeasurements, TargetRelation
 
 
 @pytest.fixture(params=range(4), ids=("human", "mouse", "dog", "yeast"))

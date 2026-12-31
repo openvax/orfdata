@@ -8,13 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import (
-    ReferenceContext,
-    SearchReference,
-    SearchReferenceSpec,
-    SearchSequence,
-    SourceAsset,
-)
+from orfdata import ReferenceContext
+from orfdata.measurements import SourceAsset
+from orfdata.search_reference import SearchReference, SearchReferenceSpec, SearchSequence
 
 ROOT = Path(__file__).parent / "data/search_reference"
 

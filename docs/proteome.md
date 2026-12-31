@@ -271,7 +271,7 @@ nc_orfs_by_id = {record.orf_id: record for record in catalog.query(evidence="all
 ```
 
 ```sh
-orfdata --species human --evidence all --format fasta > nc-orfs.fasta
+orfdata query --species human --evidence all --format fasta > nc-orfs.fasta
 ```
 
 ```python

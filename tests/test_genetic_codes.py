@@ -140,7 +140,8 @@ def test_codon_annotation_uses_the_declared_code(table, expected):
 @pytest.mark.parametrize("native", FIXTURES[:1], ids=[FIXTURES[0]["name"]], indirect=True)
 def test_native_openprot_import_accepts_only_a_declared_supported_code(native, tmp_path):
     """Replay the pinned native row; archive wrappers/BED serialization are fixture-only."""
-    from orfdata import CatalogRegistry, load_catalog
+    from orfdata import load_catalog
+    from orfdata.catalogs import CatalogRegistry
     from orfdata.sources.openprot import import_orfs
 
     example, original, transcript = native
@@ -192,7 +193,8 @@ def test_annotated_mitochondrial_orf_distinguishes_declared_and_effective_code(t
     """Annotated mitochondrial CDSs keep null source declaration while decoding with table 2 (#203)."""
     from test_genomes import RCRS, slice_pins
 
-    from orfdata import TranscriptORF, genomes, install_genome, pinned_genomes
+    from orfdata import TranscriptORF, genomes
+    from orfdata.genomes import install_genome, pinned_genomes
 
     paths, pins = slice_pins(tmp_path)
     t2t, = pinned_genomes(species="human")

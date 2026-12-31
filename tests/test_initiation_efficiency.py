@@ -9,9 +9,9 @@ from orfdata import (
     InitiationContext,
     InitiationEfficiency,
     annotate_initiation_context,
-    predict_initiation_efficiency,
 )
 from orfdata.cli import run
+from orfdata.initiation_context import predict_initiation_efficiency
 
 
 def test_all_published_predictions_in_lexicographic_order():

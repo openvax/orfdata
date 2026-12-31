@@ -10,7 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from orfdata import DatasetManifest, DatasetRegistry, ScopedTarget, build_dataset
+from orfdata import ScopedTarget
+from orfdata.datasets import DatasetRegistry, build_dataset
+from orfdata.measurements import DatasetManifest
 from orfdata.sources.eraslan import (
     MAJOR_ISOFORM_RULE,
     eraslan_companion_coverage,

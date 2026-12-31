@@ -11,9 +11,12 @@ from test_pairing import paired as paired
 from test_wang import build
 from test_wang import source as source
 
-from orfdata import DatasetRegistry, Measurement, QuantitativeDataset, ScopedTarget, TargetRelation
+from orfdata import ScopedTarget
 from orfdata.cli import run
-from orfdata.pairing import PAIRING_BASES
+from orfdata.dataset import QuantitativeDataset
+from orfdata.datasets import DatasetRegistry
+from orfdata.measurements import Measurement
+from orfdata.pairing import PAIRING_BASES, TargetRelation
 
 
 def test_pyensembl_gene_query_reads_only_its_native_pair(source, tmp_path, monkeypatch):

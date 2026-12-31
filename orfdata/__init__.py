@@ -5,8 +5,8 @@ Core domain types and entry points are importable directly from ``orfdata``
 submodules imported lazily on first use (PEP 562). ``import orfdata`` and tab
 completion therefore load neither pandas, NumPy, nor PyArrow until needed.
 
-Domain namespaces live on their own submodules (``orfdata.models``,
-``orfdata.liftover``, ``orfdata.viral``, ``orfdata.rna``, ``orfdata.datasets``,
+Domain namespaces live on their own submodules (``orfdata.translation_initiation``,
+``orfdata.translation_efficiency``, ``orfdata.liftover``, ``orfdata.viral``, ``orfdata.rna``, ``orfdata.datasets``,
 ``orfdata.catalogs``, ``orfdata.genomes``, ``orfdata.downloads``, etc.).
 Submodules remain reachable as attributes such as ``orfdata.liftover``.
 Deprecated flat re-exports and legacy aliases emit ``DeprecationWarning`` and
@@ -98,8 +98,8 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
         InitiationContext,
         InitiationEfficiency,
         annotate_initiation_context,
-        predict_initiation_efficiency,
     )
+    from .initiation_context import predict_initiation_efficiency as predict_initiation_efficiency
     from .install import install_species as install_species
     from .liftover import ChainFile as ChainFile
     from .liftover import Liftover as Liftover
@@ -120,16 +120,6 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
     from .measurements import TargetMapping as TargetMapping
     from .model import ORFModel, TranscriptORF
     from .model import ReferenceORF as ReferenceORF
-    from .models.titer import TITER_UPSTREAM_REVISION as TITER_UPSTREAM_REVISION
-    from .models.titer import TITER_WEIGHT_ASSETS as TITER_WEIGHT_ASSETS
-    from .models.titer import TiterEnsemble as TiterEnsemble
-    from .models.titer import TiterPrediction as TiterPrediction
-    from .models.titer import TiterSiteScorer as TiterSiteScorer
-    from .models.titer import evaluate_titer_gao_validation as evaluate_titer_gao_validation
-    from .models.titer import load_titer_ensemble as load_titer_ensemble
-    from .models.titer import predict_titer_context as predict_titer_context
-    from .models.titer import predict_titer_contexts as predict_titer_contexts
-    from .models.titer import titer_site_scorer as titer_site_scorer
     from .pairing import AssayPair as AssayPair
     from .pairing import MatchedMeasurements as MatchedMeasurements
     from .pairing import OrthologyComparison as OrthologyComparison
@@ -183,6 +173,28 @@ if TYPE_CHECKING:  # What type checkers and IDEs read; at run time, __getattr__ 
     from .source_store import SourceStore as SourceStore
     from .source_store import prune_source_store as prune_source_store
     from .source_store import source_store_dir as source_store_dir
+    from .translation_efficiency import (
+        SimpleTranslationEfficiency,
+        download_translation_efficiency_training_data,
+        load_simple_translation_efficiency,
+        load_translation_efficiency_training_data,
+        load_translation_table,
+        predict_translation_efficiency,
+        simple_translation_efficiency_path,
+        train_simple_translation_efficiency,
+    )
+    from .translation_initiation.titer import TITER_UPSTREAM_REVISION as TITER_UPSTREAM_REVISION
+    from .translation_initiation.titer import TITER_WEIGHT_ASSETS as TITER_WEIGHT_ASSETS
+    from .translation_initiation.titer import TiterEnsemble as TiterEnsemble
+    from .translation_initiation.titer import TiterPrediction as TiterPrediction
+    from .translation_initiation.titer import TiterSiteScorer as TiterSiteScorer
+    from .translation_initiation.titer import (
+        evaluate_titer_gao_validation as evaluate_titer_gao_validation,
+    )
+    from .translation_initiation.titer import load_titer_ensemble as load_titer_ensemble
+    from .translation_initiation.titer import predict_titer_context as predict_titer_context
+    from .translation_initiation.titer import predict_titer_contexts as predict_titer_contexts
+    from .translation_initiation.titer import titer_site_scorer as titer_site_scorer
     from .viral import HostAssociation as HostAssociation
     from .viral import ViralProduct as ViralProduct
     from .viral import ViralReference as ViralReference
@@ -234,7 +246,6 @@ EXPORTED_FROM: dict[str, str] = {
             "InitiationContext",
             "InitiationEfficiency",
             "annotate_initiation_context",
-            "predict_initiation_efficiency",
         ),
         "model": ("ORFModel", "TranscriptORF"),
         "proteome": (
@@ -251,12 +262,26 @@ EXPORTED_FROM: dict[str, str] = {
         ),
         "reference": ("ReferenceContext", "ScopedTarget"),
         "sequence": ("GeneticCode", "genetic_code", "read_orf_path"),
+        "translation_efficiency": (
+            "SimpleTranslationEfficiency",
+            "download_translation_efficiency_training_data",
+            "load_simple_translation_efficiency",
+            "load_translation_efficiency_training_data",
+            "simple_translation_efficiency_path",
+            "train_simple_translation_efficiency",
+            "load_translation_table",
+            "predict_translation_efficiency",
+        ),
     }.items()
     for name in names
 }
 
 # Legacy compatibility aliases scheduled for removal in 1.0.0: {name: (source_submodule, replacement_hint)}.
 DEPRECATED_ALIASES: dict[str, tuple[str, str]] = {
+    "predict_initiation_efficiency": (
+        "initiation_context",
+        "score_start_codon_context from 'orfdata.translation_initiation' (read .value for the score)",
+    ),
     "PinnedEnsemblGenome": ("_pinned_genome", "load_genome from 'orfdata' or pyensembl.Genome"),
     "ReferenceORF": ("model", "TranscriptORF from 'orfdata'"),
     "UORFCatalog": ("catalog", "ORFCatalog from 'orfdata'"),
@@ -315,7 +340,7 @@ DEPRECATED_EXPORTS: dict[str, tuple[str, str]] = {
             "SourceAsset",
             "TargetMapping",
         ),
-        ("models.titer", "models"): (
+        ("translation_initiation.titer", "translation_initiation"): (
             "TITER_UPSTREAM_REVISION",
             "TITER_WEIGHT_ASSETS",
             "TiterEnsemble",
@@ -520,7 +545,14 @@ __all__ = [
     "InitiationContext",
     "InitiationEfficiency",
     "annotate_initiation_context",
-    "predict_initiation_efficiency",
+    "SimpleTranslationEfficiency",
+    "download_translation_efficiency_training_data",
+    "load_simple_translation_efficiency",
+    "load_translation_efficiency_training_data",
+    "simple_translation_efficiency_path",
+    "train_simple_translation_efficiency",
+    "load_translation_table",
+    "predict_translation_efficiency",
     "GeneticCode",
     "genetic_code",
     "read_orf_path",

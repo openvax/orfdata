@@ -104,6 +104,31 @@ The same build-only OpenProt 2.2 adapter (`openprot-v1`, verified coordinate con
 - **`openprot-human` (optional, priority 10):** 557,913 source rows (GRCh38 Ensembl 106, `min_2_pep`) yield 113,055 records (112,183 accessions, 112,171 distinct protein sequences, 224,366 aggregate evidence summaries) and 320,243 unresolved non-Ensembl rows. The single Ensembl mitochondrial assignment (`IP_306399` on `ENST00000361381.2`, `MT-ND4`, `ATA` start / `AGG` stop) explicitly declares NCBI Vertebrate Mitochondrial translation table 2; its parallel non-Ensembl `ND4` row stays unresolved. Build with `orfdata catalogs build openprot-human` and select via `catalogs=["openprot-human"]` or `catalogs="all"`.
 - **`openprot-yeast` (default for yeast, priority 10):** 6 source rows on S288c (`R64-1-1` Ensembl 106, `GCA_000146045.2`, `min_2_pep`) yield 3 Ensembl records (`IP_003019`, `IP_010839`, `IP_015446` on `YDR176W_mRNA`, `YLR328W_mRNA`, `YPL116W_mRNA`) and 3 unresolved RefSeq rows. Installed alongside `riborf-yeast` by `orfdata setup --species yeast`.
 
+### Rebuild a human OpenProt 2.2 catalogue during an outage
+
+If the publisher returns HTTP 500 or times out, check for an existing build
+with `orfdata catalogs inspect openprot-human --built`. A working build remains
+usable offline. With a copy of the three original ZIP archives you can build
+in a fresh cache. Keep their names and leave them compressed.
+
+```sh
+orfdata catalogs build openprot-human --version 2.2-1 --source-path /path/to/openprot-2.2
+orfdata catalogs inspect openprot-human --built
+```
+
+The Python equivalent is `CatalogRegistry().build("openprot-human", "2.2-1",
+source_paths="/path/to/openprot-2.2")` from `orfdata.catalogs`. A directory
+requires all three files. For files with different names use separate
+`--source-path tsv=PATH`, `--source-path bed=PATH` and `--source-path fasta=PATH`
+options. Omitted individual assets can trigger a download.
+
+Each filename starts with `human-openprot-2_2-altprots+isoforms-min_2_pep-GRCh38.106.`
+and ends in `tsv.zip`, `bed.zip` or `fasta.zip`. See `orfdata catalogs info
+openprot-human --json` for the sizes and SHA-256 values checked before import.
+The short test archives and later releases cannot replace these files. If no
+originals or previous build are available, the bundled GENCODE catalogue covers
+a different set of ORFs. ORFdata never substitutes it for OpenProt.
+
 ## Human Ribo-seq ORFs (optional)
 
 `load_catalog(species="human")` defaults to the bundled GENCODE catalogue (7,264 ORFs, offline, ~1 s). Two larger human Ribo-seq catalogues are opt-in because loading all three takes ~1 min and several GB of memory (69,286 merged ORFs; 69,162 place on Ensembl 115):

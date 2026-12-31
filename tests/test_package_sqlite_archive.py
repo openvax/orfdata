@@ -5,7 +5,7 @@ import os
 import pytest
 from test_measurements import definition, write_dataset
 
-from orfdata import DatasetRegistry
+from orfdata.datasets import DatasetRegistry
 from tools import package_sqlite_archive as packer
 
 

@@ -284,9 +284,18 @@ def layout_blocks(layout, strand, offsets, *, ordered=False):
     tuple of (int, int)
         1-based inclusive genomic intervals.
     """
-    exons, starts, _ = layout
+    exons, starts, total_length = layout
     runs = []
     for offset in offsets:
+        if (
+            isinstance(offset, bool)
+            or not isinstance(offset, int)
+            or offset < 0
+            or offset >= total_length
+        ):
+            raise ValueError(
+                f"Transcript offset {offset!r} is out of bounds for transcript length {total_length}"
+            )
         index = next(i for i in range(len(exons) - 1, -1, -1) if starts[i] <= offset)
         a, b = exons[index]
         position = a + (offset - starts[index]) if strand == "+" else b - (offset - starts[index])

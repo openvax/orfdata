@@ -21,30 +21,22 @@ from types import MappingProxyType
 import datacache.bundles
 import pytest
 
-from orfdata import (
-    RESOURCE_KINDS,
-    CatalogRegistry,
-    DatasetRegistry,
-    DataStatus,
-    ProteinSequence,
-    Proteome,
-    ReferenceContext,
-    ResourceKind,
-    SourceStore,
-    data_info,
-    data_path,
-    fetch_data,
-    get_resource_kind,
-    list_data,
-    load_catalog,
-    load_uorf_catalog,
-    prune_source_store,
-    registered_resource_kinds,
-    resolve_source_paths,
-    source_store_dir,
-)
+from orfdata import ProteinSequence, Proteome, ReferenceContext, load_catalog
+from orfdata.catalog import load_uorf_catalog
+from orfdata.catalogs import CatalogRegistry
 from orfdata.cli import run
 from orfdata.cli_parser import UsageError, parse_source_paths
+from orfdata.data_resources import data_info, data_path, fetch_data
+from orfdata.datasets import DatasetRegistry
+from orfdata.downloads import DataStatus, list_data
+from orfdata.resource_kinds import (
+    RESOURCE_KINDS,
+    ResourceKind,
+    get_resource_kind,
+    registered_resource_kinds,
+    resolve_source_paths,
+)
+from orfdata.source_store import SourceStore, prune_source_store, source_store_dir
 
 # --- #201: Deduplicated bundled uorf-evidence ---
 
@@ -183,7 +175,9 @@ def test_protein_sequence_evidence_detail_is_deep_frozen(tmp_path):
 
 def test_every_registered_resource_kind_satisfies_protocol_and_supports_custom_kind(tmp_path, monkeypatch):
     kinds = registered_resource_kinds()
-    assert set(kinds) == {"viral", "inventory", "catalog", "dataset", "reference", "genome", "chain", "records"}
+    from orfdata.command_parsers import RESOURCE_KIND_CHOICES
+
+    assert set(kinds) == set(RESOURCE_KIND_CHOICES)
     for kind in kinds:
         assert isinstance(get_resource_kind(kind), ResourceKind)
 

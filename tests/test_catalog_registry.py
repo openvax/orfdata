@@ -12,8 +12,6 @@ import pytest
 from datacache import FileValidationError
 
 from orfdata import (
-    CatalogManifest,
-    CatalogRegistry,
     EvidenceSummary,
     ORFCatalog,
     ORFEvidence,
@@ -21,11 +19,12 @@ from orfdata import (
     ORFRecord,
     ReferenceContext,
     ScopedTarget,
-    SourceAsset,
-    build_catalog,
     load_catalog,
 )
+from orfdata.catalog_manifest import CatalogManifest
+from orfdata.catalogs import CatalogRegistry, build_catalog
 from orfdata.cli import run
+from orfdata.measurements import SourceAsset
 
 SPECIES = ("homo_sapiens", "mus_musculus", "canis_lupus_familiaris", "saccharomyces_cerevisiae")
 
@@ -359,7 +358,8 @@ def test_load_catalog_opens_the_release_for_the_requested_assembly(tmp_path, mon
     with pytest.raises(ValueError, match=rf"{name} 0 catalogue, which is not installed: .*--version 0"):
         load_catalog(species="mouse", genome_build="GRCm38", registry=registry)
     # Setup installs every release some assembly uses: version 0 for GRCm38, not version 2.
-    from orfdata import install_species, liftover
+    from orfdata import liftover
+    from orfdata.install import install_species
 
     downloads = []
     monkeypatch.setattr(registry, "download", lambda n, v=None, *, force=False, **options: downloads.append((n, v)))
@@ -372,12 +372,12 @@ def test_load_catalog_opens_the_release_for_the_requested_assembly(tmp_path, mon
 
 
 def test_query_cli_selects_a_species_catalogue(capsys):
-    run(["--species", "human", "--orf-id", "c7riboseqorf56", "--json"])
+    run(["query", "--species", "human", "--orf-id", "c7riboseqorf56", "--json"])
     assert [r["orf_id"] for r in json.loads(capsys.readouterr().out)["records"]] == ["c7riboseqorf56"]
     for species, message in (("dog", "No ORF catalogue covers canis_lupus_familiaris"),
                              ("mouse", "openprot-mouse 2.2-1 catalogue, which is not installed")):
         with pytest.raises(SystemExit):
-            run(["--species", species, "--gene", "Tpst1", "--json"])
+            run(["query", "--species", species, "--gene", "Tpst1", "--json"])
         assert message in capsys.readouterr().err
 
 

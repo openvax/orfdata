@@ -224,12 +224,12 @@ def test_cli_keeps_pinned_reference_in_json_tsv_and_fasta(tmp_path, capsys):
     ))
     path = tmp_path / "dog.json"
     path.write_text(json.dumps(catalogue.to_dict()))
-    run(["--catalog", str(path), "--format", "json"])
+    run(["query", "--catalog", str(path), "--format", "json"])
     assert json.loads(capsys.readouterr().out)["records"][0]["reference_context"]["taxon_id"] == 9615
-    run(["--catalog", str(path), "--format", "tsv"])
+    run(["query", "--catalog", str(path), "--format", "tsv"])
     row = next(csv.DictReader(io.StringIO(capsys.readouterr().out), delimiter="\t"))
     assert json.loads(row["reference_context_json"])["annotation_version"] == "110"
-    run(["--catalog", str(path), "--format", "fasta"])
+    run(["query", "--catalog", str(path), "--format", "fasta"])
     fasta = capsys.readouterr().out
     assert f"taxon=9615 reference={c.key}" in fasta
     assert f"kind=extra_orf source={catalogue.source}" in fasta

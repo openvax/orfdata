@@ -11,10 +11,10 @@ from .ranking import (
     InitiationAssessment,
     InitiationSelection,
     OutputDirectionAssessment,
-    assess_initiation,
     evidence_specificity_key,
     is_reinitiation_permissive_pair,
     pairwise_model_consensus,
+    predict_start_sites,
     select_leading_initiation,
 )
 from .scoring import (
@@ -797,7 +797,7 @@ def select_paired_leading_initiation(
     return alt_assessment.leading_initiation
 
 
-def compare_initiation(
+def compare_start_sites(
     reference: TranscriptInput | str | Any,
     alternate: TranscriptInput | str | Any,
     coordinate_map: CoordinateMap,
@@ -808,7 +808,7 @@ def compare_initiation(
 ) -> InitiationComparison:
     """Compare competing translation initiation sites (TIS) between reference and alternate transcripts.
 
-    Reuses :func:`assess_initiation` identically on both molecules and matches
+    Reuses :func:`predict_start_sites` identically on both molecules and matches
     candidate start codons by zero-based 5'-to-3' base origin through
     ``coordinate_map`` (supporting substitutions, indels, splice changes, exon
     skipping, and fusions). Reference annotations, candidate codons, model
@@ -863,13 +863,13 @@ def compare_initiation(
 
     alt_projected = project_alternate_boundaries(ref_input, alt_input, coordinate_map)
 
-    ref_assessment = assess_initiation(
+    ref_assessment = predict_start_sites(
         ref_input,
         include_near_cognate=include_near_cognate,
         near_cognate_codons=near_cognate_codons,
         extra_scorers=extra_scorers,
     )
-    alt_assessment = assess_initiation(
+    alt_assessment = predict_start_sites(
         alt_projected,
         include_near_cognate=include_near_cognate,
         near_cognate_codons=near_cognate_codons,
@@ -1166,3 +1166,7 @@ def format_comparison_table(
     if 0 < limit < len(rows):
         lines.append(f"... showing {limit} of {len(rows)} paired candidate sites")
     return "\n".join(lines)
+
+
+# Direct imports from orfdata.models.compare remain valid through 0.x.
+compare_initiation = compare_start_sites
